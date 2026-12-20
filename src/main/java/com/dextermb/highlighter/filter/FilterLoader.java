@@ -27,6 +27,7 @@ public class FilterLoader
 		JsonObject file = gson.fromJson(json, JsonObject.class);
 		List<String> errors = new ArrayList<>();
 		Map<String, Node> nodes = new LinkedHashMap<>();
+		Map<String, String> types = new HashMap<>();
 		for (JsonElement element : file.getAsJsonArray("nodes"))
 		{
 			JsonObject node = element.getAsJsonObject();
@@ -39,6 +40,7 @@ public class FilterLoader
 				continue;
 			}
 			nodes.put(id, factory.apply(node));
+			types.put(id, type);
 		}
 		Map<String, String> sources = new HashMap<>();
 		for (JsonElement element : file.getAsJsonArray("connections"))
@@ -52,7 +54,16 @@ public class FilterLoader
 				errors.add("Wire from '" + from + "' names an output that the node does not have");
 				continue;
 			}
-			sources.put(connection.get("to").getAsString(), from.substring(0, dot));
+			String to = connection.get("to").getAsString();
+			int toDot = to.indexOf('.');
+			String targetType = toDot < 0 ? null : types.get(to.substring(0, toDot));
+			String inputType = targetType == null ? null : Nodes.inputType(targetType, to.substring(toDot + 1));
+			if (inputType == null || !inputType.equals(Nodes.outputType(types.get(from.substring(0, dot)))))
+			{
+				errors.add("Wire into '" + to + "' does not fit an input of that node");
+				continue;
+			}
+			sources.put(to, from.substring(0, dot));
 		}
 		String cycle = findCycle(nodes.keySet(), sources);
 		if (cycle != null)

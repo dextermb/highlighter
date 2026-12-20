@@ -60,4 +60,20 @@ public class FilterLoaderTest
 		String error = result.getErrors().get(0);
 		assertTrue(error, error.contains("name.colour"));
 	}
+
+	@Test
+	public void aWireFromANumberIntoATextInputGivesAnError()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad type\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"qty\",   \"type\": \"item.quantity\"},"
+			+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"*\"}"
+			+ "],"
+			+ "\"connections\": [{\"from\": \"qty.out\", \"to\": \"match.text\"}]}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("match.text"));
+	}
 }
