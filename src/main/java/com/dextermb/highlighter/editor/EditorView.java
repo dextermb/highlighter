@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.filter.NodeCatalog;
 import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
@@ -15,6 +16,7 @@ import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -473,7 +475,7 @@ class EditorView extends JPanel
 		for (Map.Entry<String, JsonElement> setting : node.getSettings().entrySet())
 		{
 			settings.add(Box.createVerticalStrut(12));
-			settings.add(Theme.left(settingField(node.getId(), setting.getKey(), setting.getValue())));
+			settings.add(Theme.left(settingField(node.getId(), node.getType(), setting.getKey(), setting.getValue())));
 		}
 		String help = help(node.getType());
 		if (help != null)
@@ -490,8 +492,13 @@ class EditorView extends JPanel
 		settings.add(Theme.left(deleteButton()));
 	}
 
-	private JComponent settingField(String id, String key, JsonElement value)
+	private JComponent settingField(String id, String type, String key, JsonElement value)
 	{
+		List<String> choices = NodeCatalog.choices(type, key);
+		if (!choices.isEmpty())
+		{
+			return choiceField(id, key, value, choices);
+		}
 		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
 		{
 			JCheckBox box = new JCheckBox(NodeLabels.setting(key), value.getAsBoolean());
@@ -546,6 +553,32 @@ class EditorView extends JPanel
 		return field;
 	}
 
+	private JComponent choiceField(String id, String key, JsonElement value, List<String> choices)
+	{
+		List<String> values = new ArrayList<>(choices);
+		String current = value.isJsonPrimitive() ? value.getAsString() : value.toString();
+		if (!values.contains(current))
+		{
+			values.add(current);
+		}
+		JComboBox<String> box = new JComboBox<>();
+		for (String each : values)
+		{
+			box.addItem(choices.contains(each) ? NodeLabels.choice(each) : each);
+		}
+		box.setSelectedIndex(values.indexOf(current));
+		box.setBackground(Theme.FIELD);
+		box.setForeground(Theme.TEXT);
+		box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+		box.getAccessibleContext().setAccessibleName(NodeLabels.setting(key));
+		box.addActionListener(e -> applySetting(id, key, value, values.get(box.getSelectedIndex())));
+		JPanel field = column();
+		field.add(Theme.left(Theme.label(NodeLabels.setting(key), Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		field.add(Theme.left(box));
+		return field;
+	}
+
 	private static void recolour(JLabel swatch, String text)
 	{
 		Color colour = GraphCanvas.colour(text);
@@ -597,6 +630,8 @@ class EditorView extends JPanel
 				return "Yes when one of the ticked owners owns the stack. Anyone's also matches a stack with no owner.";
 			case "item.ownershipText":
 				return "Gives Mine, My group, Other player or No owner. Wire it into Format text to show it in a label.";
+			case "style.despawnCountdown":
+				return "A stack with no timer shows no countdown.";
 			case "style.label":
 			case "style.notification":
 				return "A text wired into the input Text, for example from Format text, replaces the fixed text.";

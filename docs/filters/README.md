@@ -64,13 +64,15 @@ nodes, and each sets its property.
 The overlay draws only what a filter sets. A stack that no filter styles
 shows nothing, so the core Ground Items plugin can still show it.
 
-- A stack with a text style (text colour, background, border, label, or
-  icon) shows its label. With no label, it shows its name, and its
+- A stack with a text style (text colour, background, border, label,
+  icon, or despawn countdown) shows its label. With no label, it shows its name, and its
   quantity if that is more than 1. The text is white if no filter sets a
   colour.
 - Two stacks on one tile go on two lines.
-- `hide label` hides the text, and `hide label and beam` also hides the
-  loot beam. Neither hides the ground marker.
+- In the label box, the order is the icon, the countdown at the start,
+  the text, then the countdown at the end.
+- `hide label` hides the text and the countdown, and `hide label and beam`
+  also hides the loot beam. Neither hides the ground marker.
 - A sound and a notification come once for each stack, at the first run
   that sets them. A later run that matches again does not repeat them.
 

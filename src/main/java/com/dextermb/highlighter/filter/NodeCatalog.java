@@ -2,6 +2,8 @@ package com.dextermb.highlighter.filter;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +14,7 @@ public final class NodeCatalog
 	public static final String ANY = Nodes.ANY;
 
 	private static final Map<String, JsonObject> DEFAULTS = new HashMap<>();
+	private static final Map<String, List<String>> CHOICES = new HashMap<>();
 
 	static
 	{
@@ -29,6 +32,10 @@ public final class NodeCatalog
 		settings("style.label", "text", "Label");
 		settings("style.hideLabel", "hide", "label");
 		settings("style.lootBeam", "colour", "#FFFF00");
+		settings("style.despawnCountdown", "show", "seconds", "position", "end", "colour", "#FFFF00");
+		CHOICES.put("style.hideLabel.hide", Arrays.asList("label", "labelAndBeam"));
+		CHOICES.put("style.despawnCountdown.show", Arrays.asList("seconds", "ticks", "pie"));
+		CHOICES.put("style.despawnCountdown.position", Arrays.asList("start", "end"));
 		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
 		settings("style.notification", "message", "A highlighted item appeared");
 	}
@@ -73,6 +80,11 @@ public final class NodeCatalog
 	public static Map<String, String> inputs(String type)
 	{
 		return Nodes.inputs(type);
+	}
+
+	public static List<String> choices(String type, String key)
+	{
+		return CHOICES.getOrDefault(type + "." + key, Collections.emptyList());
 	}
 
 	public static JsonObject defaults(String type)

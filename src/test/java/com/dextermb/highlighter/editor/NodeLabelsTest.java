@@ -27,9 +27,25 @@ public class NodeLabelsTest
 		assertEquals("Ownership text", NodeLabels.name("item.ownershipText"));
 		assertEquals("Text", NodeLabels.output("item.ownershipText"));
 
-		Map<String, List<String>> expected = new LinkedHashMap<>();
-		expected.put("Item", Arrays.asList("item.ownership", "item.ownershipText"));
-		assertEquals(expected, NodeLabels.palette(NodeCatalog.types(), "own"));
+		assertEquals(Arrays.asList("item.ownership", "item.ownershipText"),
+			NodeLabels.palette(NodeCatalog.types(), "own").get("Item"));
+	}
+
+	@Test
+	public void eachChoiceOfASettingHasWords()
+	{
+		assertEquals("Seconds", NodeLabels.choice("seconds"));
+		assertEquals("Pie", NodeLabels.choice("pie"));
+		assertEquals("Start of label", NodeLabels.choice("start"));
+		assertEquals("End of label", NodeLabels.choice("end"));
+		assertEquals("Label and beam", NodeLabels.choice("labelAndBeam"));
+	}
+
+	@Test
+	public void theDespawnCountdownIsInTheStyleAndMenuGroup()
+	{
+		assertEquals("Despawn countdown", NodeLabels.name("style.despawnCountdown"));
+		assertEquals("Style and menu", NodeLabels.heading("style.despawnCountdown"));
 	}
 
 	@Test

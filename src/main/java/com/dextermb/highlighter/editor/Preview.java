@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.filter.Countdown;
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
@@ -10,6 +11,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import lombok.Value;
 
 public final class Preview
@@ -92,6 +94,12 @@ public final class Preview
 		if (display.isIcon())
 		{
 			parts.add("icon");
+		}
+		Countdown countdown = display.getCountdown();
+		if (countdown != null)
+		{
+			parts.add("countdown " + countdown.getShow().name().toLowerCase(Locale.ROOT)
+				+ " at " + countdown.getPosition().name().toLowerCase(Locale.ROOT) + " " + hex(countdown.getColour()));
 		}
 		if (display.getSound() != null)
 		{

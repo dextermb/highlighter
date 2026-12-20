@@ -14,6 +14,7 @@ public class Display
 	private Hide hide;
 	private Color lootBeam;
 	private boolean icon;
+	private Countdown countdown;
 	private Integer sound;
 	private String notification;
 	private boolean deprioritised;

@@ -123,7 +123,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | Delete a node | Right-click it and choose "Delete node", or select it and press Delete or Backspace, or click "Delete node" in the settings panel. |
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
 | Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
-| Change a setting | Type in its field, then press Enter or leave the field. A tick box changes at once. |
+| Change a setting | Type in its field, then press Enter or leave the field. A tick box and a dropdown change at once. |
 
 - While the user drags a wire, each input that can take it has a ring.
   The wire is dashed. Over an input that fits, a card says "Release to
@@ -134,6 +134,14 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   free `id` of its type, and the same settings.
 - A new node gets the default settings of its type from `NodeCatalog`.
   So a new node never gives a load error.
+- A setting with a fixed list of values shows a dropdown, not a text
+  field. `NodeCatalog.choices(type, key)` gives the list, and
+  `NodeLabels.choice` gives the words, for example "Start of label" for
+  `start`. Today these settings are `hide` of "Hide label", and `show` and
+  `position` of "Despawn countdown". If a file holds a value that is not
+  in the list, the dropdown also shows that value, as it is in the file.
+- A test loads each choice of each setting, so the list in `NodeCatalog`
+  and the parse in `Nodes` cannot disagree.
 - The port colours give the type: teal for text, blue for number, light
   grey for boolean, and dark grey for `any`, which takes each type. A wire
   has the colour of its output.

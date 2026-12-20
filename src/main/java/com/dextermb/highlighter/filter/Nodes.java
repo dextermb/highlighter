@@ -229,6 +229,11 @@ final class Nodes
 			return display -> display.setLootBeam(colour);
 		});
 		putStyle("style.icon", json -> display -> display.setIcon(true));
+		putStyle("style.despawnCountdown", json ->
+		{
+			Countdown countdown = new Countdown(countdownShow(json), countdownPosition(json), Fields.colour(json, "colour"));
+			return display -> display.setCountdown(countdown);
+		});
 		putStyle("style.sound", json ->
 		{
 			int sound = (int) Fields.range(json, "soundId", 0, 65535);
@@ -432,6 +437,36 @@ final class Nodes
 				return Hide.LABEL_AND_BEAM;
 			default:
 				throw new BadField("has a 'hide' that is not 'label' or 'labelAndBeam': '" + value + "'");
+		}
+	}
+
+	private static CountdownShow countdownShow(JsonObject json)
+	{
+		String value = Fields.text(json, "show");
+		switch (value)
+		{
+			case "seconds":
+				return CountdownShow.SECONDS;
+			case "ticks":
+				return CountdownShow.TICKS;
+			case "pie":
+				return CountdownShow.PIE;
+			default:
+				throw new BadField("has a 'show' that is not 'seconds', 'ticks' or 'pie': '" + value + "'");
+		}
+	}
+
+	private static CountdownPosition countdownPosition(JsonObject json)
+	{
+		String value = Fields.text(json, "position");
+		switch (value)
+		{
+			case "start":
+				return CountdownPosition.START;
+			case "end":
+				return CountdownPosition.END;
+			default:
+				throw new BadField("has a 'position' that is not 'start' or 'end': '" + value + "'");
 		}
 	}
 
