@@ -98,16 +98,32 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   - Each tick runs the filters for every stack, not only for the stacks
     that read the time. A scene holds few stacks, so this is cheap.
 
+- The filter library, in package `library`. `FileStore` is the boundary to
+  the plugin data folder, with paths such as `filters/runes.json`. The
+  tests use `MemoryStore`. `FilterLibrary` runs on the background executor
+  only, so it has no locks.
+  - `poll()` reads `order.json` when its stamp (time and size) changes,
+    loads a new or changed filter file, keeps the last good version of a
+    file that does not load, and removes the filter of a missing file. It
+    returns `true` when something changed. An entry of `order.json` for a
+    missing file goes away, and a file with no entry goes to the bottom,
+    turned on. A bad `order.json` reads as an empty order.
+  - `entries()` gives the rows for the sidebar: file, on or off, the last
+    good filter, and the errors. `enabledFilters()` gives the filters to
+    run, in order.
+  - `setOrder`, `setEnabled`, and `save` write a file, then keep its
+    stamp, so the next poll does not load the file again.
+  - `FileNames.free(name, taken)` makes a safe file name, with `-2`, `-3`
+    for a name that is taken.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The filter library: `order.json`, the load of the files, and the poll
-   of the file watcher.
-2. The plugin wiring: the events, the overlay, the menu, the other style
+1. The plugin wiring: the events, the overlay, the menu, the other style
    nodes, and the state signals.
-3. The sidebar panel.
-4. The graph editor: a model with tests, then the Swing window.
-5. The preview.
-6. The release tasks. Then the plan moves into `docs/`.
+2. The sidebar panel.
+3. The graph editor: a model with tests, then the Swing window.
+4. The preview.
+5. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.
