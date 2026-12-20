@@ -48,8 +48,7 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   ownership), the number, text, and boolean constants, the six compare
   nodes, `or` and `not`, four text nodes, and six math nodes. The tests are
   in `NodeTableTest`. These nodes wait for a later step:
-  - ticks to despawn, the counter, and the variable need the tick and the
-    state (step 2),
+  - ticks to despawn needs the tick (the tracker slice),
   - the colour constant has no colour input to feed yet,
   - the menu node and four style nodes have no settings yet (open question
     10).
@@ -63,19 +62,39 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   optimisation of the JDK. There is no cache of results for each text,
   because the limit bounds each run, and such a cache has no size limit.
 
+- State. `state.counter` (input `count`) adds 1 when a stack appears while
+  `count` is true, from 0. `state.variable` (inputs `set`, `value`) keeps
+  `value` when a stack appears while `set` is true, and gives no value
+  before that. `FilterEngine.appeared(filters, item)` is the only event
+  that changes state. Each node computes its change first, then the
+  filter applies all the changes, so each node sees the state from before
+  the event. `FilterEngine.apply` never changes state.
+  - `stateScope` is required. A missing or unknown scope is a load error.
+  - `FilterStates.attach(file, filter)` gives each file one `FilterState`,
+    so a filter that loads again keeps its state. `clear(scope)` clears the
+    states of one scope.
+  - `accountChanged(key)` gives a copy of the persisted states of the old
+    account to save (`SavedStates`), then clears them. `loaded(key, saved)`
+    merges the saved states: counters add, and a variable that was set
+    before the load wins. A load for an old account is ignored.
+    `persisted()` gives the copy for a periodic save.
+  - `StateCodec` writes `{"format": 1, "counters": {}, "variables": {}}`.
+    A bad state file reads as an empty state.
+  - SQLite was asked about and rejected: `sqlite-jdbc` loads native code
+    through JNI, a driver does its own file I/O outside `Filepath`, and the
+    state is a few numbers for each filter.
+
 Next, one slice at a time, each in its own worktree:
 
-1. State: the counter and variable nodes, the scopes, and the saved state
-   for each account.
-2. The tracker: one record for each stack, and the ticks-to-despawn node.
-3. The filter library: `order.json`, the load of the files, and the poll
+1. The tracker: one record for each stack, and the ticks-to-despawn node.
+2. The filter library: `order.json`, the load of the files, and the poll
    of the file watcher.
-4. The plugin wiring: the events, the overlay, the menu, the other style
+3. The plugin wiring: the events, the overlay, the menu, the other style
    nodes, and the state signals.
-5. The sidebar panel.
-6. The graph editor: a model with tests, then the Swing window.
-7. The preview.
-8. The release tasks. Then the plan moves into `docs/`.
+4. The sidebar panel.
+5. The graph editor: a model with tests, then the Swing window.
+6. The preview.
+7. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.

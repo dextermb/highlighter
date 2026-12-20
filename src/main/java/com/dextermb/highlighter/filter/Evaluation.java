@@ -13,6 +13,16 @@ class Evaluation
 		this.item = item;
 	}
 
+	FilterState state()
+	{
+		return filter.getState();
+	}
+
+	String nodeId()
+	{
+		return nodeId;
+	}
+
 	ItemValues item()
 	{
 		return item;
