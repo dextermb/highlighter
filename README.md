@@ -1,2 +1,2 @@
-# Example
-An example greeter plugin
+# Highlighter
+A greeter plugin
