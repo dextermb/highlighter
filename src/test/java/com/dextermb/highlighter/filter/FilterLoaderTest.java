@@ -44,12 +44,13 @@ public class FilterLoaderTest
 	}
 
 	@Test
-	public void aFileWithNoFlowNodesOrConnectionsGivesAnErrorForEachField()
+	public void aFileWithNoFlowScopeNodesOrConnectionsGivesAnErrorForEachField()
 	{
 		LoadResult result = loader.load("{\"format\": 1, \"name\": \"Empty\"}");
 
-		assertEquals(3, result.getErrors().size());
+		assertEquals(4, result.getErrors().size());
 		String errors = String.join("\n", result.getErrors());
+		assertTrue(errors, errors.contains("'stateScope'"));
 		assertTrue(errors, errors.contains("'flow'"));
 		assertTrue(errors, errors.contains("'nodes'"));
 		assertTrue(errors, errors.contains("'connections'"));
@@ -281,6 +282,18 @@ public class FilterLoaderTest
 		String error = result.getErrors().get(0);
 		assertTrue(error, error.contains("'re'"));
 		assertTrue(error, error.contains("'pattern'"));
+	}
+
+	@Test
+	public void aMissingOrUnknownStateScopeGivesAnError()
+	{
+		LoadResult missing = loader.load("{\"format\": 1, \"name\": \"No scope\", \"flow\": \"pass\", \"nodes\": [], \"connections\": []}");
+		LoadResult unknown = loader.load("{\"format\": 1, \"name\": \"Bad scope\", \"flow\": \"pass\", \"stateScope\": \"forever\", \"nodes\": [], \"connections\": []}");
+
+		assertEquals(1, missing.getErrors().size());
+		assertTrue(missing.getErrors().get(0), missing.getErrors().get(0).contains("'stateScope'"));
+		assertEquals(1, unknown.getErrors().size());
+		assertTrue(unknown.getErrors().get(0), unknown.getErrors().get(0).contains("forever"));
 	}
 
 	@Test

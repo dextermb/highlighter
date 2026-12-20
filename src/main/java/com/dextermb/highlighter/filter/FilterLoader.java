@@ -120,7 +120,28 @@ public class FilterLoader
 		{
 			errors.add("The file " + e.getMessage());
 		}
-		return new LoadResult(new Filter(stops, nodes, sources), errors);
+		StateScope stateScope = null;
+		try
+		{
+			stateScope = stateScope(Fields.text(file, "stateScope"));
+		}
+		catch (BadField e)
+		{
+			errors.add("The file " + e.getMessage());
+		}
+		return new LoadResult(new Filter(stops, stateScope, nodes, sources), errors);
+	}
+
+	private static StateScope stateScope(String value)
+	{
+		for (StateScope scope : StateScope.values())
+		{
+			if (scope.name().equalsIgnoreCase(value))
+			{
+				return scope;
+			}
+		}
+		throw new BadField("has a 'stateScope' that is not logout, bank, session, or persisted: '" + value + "'");
 	}
 
 	private static String shown(JsonElement value)

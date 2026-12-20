@@ -46,6 +46,52 @@ final class Nodes
 				}
 			};
 		});
+		OUTPUT_TYPES.put("state.counter", "number");
+		INPUT_TYPES.put("state.counter.count", "boolean");
+		FACTORIES.put("state.counter", json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				return evaluation.state().counter(evaluation.nodeId());
+			}
+
+			@Override
+			public Runnable appeared(Evaluation evaluation)
+			{
+				if (!evaluation.isTrue("count"))
+				{
+					return null;
+				}
+				FilterState state = evaluation.state();
+				String id = evaluation.nodeId();
+				return () -> state.addToCounter(id);
+			}
+		});
+		OUTPUT_TYPES.put("state.variable", "number");
+		INPUT_TYPES.put("state.variable.set", "boolean");
+		INPUT_TYPES.put("state.variable.value", "number");
+		FACTORIES.put("state.variable", json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				return evaluation.state().variable(evaluation.nodeId());
+			}
+
+			@Override
+			public Runnable appeared(Evaluation evaluation)
+			{
+				Object value = evaluation.input("value");
+				if (!evaluation.isTrue("set") || !(value instanceof Long))
+				{
+					return null;
+				}
+				FilterState state = evaluation.state();
+				String id = evaluation.nodeId();
+				return () -> state.setVariable(id, (Long) value);
+			}
+		});
 		putConstant("number", "number", json -> Fields.number(json, "value"));
 		putConstant("boolean", "boolean", json -> Fields.bool(json, "value"));
 		putConstant("text", "text", json -> Fields.text(json, "value"));

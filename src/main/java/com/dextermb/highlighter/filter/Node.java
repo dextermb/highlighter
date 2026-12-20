@@ -15,6 +15,11 @@ interface Node
 		return null;
 	}
 
+	default Runnable appeared(Evaluation evaluation)
+	{
+		return null;
+	}
+
 	default boolean style(Evaluation evaluation, Display display)
 	{
 		return false;

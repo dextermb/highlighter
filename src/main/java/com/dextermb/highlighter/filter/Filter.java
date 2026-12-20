@@ -1,6 +1,8 @@
 package com.dextermb.highlighter.filter;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,13 +10,16 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Filter
 {
 	private final boolean stops;
+	private final StateScope stateScope;
 	private final Map<String, Node> nodes;
 	private final Map<String, String> sources;
 	private final Set<String> runtimeErrors = ConcurrentHashMap.newKeySet();
+	private FilterState state = new FilterState();
 
-	Filter(boolean stops, Map<String, Node> nodes, Map<String, String> sources)
+	Filter(boolean stops, StateScope stateScope, Map<String, Node> nodes, Map<String, String> sources)
 	{
 		this.stops = stops;
+		this.stateScope = stateScope;
 		this.nodes = nodes;
 		this.sources = sources;
 	}
@@ -27,6 +32,35 @@ public class Filter
 	void addRuntimeError(String error)
 	{
 		runtimeErrors.add(error);
+	}
+
+	public StateScope getStateScope()
+	{
+		return stateScope;
+	}
+
+	public FilterState getState()
+	{
+		return state;
+	}
+
+	public void setState(FilterState state)
+	{
+		this.state = state;
+	}
+
+	void appeared(ItemValues item)
+	{
+		List<Runnable> changes = new ArrayList<>();
+		for (Map.Entry<String, Node> entry : nodes.entrySet())
+		{
+			Runnable change = entry.getValue().appeared(new Evaluation(this, entry.getKey(), item));
+			if (change != null)
+			{
+				changes.add(change);
+			}
+		}
+		changes.forEach(Runnable::run);
 	}
 
 	boolean stops()
