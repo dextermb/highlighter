@@ -4,6 +4,7 @@ Each node has one output, `out`, or no output. Each input and output has a
 type: `number`, `text`, or `boolean`. A number is a whole number (`long`).
 An input of the type `any` takes a wire of each type. No output has the
 type `any`.
+
 `NodeCatalog` gives each type, its ports, and the default settings that the
 editor uses for a new node.
 
@@ -73,7 +74,7 @@ say who dropped it (see
 
 ## The text nodes
 
-All text nodes ignore case.
+All text nodes that compare or match ignore case.
 
 - `text.wildcard`: `*` matches any text, and `?` matches one character.
   The match does not go back, so it needs no work limit.

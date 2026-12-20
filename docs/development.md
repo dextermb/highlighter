@@ -46,9 +46,8 @@ file in public.
 
 ## The measurement build
 
-The measurements came from `GroundItemProbe`, a class that logged the
-events that the docs need, at `DEBUG` level. It is not in the plugin now.
-To measure again, get it back from git history:
+The plugin holds no measurement code. The class `GroundItemProbe` logs the
+events that the docs need, at `DEBUG` level. It is in commit `d9b4010`:
 
 ```sh
 git show d9b4010:src/main/java/com/dextermb/highlighter/GroundItemProbe.java

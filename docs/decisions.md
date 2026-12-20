@@ -1,9 +1,7 @@
 # Decisions
 
 This page gives the reason for each main choice in the design, and the
-option that was rejected when the choice was close. The user gave
-decisions 1 to 20 on 2026-12-20. The other decisions follow from them, or
-were made during the build.
+option that was rejected when the choice was close.
 
 ## The filters
 
@@ -33,18 +31,18 @@ were made during the build.
    removal of menu entries, so the menu node moves them below "Walk here".
 10. **No import from the core Ground Items plugin.** The plugin does not
     make a first filter from the lists of the core plugin.
-11. **The settings of the last style nodes.** These were chosen with no
-    answer from the user: the loot beam has a colour only, the icon shows
-    the item image, a sound has an ID, a notification has a message, and
-    the menu node has no settings.
+11. **Few settings on the alert and menu nodes.** The loot beam has a
+    colour only, the icon shows the item image, a sound has an ID, a
+    notification has a message, and the menu node has no settings. Each
+    is the smallest setting that does the job.
 12. **An opacity is a percent.** A user who edits the file reads a percent
     more easily than a value from 0 to 255.
 13. **No colour constant.** No input takes a colour, so the node would have
     no use.
 14. **A separate node formats a text.** `text.format` builds a text from
     the values of other nodes, and a label or a notification takes that
-    text through a wire. The user chose this shape on 2026-12-20, because
-    the text can also feed other nodes, for example `text.contains`.
+    text through a wire, because the text can also feed other nodes, for
+    example `text.contains`.
     Rejected: a template on the label node, which needs fewer nodes for a
     simple label.
 15. **The overlay draws only what a filter sets.** A stack that no filter

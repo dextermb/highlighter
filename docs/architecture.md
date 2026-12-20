@@ -14,10 +14,12 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | root | `HighlighterPlugin`, the overlay, the beams, the panel, `FilepathStore` | yes |
 
-The first three packages have unit tests. Each takes its boundaries as
-parameters: the tracker gets the key and the location as type parameters,
-and the library gets a `FileStore`. The tests use `MemoryStore` for the
-files. The root package is glue, and only a test in the game can check it.
+The packages `filter`, `tracker`, and `library`, and the model classes of
+`editor`, have unit tests. Each takes its boundaries as parameters: the
+tracker gets the key and the location as type parameters, and the library
+gets a `FileStore`. The tests use `MemoryStore` for the files. The Swing
+classes and the root package have no unit tests, and only a test in the
+game can check them.
 
 ## Threads
 
