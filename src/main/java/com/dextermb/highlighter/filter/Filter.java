@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class Filter
 {
+	private final String name;
 	private final boolean stops;
 	private final StateScope stateScope;
 	private final Map<String, Node> nodes;
@@ -16,8 +17,9 @@ public class Filter
 	private final Set<String> runtimeErrors = ConcurrentHashMap.newKeySet();
 	private FilterState state = new FilterState();
 
-	Filter(boolean stops, StateScope stateScope, Map<String, Node> nodes, Map<String, String> sources)
+	Filter(String name, boolean stops, StateScope stateScope, Map<String, Node> nodes, Map<String, String> sources)
 	{
+		this.name = name;
 		this.stops = stops;
 		this.stateScope = stateScope;
 		this.nodes = nodes;
@@ -37,6 +39,11 @@ public class Filter
 	public StateScope getStateScope()
 	{
 		return stateScope;
+	}
+
+	public String getName()
+	{
+		return name;
 	}
 
 	public FilterState getState()
@@ -63,7 +70,7 @@ public class Filter
 		changes.forEach(Runnable::run);
 	}
 
-	boolean stops()
+	public boolean stops()
 	{
 		return stops;
 	}

@@ -10,7 +10,10 @@ import com.dextermb.highlighter.filter.Ownership;
 import com.dextermb.highlighter.filter.SavedStates;
 import com.dextermb.highlighter.filter.StateCodec;
 import com.dextermb.highlighter.filter.StateScope;
+import com.dextermb.highlighter.library.FileNames;
 import com.dextermb.highlighter.library.FilterLibrary;
+import com.dextermb.highlighter.library.LibraryRow;
+import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
 import com.dextermb.highlighter.library.StateFiles;
 import com.dextermb.highlighter.tracker.Alerts;
@@ -20,6 +23,8 @@ import com.dextermb.highlighter.tracker.TrackedStack;
 import com.google.gson.Gson;
 import com.google.inject.Provides;
 import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +33,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -55,8 +61,13 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.Filepath;
 import net.runelite.client.util.GameEventManager;
+import net.runelite.client.util.ImageUtil;
+import net.runelite.client.util.LinkBrowser;
 
 @Slf4j
 @PluginDescriptor(
@@ -101,6 +112,9 @@ public class HighlighterPlugin extends Plugin
 	@Inject
 	private Gson gson;
 
+	@Inject
+	private ClientToolbar clientToolbar;
+
 	private ScheduledExecutorService executor;
 	private ScheduledFuture<?> poll;
 	private ScheduledFuture<?> save;
@@ -111,6 +125,9 @@ public class HighlighterPlugin extends Plugin
 	private List<Filter> filters = Collections.emptyList();
 	private Beams beams;
 	private HighlighterOverlay overlay;
+	private HighlighterPanel panel;
+	private NavigationButton navigationButton;
+	private Filepath directory;
 
 	@Override
 	protected void startUp() throws Exception
@@ -137,6 +154,14 @@ public class HighlighterPlugin extends Plugin
 		beams = new Beams(client);
 		overlay = new HighlighterOverlay(client, itemManager, () -> tracker);
 		overlayManager.add(overlay);
+		panel = new HighlighterPanel(new Actions());
+		navigationButton = NavigationButton.builder()
+			.tooltip("Highlighter")
+			.icon(ImageUtil.loadImageResource(getClass(), "panel.png"))
+			.priority(7)
+			.panel(panel)
+			.build();
+		clientToolbar.addNavigation(navigationButton);
 
 		executor = Executors.newSingleThreadScheduledExecutor();
 		ScheduledExecutorService runner = executor;
@@ -144,7 +169,8 @@ public class HighlighterPlugin extends Plugin
 		{
 			try
 			{
-				FilepathStore store = new FilepathStore(getPluginDirectory());
+				directory = getPluginDirectory();
+				FilepathStore store = new FilepathStore(directory);
 				library = new FilterLibrary(store, new FilterLoader(gson), gson);
 				stateFiles = new StateFiles(store, new StateCodec(gson));
 			}
@@ -169,6 +195,7 @@ public class HighlighterPlugin extends Plugin
 	{
 		eventBus.unregister(groundItemProbe);
 		overlayManager.remove(overlay);
+		clientToolbar.removeNavigation(navigationButton);
 		if (poll != null)
 		{
 			poll.cancel(false);
@@ -196,11 +223,22 @@ public class HighlighterPlugin extends Plugin
 
 	private void poll()
 	{
-		if (!library.poll())
+		if (library.poll())
 		{
-			return;
+			publish();
 		}
+	}
+
+	private void publish()
+	{
 		List<LibraryEntry> entries = library.entries();
+		List<LibraryRow> rows = new ArrayList<>();
+		for (LibraryEntry entry : entries)
+		{
+			rows.add(LibraryRow.of(entry));
+		}
+		HighlighterPanel shown = panel;
+		SwingUtilities.invokeLater(() -> shown.show(rows));
 		List<Filter> enabled = library.enabledFilters();
 		clientThread.invoke(() ->
 		{
@@ -215,6 +253,119 @@ public class HighlighterPlugin extends Plugin
 			tracker.filtersChanged(enabled);
 			beams.update(tracker.stacks());
 		});
+	}
+
+	private class Actions implements PanelActions
+	{
+		@Override
+		public void newFilter(String name)
+		{
+			onLibrary(() ->
+			{
+				List<String> taken = new ArrayList<>();
+				library.entries().forEach(entry -> taken.add(entry.getFile()));
+				library.save(FileNames.free(name, taken), NewFilter.json(gson, name));
+			});
+		}
+
+		@Override
+		public void importFilter()
+		{
+			List<Filepath> chosen = new Filepath.Chooser()
+				.setIsOpen()
+				.setAcceptsFiles()
+				.setDialogTitle("Import a filter")
+				.addExtensionFilter("Filter files", "json")
+				.showDialog(panel);
+			if (chosen == null || chosen.isEmpty())
+			{
+				return;
+			}
+			Filepath source = chosen.get(0);
+			onLibrary(() ->
+			{
+				String json = readAll(source);
+				List<String> taken = new ArrayList<>();
+				library.entries().forEach(entry -> taken.add(entry.getFile()));
+				String name = source.getFileName().replaceAll("(?i)\\.json$", "");
+				library.save(FileNames.free(name, taken), json);
+			});
+		}
+
+		@Override
+		public void openFolder()
+		{
+			executor.execute(() ->
+			{
+				try
+				{
+					Filepath filters = directory.joinSegment("filters");
+					filters.createDirectories();
+					LinkBrowser.open(filters.toString());
+				}
+				catch (IOException e)
+				{
+					log.warn("Highlighter cannot open the filters folder", e);
+				}
+			});
+		}
+
+		@Override
+		public void setEnabled(String file, boolean on)
+		{
+			onLibrary(() -> library.setEnabled(file, on));
+		}
+
+		@Override
+		public void move(String file, int places)
+		{
+			onLibrary(() -> library.move(file, places));
+		}
+
+		@Override
+		public void edit(String file)
+		{
+			executor.execute(() -> LinkBrowser.open(directory.joinSegment("filters").joinSegment(file).toString()));
+		}
+	}
+
+	private interface LibraryWork
+	{
+		void run() throws IOException;
+	}
+
+	private void onLibrary(LibraryWork work)
+	{
+		executor.execute(() ->
+		{
+			if (library == null)
+			{
+				return;
+			}
+			try
+			{
+				work.run();
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot change the filter library", e);
+			}
+			publish();
+		});
+	}
+
+	private static String readAll(Filepath file) throws IOException
+	{
+		StringBuilder text = new StringBuilder();
+		char[] buffer = new char[8192];
+		try (Reader reader = file.openReader())
+		{
+			for (int count = reader.read(buffer); count >= 0; count = reader.read(buffer))
+			{
+				text.append(buffer, 0, count);
+			}
+		}
+		return text.toString();
 	}
 
 	private void savePersisted()

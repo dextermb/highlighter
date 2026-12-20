@@ -109,6 +109,18 @@ public class FilterLibrary
 		writeOrder();
 	}
 
+	public void move(String file, int places) throws IOException
+	{
+		int from = order.indexOf(file);
+		int to = from + places;
+		if (from < 0 || to < 0 || to >= order.size())
+		{
+			return;
+		}
+		order.add(to, order.remove(from));
+		writeOrder();
+	}
+
 	public void setEnabled(String file, boolean on) throws IOException
 	{
 		if (order.contains(file))

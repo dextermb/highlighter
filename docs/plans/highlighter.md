@@ -142,12 +142,28 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   - The menu node calls `setDeprioritized(true)` on each ground item entry
     of a stack with that style.
 
+- The sidebar panel, not yet tested in the game. `HighlighterPanel` shows
+  one row for each `LibraryRow`: ▲ and ▼ to move the filter (in place of a
+  drag), a check box to turn it on or off, the name of the filter (or the
+  file name), `pass`, `stop`, or `error`, and ✎. The tooltip of a row
+  with an error gives the first error. The buttons are "+ New" (asks for a
+  name, then saves `NewFilter.json` under `FileNames.free`), "Import"
+  (`Filepath.Chooser`, then a save under a free name), and "Folder"
+  (`LinkBrowser.open` on `filters/`). Until the editor exists, ✎ opens the
+  file with `LinkBrowser.open`.
+  - Each action runs on the background executor. Then `publish()` sends
+    the rows to the panel on the Swing thread, and the filters to the
+    tracker on the client thread.
+  - A filter now keeps its `name`. A file with no name shows its file
+    name.
+  - The panel does not show a runtime error, such as a regular expression
+    that stopped. Only the load errors are on the rows.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The sidebar panel.
-2. The graph editor: a model with tests, then the Swing window.
-3. The preview.
-4. The release tasks. Then the plan moves into `docs/`.
+1. The graph editor: a model with tests, then the Swing window.
+2. The preview.
+3. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.

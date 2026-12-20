@@ -154,4 +154,38 @@ public class FilterLibraryTest
 		assertEquals(2, library.enabledFilters().size());
 		assertFalse(library.poll());
 	}
+
+	@Test
+	public void eachRowShowsTheNameTheFlowAndTheFirstError()
+	{
+		store.put("filters/a.json", filter("Runes"));
+		store.put("filters/b.json", filter("Junk").replace("\"pass\"", "\"stop\""));
+		store.put("filters/c.json", "{ not json");
+		library.poll();
+
+		List<LibraryRow> rows = new java.util.ArrayList<>();
+		library.entries().forEach(entry -> rows.add(LibraryRow.of(entry)));
+
+		assertEquals(new LibraryRow("a.json", "Runes", true, "pass", null), rows.get(0));
+		assertEquals(new LibraryRow("b.json", "Junk", true, "stop", null), rows.get(1));
+		assertEquals("c.json", rows.get(2).getTitle());
+		assertEquals("error", rows.get(2).getFlow());
+		assertTrue(rows.get(2).getError(), rows.get(2).getError().contains("JSON"));
+	}
+
+	@Test
+	public void aMoveChangesThePlaceOfOneFilterAndStaysInsideTheList() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("filters/c.json", filter("C"));
+		library.poll();
+
+		library.move("c.json", -1);
+		assertEquals(java.util.Arrays.asList("a.json", "c.json", "b.json"), files());
+
+		library.move("a.json", -1);
+		library.move("b.json", 1);
+		assertEquals(java.util.Arrays.asList("a.json", "c.json", "b.json"), files());
+	}
 }

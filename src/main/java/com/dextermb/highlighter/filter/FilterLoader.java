@@ -129,7 +129,9 @@ public class FilterLoader
 		{
 			errors.add("The file " + e.getMessage());
 		}
-		return new LoadResult(new Filter(stops, stateScope, nodes, sources), errors);
+		JsonElement name = file.get("name");
+		String text = name != null && name.isJsonPrimitive() ? name.getAsString() : null;
+		return new LoadResult(new Filter(text, stops, stateScope, nodes, sources), errors);
 	}
 
 	private static StateScope stateScope(String value)

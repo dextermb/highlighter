@@ -363,4 +363,13 @@ public class FilterLoaderTest
 		String error = result.getErrors().get(0);
 		assertTrue(error, error.contains("match.text"));
 	}
+
+	@Test
+	public void aFilterKeepsItsName()
+	{
+		LoadResult result = loader.load(("{'format': 1, 'name': 'Big runes', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [], 'connections': []}").replace('\'', '"'));
+
+		assertEquals("Big runes", result.getFilter().getName());
+	}
 }
