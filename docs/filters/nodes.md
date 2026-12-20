@@ -1,0 +1,127 @@
+# The nodes
+
+Each node has one output, `out`, or no output. Each input and output has a
+type: `number`, `text`, or `boolean`. A number is a whole number (`long`).
+`NodeCatalog` gives each type, its ports, and the default settings that the
+editor uses for a new node.
+
+## The ports
+
+| Nodes | `type` | Inputs | Output |
+| --- | --- | --- | --- |
+| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn` | none | text or number |
+| item flags | `item.noted`, `item.ownership` | none | boolean |
+| constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
+| compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
+| logic | `logic.and`, `logic.or` | `a`, `b`: boolean | boolean |
+| logic | `logic.not` | `in`: boolean | boolean |
+| text | `text.contains`, `text.startsWith`, `text.endsWith` | `text`, `part`: text | boolean |
+| text | `text.equals` | `left`, `right`: text | boolean |
+| text | `text.wildcard`, `text.regex`, each with the setting `pattern` | `text`: text | boolean |
+| math | `math.add`, `.subtract`, `.multiply`, `.divide`, `.minimum`, `.maximum` | `left`, `right`: number | number |
+| state | `state.counter` | `count`: boolean | number |
+| state | `state.variable` | `set`: boolean, `value`: number | number |
+| style | `style.*` | `when`: boolean | none |
+| menu | `menu.deprioritise` | `when`: boolean | none |
+
+There is no colour constant, because no input takes a colour.
+
+## The item values
+
+The plugin reads the values of a stack once, when it appears.
+
+- The name and the prices come from the unnoted item, so a noted stack has
+  the name and the price of the item itself (see
+  [notes.md](../ground-items/notes.md)). `item.noted` tells which it is.
+- `item.gePrice` is `ItemManager.getItemPrice`. `item.haPrice` is the High
+  Alchemy price.
+- `item.stackGeValue` and `item.stackHaValue` are the price times the
+  quantity, as a `long`, so a large stack does not overflow.
+- `item.ticksToDespawn` gives the ticks left before the stack despawns, and
+  no value for a stack with no timer. An owned stack despawns one tick
+  before its despawn time, and a stack with no owner at its despawn time
+  (see [measurements.md](../ground-items/measurements.md#despawn)).
+
+The ownership node:
+
+```json
+{ "id": "owner", "type": "item.ownership", "mine": true, "group": true, "anyone": false }
+```
+
+| Option | Matches `getOwnership()` |
+| --- | --- |
+| `mine` | `OWNERSHIP_SELF` |
+| `group` | `OWNERSHIP_GROUP` |
+| `anyone` | every value, also a world spawn with no owner |
+
+A filter for one named player is not possible, because a stack does not
+say who dropped it (see
+[ownership.md](../ground-items/ownership.md#who-dropped-a-stack)).
+
+## A missing value
+
+- A boolean input with no wire reads `false`. So `logic.not` with no wire
+  gives `true`.
+- A compare node or a text node with a missing value gives `false`.
+- A math node with a missing value gives no value. `math.divide` by 0 also
+  gives no value. A divide drops the remainder.
+- A style node whose `when` is not `true` does nothing.
+
+## The text nodes
+
+All text nodes ignore case.
+
+- `text.wildcard`: `*` matches any text, and `?` matches one character.
+  The match does not go back, so it needs no work limit.
+- `text.regex`: a Java regular expression, compiled once at load, with no
+  case. A pattern that does not compile is a load error. `find()` is used,
+  so the pattern can match part of the text.
+
+### The limit on a regular expression
+
+A regular expression can take a very long time on some input, and a filter
+runs on the client thread. So the matcher reads its input through
+`LimitedText`, a `CharSequence` that counts each `charAt` call. After
+100,000 calls it stops the match. The node then gives `false`, and
+`Filter.getRuntimeErrors()` names the node.
+
+The test uses `^(a|a)+\1x` on 30 `a` characters and `!`. JDK 17 runs the
+usual example `(a+)+b` fast, but a back-reference stops that optimisation.
+
+There is no cache of results for each text. The limit bounds each run, and
+a cache would have no size limit.
+
+## The style nodes
+
+| Node | `type` | Settings |
+| --- | --- | --- |
+| text colour | `style.textColour` | `colour` |
+| text background | `style.textBackground` | `colour`, `opacity` from 0 to 100 |
+| border | `style.border` | `colour`, `width` from 1 to 10 |
+| ground marker | `style.groundMarker` | `fillColour`, `fillOpacity` from 0 to 100, `outlineColour` |
+| label | `style.label` | `text` |
+| hide label | `style.hideLabel` | `hide`: `"label"`, or `"labelAndBeam"` for the label and the beam |
+| loot beam | `style.lootBeam` | `colour` |
+| icon | `style.icon` | none: shows the item image next to the label |
+| sound | `style.sound` | `soundId` from 0 to 65535 |
+| notification | `style.notification` | `message` |
+
+- A colour is text such as `"#FF00FF"`.
+- An opacity is a percent, because a user who edits the file can read a
+  percent easily.
+- A value out of its range is a load error.
+- The sound and the notification come once for each stack.
+- The loot beam uses the model and the animation of the light beam of the
+  core Ground Items plugin: model 5809 with colour 6371 changed, and
+  `AnimationID.ENAKH_LIGHT_STREAMING`. The core `Lootbeam` class is not
+  public, so `Beams` makes its own `RuneLiteObject` for each stack.
+
+## The menu node
+
+`menu.deprioritise` calls `MenuEntry.setDeprioritized(true)` on each ground
+item entry of the stack, as the core plugin does (see
+[existing-plugins.md](../ground-items/existing-plugins.md#how-it-changes-the-menu)).
+The entries go below "Walk here", so a left click never takes the item. The
+node does not remove an entry, and it does not add one, because the hub
+rules forbid the removal of menu entries. That a change of order is
+acceptable is not verified with the hub reviewers.

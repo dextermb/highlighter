@@ -1,0 +1,100 @@
+# Architecture
+
+This page tells how the parts of the plugin connect, and which thread runs
+each part. The filters themselves are in [filters/README.md](./filters/README.md).
+
+## The packages
+
+| Package | Holds | RuneLite or Swing types |
+| --- | --- | --- |
+| `filter` | The loader, the nodes, the engine, `Display`, the state | none |
+| `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts` | none |
+| `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
+| `editor` | `Graph`, `Preview`, and the Swing window | Swing only |
+| root | `HighlighterPlugin`, the overlay, the beams, the panel, `FilepathStore` | yes |
+
+The first three packages have unit tests. Each takes its boundaries as
+parameters: the tracker gets the key and the location as type parameters,
+and the library gets a `FileStore`. The tests use `MemoryStore` for the
+files. The root package is glue, and only a test in the game can check it.
+
+## Threads
+
+| Work | Thread |
+| --- | --- |
+| Read and write filter files, `order.json`, and state files | one background executor |
+| Load and check a filter | the same executor |
+| Give the filters to the tracker, and run them | the client thread, through `clientThread.invoke()` |
+| Each event, and each tick | the client thread |
+| The sidebar, the editor, and the preview | the Swing event dispatch thread |
+
+- `FilterLibrary` runs on the executor only, so it has no locks. Each
+  sidebar action goes to the executor too.
+- `StackTracker` and `FilterStates` run on the client thread only.
+- After each change of the library, `publish()` sends the rows to the
+  panel on the Swing thread, and the filters to the tracker on the client
+  thread.
+- `shutDown()` cancels the poll and the periodic save, sends a last save to
+  the executor, then calls `shutdown()`. It does not call `shutdownNow()`,
+  so that the last save ends. It does not wait.
+
+## The events
+
+The plugin turns each event into plain values for the tracker. The key of
+a stack is its `TileItem`, and its location is its `Tile`.
+
+```
+ItemSpawned          ──▶ tracker.spawned(item, worldViewId, tile, values, despawnTick, tick)
+ItemQuantityChanged  ──▶ tracker.quantityChanged(item, newQuantity)
+ItemDespawned        ──▶ tracker.despawned(item)
+WorldViewUnloaded    ──▶ tracker.worldViewUnloaded(worldViewId)
+GameTick             ──▶ tracker.tick(tickCount)
+GameStateChanged     ──▶ LOGIN_SCREEN: clear logout state, run the filters again
+WidgetLoaded         ──▶ a bank group: clear bank state, run the filters again
+RuneScapeProfileChanged ──▶ save the old account, load the new one
+MenuEntryAdded       ──▶ a ground item entry of a stack with the menu style: move it down
+```
+
+- `startUp()` calls `GameEventManager.simulateGameEvents`, so the stacks
+  that are on the ground before the plugin starts appear too (see
+  [api.md](./ground-items/api.md#items-that-are-on-the-ground-before-the-plugin-starts)).
+- `WorldViewUnloaded` removes the stacks of that world view, because a
+  scene load does not send `ItemDespawned` (see
+  [api.md](./ground-items/api.md)).
+- The tracker keeps one record for each `TileItem`, not one for each tile
+  and item ID as the core plugin does, because a filter reads each stack
+  on its own.
+- The tracker counts time in ticks only. `Despawn.tick` gives the tick of
+  the despawn, or `NO_TIMER` when the despawn time is not in the future.
+- After each event, `Beams.update` makes or removes the loot beams.
+
+## The result once, at each change
+
+A filter runs when a stack changes, not in the overlay. The tracker keeps
+the `Display` of each stack, and the overlay only draws it. `loot-filters`
+works the same way.
+
+The tracker gives each sound and notification through `Alerts`, once for
+each stack. The plugin plays the sound with `client.playSoundEffect`, and
+sends the notification through `Notifier`.
+
+## The files
+
+`FilepathStore` is the `FileStore` over `getPluginDirectory()`. All file
+I/O goes through `Filepath`, as `AGENTS.md` asks. The folder and the file
+formats are in [filters/format.md](./filters/format.md).
+
+## What the plugin does not do
+
+These were considered and are not built:
+
+- The preview shows only in the editor, not on the stacks in the game.
+- `anyone` in the ownership node also matches a world spawn. There is no
+  option for "another player's drop only", and no "can I take it" option.
+- The plugin does not name the player who dropped a stack.
+- The tracker forgets a stack when its scene unloads. It keeps no history,
+  and it does not show stacks out of range.
+- The sidebar shows the load errors of a filter, but not its runtime
+  errors, such as a regular expression that stopped.
+- Not verified: that the editor window works on each platform that
+  RuneLite supports, and with the client in full screen.
