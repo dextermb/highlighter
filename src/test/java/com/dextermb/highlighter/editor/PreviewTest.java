@@ -4,6 +4,7 @@ import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.google.gson.Gson;
+import java.awt.Color;
 import java.util.Arrays;
 import java.util.List;
 import static org.junit.Assert.assertEquals;
@@ -62,5 +63,19 @@ public class PreviewTest
 
 		assertEquals(Arrays.asList("Bones: background #000000, border #FFFF00 1px, ground marker, hide label,"
 			+ " loot beam #FFFF00, icon, sound 3925, notification 'A highlighted item appeared', menu down"), lines);
+	}
+
+	@Test
+	public void eachLineGivesTheTextColourForTheSwatch()
+	{
+		List<ItemValues> stacks = Arrays.asList(
+			ItemValues.builder().name("Nature rune").quantity(10).build(),
+			ItemValues.builder().name("Bones").quantity(1).build());
+
+		List<Preview.Line> lines = Preview.lines(loader, engine, RUNES, stacks);
+
+		assertEquals(Arrays.asList(
+			new Preview.Line("Nature rune x10", "text colour #FF00FF, label 'rune!'", new Color(255, 0, 255), false),
+			new Preview.Line("Bones", "no style", null, false)), lines);
 	}
 }

@@ -101,6 +101,8 @@ were made during the build.
 
 31. **A preview that the user can turn on and off.** The editor shows the
     result of the open graph for each stack on the ground now.
-32. **A double-click and buttons, not a drag.** The palette adds a node at
-    a double-click, and the sidebar moves a filter with ▲ and ▼. Both are
-    simpler in Swing than a drag, and do the same job.
+32. **A drag, with a double-click as a second way.** The design of the
+    sidebar and the editor shows a drag. So the sidebar moves a filter with
+    a drag of its handle, and the palette adds a node with a drag to the
+    canvas. A double-click on a palette type also adds a node, because a
+    drag is slow for many nodes.

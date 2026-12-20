@@ -1,0 +1,650 @@
+package com.dextermb.highlighter.editor;
+
+import com.dextermb.highlighter.ui.Icons;
+import com.dextermb.highlighter.ui.Switch;
+import com.dextermb.highlighter.ui.Theme;
+import com.google.gson.JsonElement;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Point;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+class EditorView extends JPanel
+{
+	interface Listener
+	{
+		void changed();
+
+		void setting(String id, String key, JsonElement old, String text);
+
+		void editAsJson();
+
+		void save();
+
+		void preview(boolean on);
+	}
+
+	private static final int TEXT_WIDTH = 280;
+
+	private final Listener listener;
+	private final Palette palette;
+	private final JScrollPane scroll = new JScrollPane();
+	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
+	private final JTextField name = Theme.field("", false);
+	private final JToggleButton pass = new JToggleButton("Pass");
+	private final JToggleButton stop = new JToggleButton("Stop");
+	private final JComboBox<String> scope = new JComboBox<>(ScopeLabels.labels());
+	private final JLabel savedLabel = Theme.label(" ", Theme.FAINT, Font.PLAIN, 12);
+	private final JPanel settings = column();
+	private final Switch previewSwitch = new Switch();
+	private final JLabel previewText = Theme.label("", Theme.MUTED, Font.PLAIN, 12);
+	private final JPanel previewLines = column();
+	private final JLabel statusLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
+	private Graph graph;
+	private GraphCanvas canvas;
+	private boolean syncing;
+	private String summary = " ";
+	private Color summaryDot = Theme.GOOD;
+	private String message;
+	private String hint;
+
+	EditorView(String file, Listener listener)
+	{
+		super(new BorderLayout());
+		this.listener = listener;
+		setBackground(Theme.WINDOW);
+		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
+		add(toolbar(), BorderLayout.NORTH);
+		JPanel body = new JPanel(new BorderLayout());
+		body.add(palette, BorderLayout.WEST);
+		body.add(canvasLayer(), BorderLayout.CENTER);
+		body.add(side(), BorderLayout.EAST);
+		add(body, BorderLayout.CENTER);
+		add(statusBar(file), BorderLayout.SOUTH);
+		previewOff();
+	}
+
+	void use(Graph next)
+	{
+		double zoom = canvas == null ? 1 : canvas.getZoom();
+		graph = next;
+		canvas = new GraphCanvas(graph, this::canvasChanged, this::showSettings, this::hint);
+		canvas.setZoom(zoom);
+		scroll.setViewportView(canvas);
+		syncing = true;
+		name.setText(graph.getName());
+		pass.setSelected(!"stop".equals(graph.getFlow()));
+		stop.setSelected("stop".equals(graph.getFlow()));
+		scope.setSelectedItem(ScopeLabels.label(graph.getStateScope()));
+		syncing = false;
+		styleFlow();
+		palette.markUsed(usedTypes());
+		showSettings(null);
+	}
+
+	boolean previewOn()
+	{
+		return previewSwitch.isSelected();
+	}
+
+	void status(String text, boolean error, boolean warning)
+	{
+		summary = text;
+		summaryDot = error ? Theme.DANGER : warning ? Theme.WARNING : Theme.GOOD;
+		message = null;
+		showStatus();
+	}
+
+	void message(String text)
+	{
+		message = text;
+		showStatus();
+	}
+
+	void saved(boolean clean)
+	{
+		savedLabel.setText(clean ? "Saved" : "Unsaved changes");
+		savedLabel.setForeground(clean ? Theme.FAINT : Theme.WARNING);
+	}
+
+	void saving()
+	{
+		savedLabel.setText("Saving\u2026");
+		savedLabel.setForeground(Theme.FAINT);
+	}
+
+	void preview(int stacks, List<Preview.Line> lines)
+	{
+		previewLines.removeAll();
+		boolean broken = !lines.isEmpty() && lines.get(0).isError();
+		Theme.wrap(previewText, broken ? "The filter does not load, so the preview cannot run it."
+			: stacks + (stacks == 1 ? " stack" : " stacks") + " on the ground near you. The result of this filter only, with the unsaved changes.", TEXT_WIDTH);
+		for (Preview.Line line : lines)
+		{
+			JPanel row = column();
+			row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.DIVIDER),
+				BorderFactory.createEmptyBorder(8, 0, 8, 0)));
+			row.add(Theme.left(Theme.wrapped(line.getStack(), line.isError() ? Theme.DANGER : Theme.TEXT, Font.PLAIN, 13, TEXT_WIDTH)));
+			row.add(Box.createVerticalStrut(3));
+			JLabel styles = Theme.wrapped(line.getStyles(), line.isError() ? Theme.BODY : Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH - 18);
+			if (line.getColour() != null)
+			{
+				JPanel swatched = new JPanel(new BorderLayout(6, 0));
+				swatched.setOpaque(false);
+				swatched.add(new JLabel(swatch(line.getColour(), 12)), BorderLayout.WEST);
+				swatched.add(styles, BorderLayout.CENTER);
+				swatched.setMaximumSize(swatched.getPreferredSize());
+				row.add(Theme.left(swatched));
+			}
+			else
+			{
+				row.add(Theme.left(styles));
+			}
+			previewLines.add(Theme.left(row));
+		}
+		previewLines.revalidate();
+		previewLines.repaint();
+	}
+
+	private void canvasChanged()
+	{
+		canvas.revalidate();
+		canvas.repaint();
+		palette.markUsed(usedTypes());
+		showSettings(canvas.getSelection());
+		listener.changed();
+	}
+
+	private Set<String> usedTypes()
+	{
+		Set<String> types = new HashSet<>();
+		graph.nodes().forEach(node -> types.add(node.getType()));
+		return types;
+	}
+
+	private void hint(String text)
+	{
+		hint = text;
+		showStatus();
+	}
+
+	private void showStatus()
+	{
+		String text = hint != null ? hint : message != null ? message : summary;
+		statusLabel.setText(text);
+		statusLabel.setToolTipText(text);
+		statusLabel.setIcon(Icons.dot(hint != null ? Theme.ACCENT : summaryDot, 8));
+	}
+
+	private JPanel toolbar()
+	{
+		JPanel bar = new JPanel();
+		bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
+		bar.setBackground(Theme.PANEL);
+		bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(12, 16, 12, 16)));
+
+		bar.add(Theme.label("Name", Theme.MUTED, Font.PLAIN, 12));
+		bar.add(Box.createHorizontalStrut(8));
+		fixed(name, 170, 32);
+		name.getDocument().addDocumentListener(new DocumentListener()
+		{
+			@Override
+			public void insertUpdate(DocumentEvent e)
+			{
+				nameChanged();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent e)
+			{
+				nameChanged();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent e)
+			{
+				nameChanged();
+			}
+		});
+		bar.add(name);
+		bar.add(Box.createHorizontalStrut(20));
+
+		bar.add(Theme.label("Flow", Theme.MUTED, Font.PLAIN, 12));
+		bar.add(Box.createHorizontalStrut(8));
+		JPanel flow = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 2));
+		flow.setBackground(Theme.FIELD);
+		flow.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		ButtonGroup group = new ButtonGroup();
+		for (JToggleButton button : new JToggleButton[]{pass, stop})
+		{
+			button.setFocusPainted(false);
+			button.setContentAreaFilled(false);
+			button.setOpaque(true);
+			button.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+			group.add(button);
+			flow.add(button);
+			button.addActionListener(e ->
+			{
+				if (!syncing)
+				{
+					graph.setFlow(stop.isSelected() ? "stop" : "pass");
+					styleFlow();
+					listener.changed();
+				}
+			});
+		}
+		pass.setToolTipText("The filters below this one also run on the item");
+		stop.setToolTipText("When this filter matches, the filters below it do not run on the item");
+		flow.setMaximumSize(flow.getPreferredSize());
+		bar.add(flow);
+		bar.add(Box.createHorizontalStrut(20));
+
+		bar.add(Theme.label("State resets", Theme.MUTED, Font.PLAIN, 12));
+		bar.add(Box.createHorizontalStrut(8));
+		scope.setBackground(Theme.FIELD);
+		scope.setForeground(Theme.TEXT);
+		scope.setMaximumSize(new Dimension(190, 32));
+		scope.setToolTipText("When the counters and variables of this filter go back to empty");
+		scope.addActionListener(e ->
+		{
+			if (!syncing)
+			{
+				graph.setStateScope(ScopeLabels.value((String) scope.getSelectedItem()));
+				listener.changed();
+			}
+		});
+		bar.add(scope);
+		bar.add(Box.createHorizontalGlue());
+
+		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.LINE);
+		json.setIcon(Icons.code(Theme.BODY));
+		json.setIconTextGap(6);
+		json.addActionListener(e -> listener.editAsJson());
+		bar.add(json);
+		bar.add(Box.createHorizontalStrut(12));
+		bar.add(savedLabel);
+		bar.add(Box.createHorizontalStrut(12));
+		JButton save = Theme.button("Save", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
+		save.setFont(Theme.font(Font.BOLD, 13));
+		save.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
+		save.addActionListener(e -> listener.save());
+		bar.add(save);
+		return bar;
+	}
+
+	private void nameChanged()
+	{
+		if (!syncing && graph != null)
+		{
+			graph.setName(name.getText());
+			listener.changed();
+		}
+	}
+
+	private void styleFlow()
+	{
+		for (JToggleButton button : new JToggleButton[]{pass, stop})
+		{
+			button.setBackground(button.isSelected() ? Theme.ACCENT : Theme.FIELD);
+			button.setForeground(button.isSelected() ? Theme.ON_ACCENT : Theme.MUTED);
+			button.setFont(Theme.font(button.isSelected() ? Font.BOLD : Font.PLAIN, 12));
+		}
+	}
+
+	private JLayeredPane canvasLayer()
+	{
+		scroll.setBorder(null);
+		scroll.getViewport().setBackground(Theme.FIELD);
+		JPanel zoom = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+		zoom.setBackground(Theme.PANEL);
+		zoom.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		zoom.add(zoomButton("\u2212", "Zoom out", -0.1));
+		zoomLabel.setHorizontalAlignment(JLabel.CENTER);
+		fixed(zoomLabel, 48, 30);
+		zoom.add(zoomLabel);
+		zoom.add(zoomButton("+", "Zoom in", 0.1));
+		JLayeredPane layer = new JLayeredPane()
+		{
+			@Override
+			public void doLayout()
+			{
+				scroll.setBounds(0, 0, getWidth(), getHeight());
+				Dimension size = zoom.getPreferredSize();
+				int scrollbar = scroll.getVerticalScrollBar().isVisible() ? scroll.getVerticalScrollBar().getWidth() : 0;
+				int bottom = scroll.getHorizontalScrollBar().isVisible() ? scroll.getHorizontalScrollBar().getHeight() : 0;
+				zoom.setBounds(getWidth() - size.width - 16 - scrollbar, getHeight() - size.height - 16 - bottom, size.width, size.height);
+			}
+		};
+		layer.add(scroll, JLayeredPane.DEFAULT_LAYER);
+		layer.add(zoom, JLayeredPane.PALETTE_LAYER);
+		return layer;
+	}
+
+	private JButton zoomButton(String text, String tip, double step)
+	{
+		JButton button = Theme.button(text, Theme.PANEL, Theme.BODY, Theme.PANEL);
+		button.setBorder(BorderFactory.createEmptyBorder());
+		button.setFont(Theme.font(Font.PLAIN, 16));
+		button.setToolTipText(tip);
+		button.getAccessibleContext().setAccessibleName(tip);
+		fixed(button, 32, 30);
+		button.addActionListener(e ->
+		{
+			Point centre = scroll.getViewport().getViewPosition();
+			double before = canvas.getZoom();
+			canvas.setZoom(before + step);
+			zoomLabel.setText(Math.round(canvas.getZoom() * 100) + "%");
+			double ratio = canvas.getZoom() / before;
+			scroll.getViewport().setViewPosition(new Point((int) (centre.x * ratio), (int) (centre.y * ratio)));
+		});
+		return button;
+	}
+
+	private JComponent side()
+	{
+		JPanel side = column();
+		side.setBackground(Theme.PANEL);
+		settings.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+		side.add(Theme.left(settings));
+
+		JPanel preview = column();
+		preview.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+		JPanel header = new JPanel(new BorderLayout());
+		header.setOpaque(false);
+		header.add(Theme.label("Preview", Theme.TEXT, Font.BOLD, 15), BorderLayout.WEST);
+		previewSwitch.setToolTipText("Preview the stacks on the ground");
+		previewSwitch.getAccessibleContext().setAccessibleName("Preview the stacks on the ground");
+		previewSwitch.addActionListener(e ->
+		{
+			if (previewSwitch.isSelected())
+			{
+				Theme.wrap(previewText, "Reading the stacks on the ground\u2026", TEXT_WIDTH);
+			}
+			else
+			{
+				previewOff();
+			}
+			listener.preview(previewSwitch.isSelected());
+		});
+		header.add(previewSwitch, BorderLayout.EAST);
+		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+		preview.add(Theme.left(header));
+		preview.add(Box.createVerticalStrut(10));
+		preview.add(Theme.left(previewText));
+		preview.add(Box.createVerticalStrut(6));
+		preview.add(Theme.left(previewLines));
+		preview.add(Box.createVerticalStrut(10));
+		preview.add(Theme.left(Theme.wrapped("Counters and variables use a copy here. The preview never changes the real state.", Theme.FAINT, Font.PLAIN, 12, TEXT_WIDTH)));
+		side.add(Theme.left(preview));
+
+		JPanel top = new JPanel(new BorderLayout());
+		top.setBackground(Theme.PANEL);
+		top.add(side, BorderLayout.NORTH);
+		JScrollPane pane = new JScrollPane(top, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		pane.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.DIVIDER));
+		pane.getViewport().setBackground(Theme.PANEL);
+		pane.setPreferredSize(new Dimension(320, 400));
+		return pane;
+	}
+
+	private void previewOff()
+	{
+		previewLines.removeAll();
+		previewLines.revalidate();
+		Theme.wrap(previewText, "Turn on to see what this filter does to the stacks on the ground near you.", TEXT_WIDTH);
+	}
+
+	private void showSettings(String id)
+	{
+		settings.removeAll();
+		GraphNode node = null;
+		for (GraphNode each : graph.nodes())
+		{
+			if (each.getId().equals(id))
+			{
+				node = each;
+			}
+		}
+		if (node == null)
+		{
+			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
+			settings.add(Box.createVerticalStrut(8));
+			settings.add(Theme.left(Theme.wrapped("Select a node to change its settings. Right-click the canvas,"
+				+ " or drag a type from the palette, to add a node.", Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+		}
+		else
+		{
+			nodeSettings(node);
+		}
+		settings.revalidate();
+		settings.repaint();
+	}
+
+	private void nodeSettings(GraphNode node)
+	{
+		JPanel header = new JPanel(new BorderLayout(8, 0));
+		header.setOpaque(false);
+		header.add(Theme.label(NodeLabels.name(node.getType()), Theme.TEXT, Font.BOLD, 15), BorderLayout.WEST);
+		header.add(Theme.label(NodeLabels.heading(node.getType()).toUpperCase(Locale.ROOT) + " NODE", Theme.FAINT, Font.BOLD, 11), BorderLayout.EAST);
+		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+		settings.add(Theme.left(header));
+		JLabel id = Theme.label("id " + node.getId(), Theme.FAINT, Font.PLAIN, 11);
+		id.setFont(Theme.mono(11));
+		settings.add(Theme.left(id));
+
+		for (Map.Entry<String, JsonElement> setting : node.getSettings().entrySet())
+		{
+			settings.add(Box.createVerticalStrut(12));
+			settings.add(Theme.left(settingField(node.getId(), setting.getKey(), setting.getValue())));
+		}
+		String help = help(node.getType());
+		if (help != null)
+		{
+			settings.add(Box.createVerticalStrut(12));
+			settings.add(Theme.left(Theme.wrapped(help, Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+		}
+		if (GraphCheck.idle(graph).contains(node.getId()))
+		{
+			settings.add(Box.createVerticalStrut(12));
+			settings.add(Theme.left(Theme.wrapped("This node is not connected, so it has no effect.", Theme.WARNING, Font.PLAIN, 12, TEXT_WIDTH)));
+		}
+		settings.add(Box.createVerticalStrut(14));
+		settings.add(Theme.left(deleteButton()));
+	}
+
+	private JComponent settingField(String id, String key, JsonElement value)
+	{
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
+		{
+			JCheckBox box = new JCheckBox(NodeLabels.setting(key), value.getAsBoolean());
+			box.setOpaque(false);
+			box.setForeground(Theme.BODY);
+			box.setFont(Theme.font(Font.PLAIN, 13));
+			box.addActionListener(e -> applySetting(id, key, value, String.valueOf(box.isSelected())));
+			return box;
+		}
+		JPanel field = column();
+		field.add(Theme.left(Theme.label(NodeLabels.setting(key), Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
+		JTextField input = Theme.field(text, true);
+		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(key));
+		Color colour = GraphCanvas.colour(text);
+		if (colour != null)
+		{
+			input.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.LINE),
+				BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+			JLabel swatch = new JLabel(swatch(colour, 16));
+			JPanel line = new JPanel(new BorderLayout(8, 0));
+			line.setOpaque(false);
+			line.add(swatch, BorderLayout.WEST);
+			line.add(input, BorderLayout.CENTER);
+			input.addActionListener(e -> recolour(swatch, input.getText()));
+			input.addFocusListener(new FocusAdapter()
+			{
+				@Override
+				public void focusLost(FocusEvent e)
+				{
+					recolour(swatch, input.getText());
+				}
+			});
+			line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+			field.add(Theme.left(line));
+		}
+		else
+		{
+			input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+			field.add(Theme.left(input));
+		}
+		input.addActionListener(e -> applySetting(id, key, value, input.getText()));
+		input.addFocusListener(new FocusAdapter()
+		{
+			@Override
+			public void focusLost(FocusEvent e)
+			{
+				applySetting(id, key, value, input.getText());
+			}
+		});
+		return field;
+	}
+
+	private static void recolour(JLabel swatch, String text)
+	{
+		Color colour = GraphCanvas.colour(text);
+		if (colour != null)
+		{
+			swatch.setIcon(swatch(colour, 16));
+		}
+	}
+
+	private void applySetting(String id, String key, JsonElement old, String text)
+	{
+		listener.setting(id, key, old, text);
+		canvas.revalidate();
+		canvas.repaint();
+	}
+
+	private JButton deleteButton()
+	{
+		JButton delete = new JButton();
+		delete.setLayout(new BorderLayout(8, 0));
+		JLabel left = Theme.label("Delete node", Theme.DANGER, Font.PLAIN, 13);
+		left.setIcon(Icons.bin(Theme.DANGER));
+		left.setIconTextGap(8);
+		delete.add(left, BorderLayout.WEST);
+		delete.add(Theme.label("Delete key", new Color(0xc98a8a), Font.PLAIN, 11), BorderLayout.EAST);
+		delete.getAccessibleContext().setAccessibleName("Delete node");
+		delete.setContentAreaFilled(false);
+		delete.setFocusPainted(false);
+		delete.setBorder(Theme.box(Theme.DANGER_BORDER, 8, 12, 8, 12));
+		delete.setPreferredSize(new Dimension(TEXT_WIDTH, 36));
+		delete.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+		delete.addActionListener(e -> canvas.deleteSelection());
+		return delete;
+	}
+
+	private static String help(String type)
+	{
+		switch (type)
+		{
+			case "text.wildcard":
+				return "* matches any text. ? matches one character. Upper and lower case are the same. The input is usually the item name,"
+					+ " so *rune* matches Nature rune and Rune scimitar.";
+			case "text.regex":
+				return "A Java regular expression. A slow pattern stops at the step limit.";
+			case "text.format":
+				return "Write {a}, {b}, {c} or {d} in the template. Each one shows the value on that input."
+					+ " A number shows with digit groups, for example 1,234.";
+			case "style.label":
+			case "style.notification":
+				return "A text wired into the input Text, for example from Format text, replaces the fixed text.";
+			default:
+				return null;
+		}
+	}
+
+	private JPanel statusBar(String file)
+	{
+		JPanel bar = new JPanel(new BorderLayout(16, 0));
+		bar.setBackground(Theme.BAR);
+		bar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(8, 16, 8, 16)));
+		statusLabel.setIconTextGap(8);
+		bar.add(statusLabel, BorderLayout.CENTER);
+		JLabel where = Theme.label("filters/" + file, Theme.MUTED, Font.PLAIN, 11);
+		where.setFont(Theme.mono(11));
+		bar.add(where, BorderLayout.EAST);
+		return bar;
+	}
+
+	private static JPanel column()
+	{
+		JPanel panel = new JPanel();
+		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+		panel.setOpaque(false);
+		return panel;
+	}
+
+	private static void fixed(JComponent component, int width, int height)
+	{
+		Dimension size = new Dimension(width, height);
+		component.setPreferredSize(size);
+		component.setMaximumSize(size);
+		component.setMinimumSize(size);
+	}
+
+	private static Icon swatch(Color colour, int size)
+	{
+		return new Icon()
+		{
+			@Override
+			public void paintIcon(Component component, Graphics g, int x, int y)
+			{
+				g.setColor(colour);
+				g.fillRoundRect(x, y, size, size, 5, 5);
+			}
+
+			@Override
+			public int getIconWidth()
+			{
+				return size;
+			}
+
+			@Override
+			public int getIconHeight()
+			{
+				return size;
+			}
+		};
+	}
+}

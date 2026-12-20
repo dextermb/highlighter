@@ -1,0 +1,147 @@
+package com.dextermb.highlighter.ui;
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JTextField;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.plaf.basic.BasicHTML;
+import javax.swing.text.View;
+import net.runelite.client.ui.ColorScheme;
+
+public final class Theme
+{
+	public static final Color ACCENT = ColorScheme.BRAND_ORANGE;
+	public static final Color ACCENT_BACKGROUND = new Color(0x3a2c14);
+	public static final Color ON_ACCENT = new Color(0x1a1a1a);
+	public static final Color WINDOW = ColorScheme.DARKER_GRAY_COLOR;
+	public static final Color SIDEBAR = ColorScheme.DARK_GRAY_COLOR;
+	public static final Color BAR = new Color(0x141414);
+	public static final Color PANEL = new Color(0x232323);
+	public static final Color FIELD = new Color(0x1a1a1a);
+	public static final Color LINE = new Color(0x3a3a3a);
+	public static final Color DIVIDER = new Color(0x2c2c2c);
+	public static final Color NODE = new Color(0x2b2b2b);
+	public static final Color NODE_HEADER = new Color(0x333333);
+	public static final Color DOT = new Color(0x2e2e2e);
+	public static final Color MENU_LINE = new Color(0x4a4a4a);
+	public static final Color TEXT = new Color(0xe6e6e6);
+	public static final Color BODY = new Color(0xd4d4d4);
+	public static final Color MUTED = new Color(0xa5a5a5);
+	public static final Color FAINT = new Color(0x8f8f8f);
+	public static final Color HANDLE = new Color(0x6e6e6e);
+	public static final Color WARNING = new Color(0xe0b341);
+	public static final Color WARNING_BORDER = new Color(0x6b4a1a);
+	public static final Color DANGER = new Color(0xff7a7a);
+	public static final Color DANGER_BORDER = new Color(0x7a3030);
+	public static final Color DANGER_BACKGROUND = new Color(0x4a2424);
+	public static final Color GOOD = new Color(0x6cc070);
+	public static final Color TEXT_TYPE = new Color(0x3fb7a5);
+	public static final Color NUMBER_TYPE = new Color(0x5b9cf0);
+	public static final Color BOOLEAN_TYPE = new Color(0xc6c6c6);
+	public static final Color ANY_TYPE = new Color(0x8f8f8f);
+
+	private Theme()
+	{
+	}
+
+	public static Color type(String type)
+	{
+		if ("text".equals(type))
+		{
+			return TEXT_TYPE;
+		}
+		if ("number".equals(type))
+		{
+			return NUMBER_TYPE;
+		}
+		if ("boolean".equals(type))
+		{
+			return BOOLEAN_TYPE;
+		}
+		return ANY_TYPE;
+	}
+
+	public static Font font(int style, float size)
+	{
+		Font base = UIManager.getFont("Label.font");
+		return (base == null ? new Font(Font.SANS_SERIF, Font.PLAIN, 12) : base).deriveFont(style, size);
+	}
+
+	public static Font mono(float size)
+	{
+		return new Font(Font.MONOSPACED, Font.PLAIN, Math.round(size));
+	}
+
+	public static JLabel label(String text, Color colour, int style, float size)
+	{
+		JLabel label = new JLabel(text);
+		label.setForeground(colour);
+		label.setFont(font(style, size));
+		return label;
+	}
+
+	public static JLabel wrapped(String text, Color colour, int style, float size, int width)
+	{
+		JLabel label = label("", colour, style, size);
+		wrap(label, text, width);
+		return label;
+	}
+
+	public static void wrap(JLabel label, String text, int width)
+	{
+		label.setText("<html>" + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</html>");
+		View view = (View) label.getClientProperty(BasicHTML.propertyKey);
+		int height = label.getPreferredSize().height;
+		if (view != null)
+		{
+			view.setSize(width, 0);
+			height = (int) Math.ceil(view.getPreferredSpan(View.Y_AXIS));
+		}
+		Dimension size = new Dimension(width, height);
+		label.setPreferredSize(size);
+		label.setMinimumSize(size);
+		label.setMaximumSize(size);
+	}
+
+	public static Border box(Color line, int top, int left, int bottom, int right)
+	{
+		return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(line),
+			BorderFactory.createEmptyBorder(top, left, bottom, right));
+	}
+
+	public static JButton button(String text, Color background, Color foreground, Color line)
+	{
+		JButton button = new JButton(text);
+		button.setBackground(background);
+		button.setForeground(foreground);
+		button.setFocusPainted(false);
+		button.setContentAreaFilled(false);
+		button.setOpaque(true);
+		button.setBorder(box(line, 4, 10, 4, 10));
+		return button;
+	}
+
+	public static JTextField field(String text, boolean mono)
+	{
+		JTextField field = new JTextField(text);
+		field.setBackground(FIELD);
+		field.setForeground(TEXT);
+		field.setCaretColor(TEXT);
+		field.setBorder(box(LINE, 4, 8, 4, 8));
+		field.setFont(mono ? mono(13) : font(Font.PLAIN, 13));
+		return field;
+	}
+
+	public static <T extends JComponent> T left(T component)
+	{
+		component.setAlignmentX(Component.LEFT_ALIGNMENT);
+		return component;
+	}
+}

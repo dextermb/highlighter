@@ -10,6 +10,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import lombok.Value;
 
 public final class Preview
 {
@@ -17,15 +18,24 @@ public final class Preview
 	{
 	}
 
-	public static List<String> run(FilterLoader loader, FilterEngine engine, String json, List<ItemValues> stacks)
+	@Value
+	public static class Line
+	{
+		String stack;
+		String styles;
+		Color colour;
+		boolean error;
+	}
+
+	public static List<Line> lines(FilterLoader loader, FilterEngine engine, String json, List<ItemValues> stacks)
 	{
 		LoadResult result = loader.load(json);
-		List<String> lines = new ArrayList<>();
+		List<Line> lines = new ArrayList<>();
 		if (!result.getErrors().isEmpty())
 		{
 			for (String error : result.getErrors())
 			{
-				lines.add("Error: " + error);
+				lines.add(new Line("Error", error, null, true));
 			}
 			return lines;
 		}
@@ -33,9 +43,19 @@ public final class Preview
 		{
 			Display display = engine.apply(Collections.singletonList(result.getFilter()), stack);
 			String name = stack.getQuantity() > 1 ? stack.getName() + " x" + stack.getQuantity() : stack.getName();
-			lines.add(name + ": " + describe(display));
+			lines.add(new Line(name, describe(display), display.getTextColour(), false));
 		}
 		return lines;
+	}
+
+	public static List<String> run(FilterLoader loader, FilterEngine engine, String json, List<ItemValues> stacks)
+	{
+		List<String> text = new ArrayList<>();
+		for (Line line : lines(loader, engine, json, stacks))
+		{
+			text.add(line.isError() ? "Error: " + line.getStyles() : line.getStack() + ": " + line.getStyles());
+		}
+		return text;
 	}
 
 	private static String describe(Display display)

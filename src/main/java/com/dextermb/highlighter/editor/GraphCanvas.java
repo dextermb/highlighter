@@ -1,70 +1,105 @@
 package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.NodeCatalog;
+import com.dextermb.highlighter.ui.Theme;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.CubicCurve2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.RoundRectangle2D;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
+import javax.swing.Scrollable;
+import javax.swing.TransferHandler;
+import javax.swing.border.EmptyBorder;
 
-class GraphCanvas extends JPanel
+class GraphCanvas extends JPanel implements Scrollable
 {
-	static final int WIDTH = 170;
-	private static final int HEADER = 38;
-	private static final int ROW = 18;
+	static final int WIDTH = 180;
+	static final double MIN_ZOOM = 0.5;
+	static final double MAX_ZOOM = 2;
+	private static final int HEADER = 28;
+	private static final int PAD = 8;
+	private static final int ROW = 24;
+	private static final int NOTE = 20;
 	private static final int PORT = 5;
-	private static final Color BACKGROUND = new Color(30, 30, 30);
-	private static final Color NODE = new Color(55, 55, 55);
-	private static final Color SELECTED = new Color(255, 200, 0);
+	private static final int GRID = 20;
+	private static final String HINT = "Right-click the canvas to add a node. Drag from a port to connect.";
+	private static final String WIRE_HINT = "Drop the wire on a port that lights up. An output connects only to an input of its type.";
+	private static final Map<String, Color> HEADINGS = new HashMap<>();
+
+	static
+	{
+		HEADINGS.put("Item", Theme.NUMBER_TYPE);
+		HEADINGS.put("Constant", Theme.MUTED);
+		HEADINGS.put("Compare", Theme.WARNING);
+		HEADINGS.put("Logic", new Color(0xa98be8));
+		HEADINGS.put("Text", Theme.TEXT_TYPE);
+		HEADINGS.put("Math", new Color(0xf0a060));
+		HEADINGS.put("State", new Color(0x7fd1e0));
+		HEADINGS.put("Style and menu", new Color(0xe879b9));
+	}
 
 	private final Graph graph;
 	private final Runnable changed;
 	private final Consumer<String> selected;
+	private final Consumer<String> hint;
+	private double zoom = 1;
 	private String selection;
 	private String dragNode;
 	private Point dragOffset;
 	private String wireFrom;
 	private Point wireEnd;
+	private String[] wireTarget;
 
-	GraphCanvas(Graph graph, Runnable changed, Consumer<String> selected)
+	GraphCanvas(Graph graph, Runnable changed, Consumer<String> selected, Consumer<String> hint)
 	{
 		this.graph = graph;
 		this.changed = changed;
 		this.selected = selected;
-		setBackground(BACKGROUND);
+		this.hint = hint;
+		setBackground(Theme.FIELD);
 		setFocusable(true);
 		MouseAdapter mouse = new Mouse();
 		addMouseListener(mouse);
 		addMouseMotionListener(mouse);
+		setTransferHandler(new Drop());
 		key(KeyEvent.VK_DELETE, 0, this::deleteSelection);
 		key(KeyEvent.VK_BACK_SPACE, 0, this::deleteSelection);
 		key(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK, this::undo);
 		key(KeyEvent.VK_Z, InputEvent.META_DOWN_MASK, this::undo);
-		key(KeyEvent.VK_ESCAPE, 0, () ->
-		{
-			wireFrom = null;
-			repaint();
-		});
+		key(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK, this::duplicateSelection);
+		key(KeyEvent.VK_D, InputEvent.META_DOWN_MASK, this::duplicateSelection);
+		key(KeyEvent.VK_ESCAPE, 0, this::cancelWire);
 	}
 
 	private void key(int code, int modifiers, Runnable action)
@@ -81,9 +116,30 @@ class GraphCanvas extends JPanel
 		});
 	}
 
+	static Color headingColour(String type)
+	{
+		if (type.startsWith("menu."))
+		{
+			return Theme.GOOD;
+		}
+		return HEADINGS.getOrDefault(NodeLabels.heading(type), Theme.MUTED);
+	}
+
 	String getSelection()
 	{
 		return selection;
+	}
+
+	double getZoom()
+	{
+		return zoom;
+	}
+
+	void setZoom(double next)
+	{
+		zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 10) / 10.0));
+		revalidate();
+		repaint();
 	}
 
 	void select(String id)
@@ -103,6 +159,31 @@ class GraphCanvas extends JPanel
 		}
 	}
 
+	void duplicateSelection()
+	{
+		GraphNode node = find(selection);
+		if (node == null)
+		{
+			return;
+		}
+		String id = graph.addNode(node.getType(), node.getX() + 24, node.getY() + 24);
+		node.getSettings().entrySet().forEach(setting -> graph.setSetting(id, setting.getKey(), setting.getValue().deepCopy()));
+		select(id);
+		changed.run();
+	}
+
+	void disconnectAll(String id)
+	{
+		for (Wire wire : graph.wires())
+		{
+			if (wire.getFromNode().equals(id) || wire.getToNode().equals(id))
+			{
+				graph.disconnect(wire.getToNode(), wire.getToPort());
+			}
+		}
+		changed.run();
+	}
+
 	void undo()
 	{
 		if (graph.undo())
@@ -114,73 +195,138 @@ class GraphCanvas extends JPanel
 
 	void add(String type, Point at)
 	{
-		String id = graph.addNode(type, at.x, at.y);
+		String id = graph.addNode(type, Math.max(0, at.x), Math.max(0, at.y));
 		select(id);
 		changed.run();
+	}
+
+	Point visibleOrigin()
+	{
+		Rectangle visible = getVisibleRect();
+		return new Point((int) (visible.x / zoom) + 40, (int) (visible.y / zoom) + 48);
+	}
+
+	private void cancelWire()
+	{
+		if (wireFrom != null)
+		{
+			wireFrom = null;
+			wireTarget = null;
+			hint.accept(null);
+			repaint();
+		}
+	}
+
+	private GraphNode find(String id)
+	{
+		for (GraphNode node : graph.nodes())
+		{
+			if (node.getId().equals(id))
+			{
+				return node;
+			}
+		}
+		return null;
 	}
 
 	@Override
 	public Dimension getPreferredSize()
 	{
-		int width = 800;
-		int height = 600;
+		int width = 600;
+		int height = 400;
+		Set<String> idle = GraphCheck.idle(graph);
 		for (GraphNode node : graph.nodes())
 		{
-			width = Math.max(width, node.getX() + WIDTH + 40);
-			height = Math.max(height, node.getY() + height(node) + 40);
+			width = Math.max(width, node.getX() + WIDTH + 80);
+			height = Math.max(height, node.getY() + height(node, idle.contains(node.getId())) + 80);
 		}
-		return new Dimension(width, height);
+		return new Dimension((int) (width * zoom), (int) (height * zoom));
 	}
 
-	private static int height(GraphNode node)
+	@Override
+	public Dimension getPreferredScrollableViewportSize()
 	{
-		return HEADER + Math.max(1, NodeCatalog.inputs(node.getType()).size()) * ROW + 6;
+		return getPreferredSize();
 	}
 
-	private static Rectangle bounds(GraphNode node)
+	@Override
+	public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction)
 	{
-		return new Rectangle(node.getX(), node.getY(), WIDTH, height(node));
+		return 16;
+	}
+
+	@Override
+	public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction)
+	{
+		return 160;
+	}
+
+	@Override
+	public boolean getScrollableTracksViewportWidth()
+	{
+		return getParent() != null && getParent().getWidth() > getPreferredSize().width;
+	}
+
+	@Override
+	public boolean getScrollableTracksViewportHeight()
+	{
+		return getParent() != null && getParent().getHeight() > getPreferredSize().height;
+	}
+
+	private static int portRows(GraphNode node)
+	{
+		int inputs = NodeCatalog.inputs(node.getType()).size();
+		return Math.max(inputs, NodeCatalog.outputType(node.getType()) != null ? 1 : 0);
+	}
+
+	private static int height(GraphNode node, boolean idle)
+	{
+		int rows = portRows(node) + node.getSettings().size();
+		return HEADER + PAD + Math.max(1, rows) * ROW + PAD + (idle ? NOTE : 0);
+	}
+
+	private static int rowY(GraphNode node, int row)
+	{
+		return node.getY() + HEADER + PAD + row * ROW;
 	}
 
 	private static Point outputPort(GraphNode node)
 	{
-		return new Point(node.getX() + WIDTH, node.getY() + HEADER / 2);
+		return new Point(node.getX() + WIDTH, rowY(node, 0) + ROW / 2);
 	}
 
 	private static Point inputPort(GraphNode node, int index)
 	{
-		return new Point(node.getX(), node.getY() + HEADER + index * ROW + ROW / 2);
+		return new Point(node.getX(), rowY(node, index) + ROW / 2);
 	}
 
-	static Color colour(String type)
+	private Point model(Point screen)
 	{
-		if ("boolean".equals(type))
-		{
-			return new Color(90, 200, 90);
-		}
-		if ("number".equals(type))
-		{
-			return new Color(90, 150, 240);
-		}
-		if ("text".equals(type))
-		{
-			return new Color(240, 160, 60);
-		}
-		return Color.GRAY;
+		return new Point((int) Math.round(screen.x / zoom), (int) Math.round(screen.y / zoom));
 	}
 
 	@Override
 	protected void paintComponent(Graphics g)
 	{
 		super.paintComponent(g);
-		Graphics2D graphics = (Graphics2D) g;
+		Graphics2D graphics = (Graphics2D) g.create();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		List<GraphNode> nodes = graph.nodes();
-		Map<String, GraphNode> byId = new TreeMap<>();
-		nodes.forEach(node -> byId.put(node.getId(), node));
+		graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		Rectangle visible = getVisibleRect();
+		graphics.setFont(Theme.font(Font.PLAIN, 12));
+		graphics.setColor(Theme.FAINT);
+		graphics.drawString(wireFrom == null ? HINT : WIRE_HINT, visible.x + 16, visible.y + 22);
+		graphics.scale(zoom, zoom);
+		paintDots(graphics, visible);
 
-		graphics.setStroke(new BasicStroke(2));
-		for (Wire wire : graph.wires())
+		List<GraphNode> nodes = graph.nodes();
+		Map<String, GraphNode> byId = new HashMap<>();
+		nodes.forEach(node -> byId.put(node.getId(), node));
+		Set<String> idle = GraphCheck.idle(graph);
+		List<Wire> wires = graph.wires();
+
+		graphics.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		for (Wire wire : wires)
 		{
 			GraphNode from = byId.get(wire.getFromNode());
 			GraphNode to = byId.get(wire.getToNode());
@@ -189,66 +335,293 @@ class GraphCanvas extends JPanel
 				continue;
 			}
 			int index = new ArrayList<>(NodeCatalog.inputs(to.getType()).keySet()).indexOf(wire.getToPort());
-			graphics.setColor(colour(NodeCatalog.outputType(from.getType())));
+			graphics.setColor(Theme.type(NodeCatalog.outputType(from.getType())));
 			curve(graphics, outputPort(from), inputPort(to, Math.max(0, index)));
-		}
-		if (wireFrom != null && wireEnd != null && byId.containsKey(wireFrom))
-		{
-			graphics.setColor(Color.WHITE);
-			curve(graphics, outputPort(byId.get(wireFrom)), wireEnd);
 		}
 
 		for (GraphNode node : nodes)
 		{
-			drawNode(graphics, node);
+			drawNode(graphics, node, idle.contains(node.getId()), wires);
 		}
+
+		GraphNode source = wireFrom == null ? null : byId.get(wireFrom);
+		if (source != null && wireEnd != null)
+		{
+			drawWireDrag(graphics, source, nodes, byId);
+		}
+		graphics.dispose();
+	}
+
+	private void paintDots(Graphics2D graphics, Rectangle visible)
+	{
+		graphics.setColor(Theme.DOT);
+		int left = (int) (visible.x / zoom) / GRID * GRID;
+		int top = (int) (visible.y / zoom) / GRID * GRID;
+		int right = (int) ((visible.x + visible.width) / zoom) + GRID;
+		int bottom = (int) ((visible.y + visible.height) / zoom) + GRID;
+		for (int x = left; x < right; x += GRID)
+		{
+			for (int y = top; y < bottom; y += GRID)
+			{
+				graphics.fillRect(x + GRID / 2, y + GRID / 2, 1, 1);
+			}
+		}
+	}
+
+	private void drawWireDrag(Graphics2D graphics, GraphNode source, List<GraphNode> nodes, Map<String, GraphNode> byId)
+	{
+		String outputType = NodeCatalog.outputType(source.getType());
+		Color colour = Theme.type(outputType);
+		for (GraphNode node : nodes)
+		{
+			int index = 0;
+			for (Map.Entry<String, String> input : NodeCatalog.inputs(node.getType()).entrySet())
+			{
+				Point port = inputPort(node, index++);
+				if (!node.getId().equals(source.getId()) && fits(outputType, input.getValue()))
+				{
+					ring(graphics, port, 8, colour);
+				}
+			}
+		}
+		ring(graphics, outputPort(source), 8, colour);
+		Point end = wireEnd;
+		if (wireTarget != null && byId.containsKey(wireTarget[0]))
+		{
+			GraphNode target = byId.get(wireTarget[0]);
+			end = inputPort(target, new ArrayList<>(NodeCatalog.inputs(target.getType()).keySet()).indexOf(wireTarget[1]));
+			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
+			graphics.setColor(colour);
+			graphics.fill(new Ellipse2D.Double(end.x - 16, end.y - 16, 32, 32));
+			graphics.setComposite(AlphaComposite.SrcOver);
+			ring(graphics, end, 11, colour);
+		}
+		graphics.setColor(colour);
+		graphics.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[]{6, 5}, 0));
+		curve(graphics, outputPort(source), end);
+		if (wireTarget != null && byId.containsKey(wireTarget[0]))
+		{
+			GraphNode target = byId.get(wireTarget[0]);
+			card(graphics, end, "Release to connect", NodeLabels.name(source.getType()) + " \u00b7 " + NodeLabels.output(source.getType())
+				+ " \u2192 " + NodeLabels.name(target.getType()) + " \u00b7 " + NodeLabels.port(wireTarget[1]), colour);
+		}
+	}
+
+	private static void card(Graphics2D graphics, Point at, String title, String detail, Color line)
+	{
+		graphics.setFont(Theme.font(Font.PLAIN, 11));
+		FontMetrics small = graphics.getFontMetrics();
+		int width = Math.max(150, small.stringWidth(detail) + 20);
+		int x = at.x - width - 12;
+		int y = at.y + 18;
+		RoundRectangle2D box = new RoundRectangle2D.Double(x, y, width, 44, 10, 10);
+		graphics.setStroke(new BasicStroke(1));
+		graphics.setColor(Theme.NODE);
+		graphics.fill(box);
+		graphics.setColor(line);
+		graphics.draw(box);
+		graphics.setColor(Theme.MUTED);
+		graphics.drawString(detail, x + 10, y + 35);
+		graphics.setFont(Theme.font(Font.BOLD, 12));
+		graphics.setColor(Theme.TEXT);
+		graphics.drawString(title, x + 10, y + 18);
+	}
+
+	private static void ring(Graphics2D graphics, Point at, int radius, Color colour)
+	{
+		graphics.setStroke(new BasicStroke(2));
+		graphics.setColor(colour);
+		graphics.draw(new Ellipse2D.Double(at.x - radius, at.y - radius, radius * 2, radius * 2));
+	}
+
+	private static boolean fits(String outputType, String inputType)
+	{
+		return outputType != null && (outputType.equals(inputType) || NodeCatalog.ANY.equals(inputType));
 	}
 
 	private static void curve(Graphics2D graphics, Point from, Point to)
 	{
-		int bend = Math.max(40, Math.abs(to.x - from.x) / 2);
+		int bend = Math.max(30, Math.abs(to.x - from.x) / 2);
 		graphics.draw(new CubicCurve2D.Float(from.x, from.y, from.x + bend, from.y, to.x - bend, to.y, to.x, to.y));
 	}
 
-	private void drawNode(Graphics2D graphics, GraphNode node)
+	private void drawNode(Graphics2D graphics, GraphNode node, boolean idle, List<Wire> wires)
 	{
-		Rectangle box = bounds(node);
-		graphics.setColor(NODE);
-		graphics.fillRoundRect(box.x, box.y, box.width, box.height, 8, 8);
-		graphics.setColor(node.getId().equals(selection) ? SELECTED : Color.DARK_GRAY);
-		graphics.setStroke(new BasicStroke(node.getId().equals(selection) ? 2 : 1));
-		graphics.drawRoundRect(box.x, box.y, box.width, box.height, 8, 8);
-		graphics.setColor(Color.WHITE);
-		graphics.drawString(node.getId(), box.x + 8, box.y + 15);
-		graphics.setColor(Color.LIGHT_GRAY);
-		graphics.drawString(node.getType(), box.x + 8, box.y + 31);
+		int x = node.getX();
+		int y = node.getY();
+		int height = height(node, idle);
+		boolean chosen = node.getId().equals(selection);
+		RoundRectangle2D box = new RoundRectangle2D.Double(x, y, WIDTH, height, 16, 16);
+		if (chosen)
+		{
+			graphics.setColor(Theme.ACCENT);
+			graphics.fill(new RoundRectangle2D.Double(x - 2, y - 2, WIDTH + 4, height + 4, 20, 20));
+		}
+		graphics.setColor(Theme.NODE);
+		graphics.fill(box);
+		graphics.setColor(Theme.NODE_HEADER);
+		graphics.fill(new RoundRectangle2D.Double(x, y, WIDTH, HEADER, 16, 16));
+		graphics.fillRect(x, y + HEADER - 8, WIDTH, 8);
+		graphics.setStroke(new BasicStroke(1));
+		graphics.setColor(idle ? Theme.WARNING_BORDER : Theme.LINE);
+		graphics.draw(box);
 
+		graphics.setColor(headingColour(node.getType()));
+		graphics.fill(new Ellipse2D.Double(x + 10, y + 10, 8, 8));
+		graphics.setFont(Theme.mono(11));
+		FontMetrics idMetrics = graphics.getFontMetrics();
+		String id = fit(node.getId(), idMetrics, 64);
+		int idWidth = idMetrics.stringWidth(id);
+		graphics.setColor(chosen ? Theme.ACCENT : Theme.FAINT);
+		graphics.drawString(id, x + WIDTH - 10 - idWidth, y + 18);
+		graphics.setFont(Theme.font(Font.BOLD, 12));
+		graphics.setColor(Theme.TEXT);
+		graphics.drawString(fit(NodeLabels.name(node.getType()), graphics.getFontMetrics(), WIDTH - 44 - idWidth), x + 24, y + 18);
+
+		graphics.setFont(Theme.font(Font.PLAIN, 12));
+		FontMetrics metrics = graphics.getFontMetrics();
 		String output = NodeCatalog.outputType(node.getType());
 		if (output != null)
 		{
-			Point port = outputPort(node);
-			graphics.setColor(colour(output));
-			graphics.fillOval(port.x - PORT, port.y - PORT, PORT * 2, PORT * 2);
+			String label = NodeLabels.output(node.getType());
+			graphics.setColor(Theme.MUTED);
+			graphics.drawString(label, x + WIDTH - 14 - metrics.stringWidth(label), rowY(node, 0) + 16);
+			boolean wired = wires.stream().anyMatch(wire -> wire.getFromNode().equals(node.getId()));
+			port(graphics, outputPort(node), Theme.type(output), wired);
 		}
 		int index = 0;
 		for (Map.Entry<String, String> input : NodeCatalog.inputs(node.getType()).entrySet())
 		{
-			Point port = inputPort(node, index++);
-			graphics.setColor(colour(input.getValue()));
-			graphics.fillOval(port.x - PORT, port.y - PORT, PORT * 2, PORT * 2);
-			graphics.setColor(Color.LIGHT_GRAY);
-			graphics.drawString(input.getKey(), port.x + 10, port.y + 4);
+			Point port = inputPort(node, index);
+			graphics.setColor(Theme.MUTED);
+			graphics.drawString(NodeLabels.port(input.getKey()), x + 14, rowY(node, index) + 16);
+			boolean wired = wires.stream().anyMatch(wire -> wire.getToNode().equals(node.getId()) && wire.getToPort().equals(input.getKey()));
+			port(graphics, port, Theme.type(input.getValue()), wired);
+			index++;
+		}
+
+		int row = portRows(node);
+		for (Map.Entry<String, com.google.gson.JsonElement> setting : node.getSettings().entrySet())
+		{
+			drawSetting(graphics, x, rowY(node, row++), setting.getKey(), setting.getValue());
+		}
+		if (idle)
+		{
+			graphics.setFont(Theme.font(Font.PLAIN, 11));
+			graphics.setColor(Theme.WARNING);
+			graphics.drawString("Not connected: no effect.", x + 14, rowY(node, row) + 14);
+		}
+	}
+
+	private static void drawSetting(Graphics2D graphics, int x, int top, String key, com.google.gson.JsonElement value)
+	{
+		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
+		graphics.setFont(Theme.font(Font.PLAIN, 12));
+		FontMetrics metrics = graphics.getFontMetrics();
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
+		{
+			boolean on = value.getAsBoolean();
+			graphics.setColor(on ? Theme.ACCENT : Theme.FIELD);
+			graphics.fillRoundRect(x + 14, top + 5, 13, 13, 4, 4);
+			graphics.setColor(on ? Theme.ACCENT : Theme.LINE);
+			graphics.drawRoundRect(x + 14, top + 5, 13, 13, 4, 4);
+			if (on)
+			{
+				graphics.setColor(Theme.ON_ACCENT);
+				graphics.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				graphics.drawPolyline(new int[]{x + 17, x + 20, x + 25}, new int[]{top + 12, top + 15, top + 8}, 3);
+				graphics.setStroke(new BasicStroke(1));
+			}
+			graphics.setColor(on ? Theme.TEXT : Theme.MUTED);
+			graphics.drawString(NodeLabels.setting(key), x + 34, top + 16);
+			return;
+		}
+		if (isFreeText(key))
+		{
+			graphics.setColor(Theme.FIELD);
+			graphics.fillRoundRect(x + 14, top + 2, WIDTH - 28, 20, 8, 8);
+			graphics.setColor(Theme.LINE);
+			graphics.drawRoundRect(x + 14, top + 2, WIDTH - 28, 20, 8, 8);
+			graphics.setFont(Theme.mono(12));
+			graphics.setColor(Theme.TEXT);
+			graphics.drawString(fit(text, graphics.getFontMetrics(), WIDTH - 40), x + 20, top + 16);
+			return;
+		}
+		String label = NodeLabels.setting(key);
+		graphics.setColor(Theme.MUTED);
+		graphics.drawString(label, x + 14, top + 16);
+		int space = WIDTH - 28 - metrics.stringWidth(label) - 8;
+		Color swatch = colour(text);
+		graphics.setFont(Theme.mono(12));
+		FontMetrics mono = graphics.getFontMetrics();
+		String shown = fit(text, mono, space - (swatch != null ? 20 : 0));
+		int right = x + WIDTH - 14;
+		graphics.setColor(Theme.TEXT);
+		graphics.drawString(shown, right - mono.stringWidth(shown), top + 16);
+		if (swatch != null)
+		{
+			graphics.setColor(swatch);
+			graphics.fillRoundRect(right - mono.stringWidth(shown) - 20, top + 5, 14, 14, 6, 6);
+		}
+	}
+
+	private static boolean isFreeText(String key)
+	{
+		return "pattern".equals(key) || "template".equals(key) || "text".equals(key) || "message".equals(key);
+	}
+
+	static Color colour(String text)
+	{
+		if (text == null || !text.matches("#[0-9a-fA-F]{6}"))
+		{
+			return null;
+		}
+		return new Color(Integer.parseInt(text.substring(1), 16));
+	}
+
+	private static String fit(String text, FontMetrics metrics, int width)
+	{
+		if (metrics.stringWidth(text) <= width)
+		{
+			return text;
+		}
+		String cut = text;
+		while (!cut.isEmpty() && metrics.stringWidth(cut + "\u2026") > width)
+		{
+			cut = cut.substring(0, cut.length() - 1);
+		}
+		return cut + "\u2026";
+	}
+
+	private static void port(Graphics2D graphics, Point at, Color colour, boolean wired)
+	{
+		Ellipse2D circle = new Ellipse2D.Double(at.x - PORT, at.y - PORT, PORT * 2, PORT * 2);
+		graphics.setColor(Theme.WINDOW);
+		graphics.fill(new Ellipse2D.Double(at.x - PORT - 1, at.y - PORT - 1, PORT * 2 + 2, PORT * 2 + 2));
+		if (wired)
+		{
+			graphics.setColor(colour);
+			graphics.fill(circle);
+		}
+		else
+		{
+			graphics.setColor(colour);
+			graphics.setStroke(new BasicStroke(2));
+			graphics.draw(new Ellipse2D.Double(at.x - PORT + 1, at.y - PORT + 1, PORT * 2 - 2, PORT * 2 - 2));
+			graphics.setStroke(new BasicStroke(1));
 		}
 	}
 
 	private GraphNode nodeAt(Point point)
 	{
 		List<GraphNode> nodes = graph.nodes();
+		Set<String> idle = GraphCheck.idle(graph);
 		for (int i = nodes.size() - 1; i >= 0; i--)
 		{
-			if (bounds(nodes.get(i)).contains(point))
+			GraphNode node = nodes.get(i);
+			if (new Rectangle(node.getX(), node.getY(), WIDTH, height(node, idle.contains(node.getId()))).contains(point))
 			{
-				return nodes.get(i);
+				return node;
 			}
 		}
 		return null;
@@ -258,7 +631,7 @@ class GraphCanvas extends JPanel
 	{
 		for (GraphNode node : graph.nodes())
 		{
-			if (NodeCatalog.outputType(node.getType()) != null && outputPort(node).distance(point) <= PORT + 3)
+			if (NodeCatalog.outputType(node.getType()) != null && outputPort(node).distance(point) <= PORT + 4)
 			{
 				return node;
 			}
@@ -273,7 +646,7 @@ class GraphCanvas extends JPanel
 			int index = 0;
 			for (String port : NodeCatalog.inputs(node.getType()).keySet())
 			{
-				if (inputPort(node, index++).distance(point) <= PORT + 3)
+				if (inputPort(node, index++).distance(point) <= PORT + 6)
 				{
 					return new String[]{node.getId(), port};
 				}
@@ -282,20 +655,94 @@ class GraphCanvas extends JPanel
 		return null;
 	}
 
+	private String[] fittingInputAt(Point point)
+	{
+		String[] input = inputAt(point);
+		GraphNode source = find(wireFrom);
+		GraphNode target = input == null ? null : find(input[0]);
+		if (source == null || target == null || target.getId().equals(source.getId())
+			|| !fits(NodeCatalog.outputType(source.getType()), NodeCatalog.inputs(target.getType()).get(input[1])))
+		{
+			return null;
+		}
+		return input;
+	}
+
 	private JPopupMenu addMenu(Point at)
 	{
 		JPopupMenu menu = new JPopupMenu();
-		Map<String, JMenu> groups = new TreeMap<>();
-		for (String type : NodeCatalog.types())
+		menu.add(heading("ADD A NODE"));
+		for (Map.Entry<String, List<String>> group : NodeLabels.palette(NodeCatalog.types(), "").entrySet())
 		{
-			int dot = type.indexOf('.');
-			String group = dot < 0 ? "constant" : type.substring(0, dot);
-			JMenuItem item = new JMenuItem(type);
-			item.addActionListener(e -> add(type, at));
-			groups.computeIfAbsent(group, JMenu::new).add(item);
+			JMenu sub = new JMenu(group.getKey());
+			for (String type : group.getValue())
+			{
+				JMenuItem item = new JMenuItem(NodeLabels.name(type));
+				item.addActionListener(e -> add(type, at));
+				sub.add(item);
+			}
+			menu.add(sub);
 		}
-		groups.values().forEach(menu::add);
 		return menu;
+	}
+
+	private JPopupMenu nodeMenu(GraphNode node)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		menu.add(heading(NodeLabels.name(node.getType()).toUpperCase(Locale.ROOT)));
+		JMenuItem duplicate = new JMenuItem("Duplicate");
+		duplicate.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK));
+		duplicate.addActionListener(e -> duplicateSelection());
+		menu.add(duplicate);
+		boolean wired = graph.wires().stream().anyMatch(wire -> wire.getFromNode().equals(node.getId()) || wire.getToNode().equals(node.getId()));
+		JMenuItem disconnect = new JMenuItem(wired ? "Disconnect all" : "Disconnect all (no wires)");
+		disconnect.setEnabled(wired);
+		disconnect.addActionListener(e -> disconnectAll(node.getId()));
+		menu.add(disconnect);
+		menu.addSeparator();
+		JMenuItem delete = new JMenuItem("Delete node");
+		delete.setForeground(Theme.DANGER);
+		delete.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0));
+		delete.addActionListener(e -> deleteSelection());
+		menu.add(delete);
+		return menu;
+	}
+
+	private static JLabel heading(String text)
+	{
+		JLabel label = Theme.label(text, Theme.FAINT, Font.BOLD, 11);
+		label.setBorder(new EmptyBorder(4, 10, 6, 10));
+		return label;
+	}
+
+	private class Drop extends TransferHandler
+	{
+		@Override
+		public boolean canImport(TransferSupport support)
+		{
+			return support.isDataFlavorSupported(DataFlavor.stringFlavor);
+		}
+
+		@Override
+		public boolean importData(TransferSupport support)
+		{
+			try
+			{
+				String type = (String) support.getTransferable().getTransferData(DataFlavor.stringFlavor);
+				if (!NodeCatalog.types().contains(type))
+				{
+					return false;
+				}
+				Point at = support.isDrop() ? model(support.getDropLocation().getDropPoint()) : visibleOrigin();
+				add(type, new Point(at.x - WIDTH / 2, at.y - HEADER / 2));
+				requestFocusInWindow();
+				return true;
+			}
+			catch (UnsupportedFlavorException | IOException e)
+			{
+				return false;
+			}
+		}
 	}
 
 	private class Mouse extends MouseAdapter
@@ -304,7 +751,7 @@ class GraphCanvas extends JPanel
 		public void mousePressed(MouseEvent e)
 		{
 			requestFocusInWindow();
-			Point point = e.getPoint();
+			Point point = model(e.getPoint());
 			if (e.isPopupTrigger())
 			{
 				popup(e);
@@ -313,8 +760,7 @@ class GraphCanvas extends JPanel
 			GraphNode output = outputAt(point);
 			if (output != null)
 			{
-				wireFrom = output.getId();
-				wireEnd = point;
+				startWire(output.getId(), point);
 				return;
 			}
 			String[] input = inputAt(point);
@@ -325,8 +771,7 @@ class GraphCanvas extends JPanel
 					if (wire.getToNode().equals(input[0]) && wire.getToPort().equals(input[1]))
 					{
 						graph.disconnect(input[0], input[1]);
-						wireFrom = wire.getFromNode();
-						wireEnd = point;
+						startWire(wire.getFromNode(), point);
 						changed.run();
 						return;
 					}
@@ -341,17 +786,30 @@ class GraphCanvas extends JPanel
 			}
 		}
 
+		private void startWire(String from, Point point)
+		{
+			wireFrom = from;
+			wireEnd = point;
+			wireTarget = null;
+			GraphNode source = find(from);
+			String type = NodeCatalog.outputType(source.getType());
+			hint.accept("Connecting from " + NodeLabels.name(source.getType()) + " \u00b7 " + NodeLabels.output(source.getType())
+				+ ". Release on a " + ("boolean".equals(type) ? "yes / no" : type) + " input, or press Esc to cancel.");
+		}
+
 		@Override
 		public void mouseDragged(MouseEvent e)
 		{
+			Point point = model(e.getPoint());
 			if (wireFrom != null)
 			{
-				wireEnd = e.getPoint();
+				wireEnd = point;
+				wireTarget = fittingInputAt(point);
 				repaint();
 			}
 			else if (dragNode != null)
 			{
-				graph.move(dragNode, Math.max(0, e.getX() - dragOffset.x), Math.max(0, e.getY() - dragOffset.y));
+				graph.move(dragNode, Math.max(0, point.x - dragOffset.x), Math.max(0, point.y - dragOffset.y));
 				revalidate();
 				repaint();
 			}
@@ -367,12 +825,14 @@ class GraphCanvas extends JPanel
 			}
 			if (wireFrom != null)
 			{
-				String[] input = inputAt(e.getPoint());
+				String[] input = fittingInputAt(model(e.getPoint()));
 				if (input != null)
 				{
 					graph.connect(wireFrom, input[0], input[1]);
 				}
 				wireFrom = null;
+				wireTarget = null;
+				hint.accept(null);
 				changed.run();
 			}
 			else if (dragNode != null)
@@ -385,18 +845,14 @@ class GraphCanvas extends JPanel
 
 		private void popup(MouseEvent e)
 		{
-			GraphNode node = nodeAt(e.getPoint());
+			GraphNode node = nodeAt(model(e.getPoint()));
 			if (node == null)
 			{
-				addMenu(e.getPoint()).show(GraphCanvas.this, e.getX(), e.getY());
+				addMenu(model(e.getPoint())).show(GraphCanvas.this, e.getX(), e.getY());
 				return;
 			}
 			select(node.getId());
-			JPopupMenu menu = new JPopupMenu();
-			JMenuItem delete = new JMenuItem("Delete node");
-			delete.addActionListener(event -> deleteSelection());
-			menu.add(delete);
-			menu.show(GraphCanvas.this, e.getX(), e.getY());
+			nodeMenu(node).show(GraphCanvas.this, e.getX(), e.getY());
 		}
 	}
 }

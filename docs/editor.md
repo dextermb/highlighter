@@ -8,12 +8,21 @@ is in `HighlighterPanel` and the package `editor`.
 ```
 ┌───────────────────────────────┐
 │ Highlighter                   │
+│ Filters run from top to bottom│
 │ [+ New]  [Import]  [Folder]   │
 ├───────────────────────────────┤
-│ ▲▼ ☑ Clues         stop  [✎]  │
-│ ▲▼ ☑ Runes         pass  [✎]  │
-│ ▲▼ ☐ Junk          stop  [✎]  │
-│ ▲▼ ☑ Broken        error [✎]  │
+│ ⠿ ☑ Clues                 [✎] │
+│     Stop                      │
+│ ⠿ ☑ Runes                 [✎] │  orange: open in the editor
+│     Pass · editing            │
+│ ⠿ ☐ Junk                  [✎] │
+│     Off · stop                │
+│ ⠿ ☑ Broken                [✎] │  red border
+│     Error                     │
+│     Node 'weight': unknown …  │
+├───────────────────────────────┤
+│ How the order works           │
+│ ● Watching the filters folder │
 └───────────────────────────────┘
 ```
 
@@ -22,48 +31,108 @@ is in `HighlighterPanel` and the package `editor`.
 | + New | Asks for a name, then saves an empty filter with a free file name. |
 | Import | Opens `Filepath.Chooser`, then copies the chosen file into `filters/` with a free file name. |
 | Folder | Opens `filters/` with `LinkBrowser.open`. |
-| ▲ ▼ | Moves the filter one place up or down, and writes `order.json`. |
+| ⠿ (handle) | Drag it up or down. An orange line shows the new place. Release to move the filter, and write `order.json`. |
 | ☑ | Turns the filter on or off, and writes `order.json`. |
 | ✎ | Opens the filter in the editor. |
 
 - Each row shows the name of the filter, or its file name if it has no
-  name, and `pass`, `stop`, or `error`.
-- A row with an error shows its title in red. Its tooltip gives the first
-  error. The last good version of that filter still runs.
+  name. The line under it gives the flow (`Pass` or `Stop`), `Off` for a
+  filter that is off, or `Error`.
+- A row with an error has a red border, and shows the first error under
+  its name. The last good version of that filter still runs.
+- A row whose filter is open in the editor has an orange border and the
+  word `editing`. `HighlighterPlugin` tells the panel each time an editor
+  window opens or closes.
+- A drag calls `PanelActions.move(file, places)`, the same call as before.
 - `FileNames.free(name, taken)` makes the file name: lower case, each run
   of other characters as `-`, then `-2`, `-3` for a name that is taken.
 - The panel is a `PluginPanel` with a `NavigationButton`. `shutDown()`
   removes it.
+- The colours come from `ui.Theme`, which uses the RuneLite `ColorScheme`
+  where one fits. The small icons come from `ui.Icons`, which draws them,
+  so the plugin holds no image files for them.
 
 ## The editor window
 
 The editor is a `JFrame`, one window for each file. A second ✎ on the same
 file brings its window to the front. `shutDown()` disposes of each window.
+The title is "Highlighter — Filter editor — " and the name of the filter.
 
-- The toolbar has the name, the flow, the state scope, "Edit as JSON", and
-  Save.
-- The palette on the left lists the node types.
-- The canvas in the centre shows the graph.
-- The panel on the right shows the settings of the selected node, and the
-  preview.
+```
+┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]   Edit as JSON  Saved  [Save] ┐
+├ palette ──┬ canvas ───────────────────────────────────────┬ settings ──────────────┤
+│ Search    │ hint                                          │ node name   TEXT NODE  │
+│ ITEM      │   ┌ ● Item name   name ┐   ┌ ● Wildcard  match┐ │ fields, help, warning  │
+│ chips     │   │            Text ●──┼──▶● Text      Match ●│ │ [Delete node]          │
+│ TEXT …    │   └────────────────────┘   │ *rune*           │ ├ preview ───────────────┤
+│           │                            └──────────────────┘ │ switch, one row a stack│
+│           │                                   [− 100% +]    │                        │
+├───────────┴───────────────────────────────────────────────┴────────────────────────┤
+│ ● Graph is valid · 9 nodes · 7 connections · 1 warning            filters/runes.json │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- The toolbar has the name, the flow as two buttons, the state scope,
+  "Edit as JSON", the save state, and Save. "State resets" shows words:
+  "At logout", "At the bank", "When RuneLite closes", and "Never (saved)"
+  for `logout`, `bank`, `session`, and `persisted`.
+- The save state says "Unsaved changes" when the graph is not the same as
+  the last saved text, and "Saved" when it is.
+- The palette on the left groups the node types under headings: Item,
+  Constant, Compare, Logic, Text, Math, State, and Style and menu. Each type
+  shows a name in words, for example "HA value" for `item.haPrice`. The
+  search field keeps only the types whose name has the text. A type that
+  the graph uses has an orange border.
+- The canvas in the centre shows the graph on a grid of dots. The panel on
+  the right shows the settings of the selected node, and the preview. The
+  status line at the bottom counts the nodes, the wires, and the warnings,
+  or gives the first load error.
+
+### A node on the canvas
+
+- The header has a dot in the colour of its heading, the name of the
+  type, and the `id` of the node on the right. The `id` is orange when the
+  node is selected, and the selected node has an orange outline.
+- Each input has a row, with its port on the left edge. The output port
+  is on the right edge of the first row, with a word for what it gives:
+  "Text", "Number", "Match", "Result", or "A > B" for a compare.
+- The settings show under the ports: a field for a pattern or a text, a
+  swatch for a colour, and a tick box for a yes-or-no setting. To change a
+  setting, use the settings panel.
+- A filled port has a wire. A hollow port has none.
+- A node that has no effect has an amber border and the words "Not
+  connected: no effect." That is a node whose output feeds nothing, or a
+  style node with no wire into `when`. The status line counts these nodes
+  as warnings.
+
+### What the user can do
 
 | To do this | Do this |
 | --- | --- |
-| Add a node | Double-click a type in the palette, or right-click the canvas and choose a type. |
+| Add a node | Drag a type from the palette to the canvas, or double-click a type, or right-click the canvas and choose a type. |
 | Move a node | Drag it. |
-| Connect two nodes | Press on an output port, drag, and release on an input port. |
+| Connect two nodes | Press on an output port, drag, and release on an input port that lights up. |
 | Move or remove a wire | Drag it off its input. Release it on another input, or on the canvas to remove it. |
 | Cancel a drag of a wire | Press Esc. |
+| Copy a node | Right-click it and choose "Duplicate", or select it and press Ctrl+D or Cmd+D. |
+| Remove the wires of a node | Right-click it and choose "Disconnect all". |
 | Delete a node | Right-click it and choose "Delete node", or select it and press Delete, or click "Delete node" in the settings panel. |
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
-| Change a setting | Type in its field, then press Enter or leave the field. |
+| Zoom | Click − or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
+| Change a setting | Type in its field, then press Enter or leave the field. A tick box changes at once. |
 
+- While the user drags a wire, each input that can take it has a ring.
+  The wire is dashed. Over an input that fits, a card says "Release to
+  connect" and names the two ports. The status line says how to finish or
+  cancel.
 - A new node gets the last part of its type as its `id`, for example
-  `name` for `item.name`, then `name-2`, `name-3`.
+  `name` for `item.name`, then `name-2`, `name-3`. A copy gets the next
+  free `id` of its type, and the same settings.
 - A new node gets the default settings of its type from `NodeCatalog`.
   So a new node never gives a load error.
-- The port colours give the type: green for boolean, blue for number,
-  orange for text, and grey for `any`, which takes each type.
+- The port colours give the type: teal for text, blue for number, light
+  grey for boolean, and dark grey for `any`, which takes each type. A wire
+  has the colour of its output.
 - The editor refuses a wire whose type does not fit the input, and a wire
   that makes a cycle. An input takes one wire, so a new wire replaces the
   old one. An output can feed many inputs.
@@ -81,21 +150,23 @@ in this view, so the user can fix it.
 ### Save
 
 Save sends the file to the background executor, which writes it and loads
-it. The status line then says "Saved", or gives the load errors. The file
-is saved also with errors, so no work is lost.
+it. The save state then says "Saved". If the filter does not load, the
+status line gives the load errors. The file is saved also with errors, so
+no work is lost.
 
 ## The preview
 
-"Preview the stacks on the ground" runs the open graph, with the changes
+The switch next to "Preview" runs the open graph, with the changes
 that are not saved, on each stack on the ground now.
 
 ```
 toggle on, each change, each 2 s ──▶ clientThread.invoke(): StackTracker.currentValues()
-                                  ──▶ the Swing thread: Preview.run(graph JSON, values)
+                                  ──▶ the Swing thread: Preview.lines(graph JSON, values)
 ```
 
-- Each line gives one stack and the styles that the graph sets, for
-  example `Nature rune x10: text colour #FF00FF, label 'rune!'`.
+- Each row gives one stack, for example `Nature rune x10`, and under it
+  the styles that the graph sets, for example
+  `text colour #FF00FF, label 'rune!'`. A swatch shows the text colour.
 - A graph that does not load gives its errors in place of the lines.
 - The preview shows the open graph only, not the other filters.
 - The preview loads a new copy of the filter each time, so its state is

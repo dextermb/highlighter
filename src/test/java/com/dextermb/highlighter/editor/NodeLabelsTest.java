@@ -1,0 +1,74 @@
+package com.dextermb.highlighter.editor;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import static org.junit.Assert.assertEquals;
+import org.junit.Test;
+
+public class NodeLabelsTest
+{
+	@Test
+	public void aNodeShowsAWordNameInPlaceOfItsType()
+	{
+		assertEquals("HA value", NodeLabels.name("item.haPrice"));
+		assertEquals("Wildcard match", NodeLabels.name("text.wildcard"));
+	}
+
+	@Test
+	public void thePaletteGroupsTheTypesUnderHeadingsInAFixedOrder()
+	{
+		Map<String, List<String>> expected = new LinkedHashMap<>();
+		expected.put("Item", Arrays.asList("item.haPrice", "item.name"));
+		expected.put("Logic", Collections.singletonList("logic.and"));
+		expected.put("Text", Collections.singletonList("text.wildcard"));
+		expected.put("Style and menu", Arrays.asList("style.textColour", "menu.deprioritise"));
+
+		Map<String, List<String>> palette = NodeLabels.palette(Arrays.asList(
+			"style.textColour", "text.wildcard", "item.haPrice", "logic.and", "menu.deprioritise", "item.name"), "");
+
+		assertEquals(expected, palette);
+		assertEquals(new ArrayList<>(expected.keySet()), new ArrayList<>(palette.keySet()));
+	}
+
+	@Test
+	public void aSearchKeepsTheTypesWhoseNameHasTheText()
+	{
+		Map<String, List<String>> expected = new LinkedHashMap<>();
+		expected.put("Item", Arrays.asList("item.haPrice", "item.stackGeValue"));
+
+		assertEquals(expected, NodeLabels.palette(Arrays.asList("item.haPrice", "item.name", "item.stackGeValue", "math.add"), " VALUE "));
+	}
+
+	@Test
+	public void anInputShowsAWordForItsPort()
+	{
+		assertEquals("A", NodeLabels.port("left"));
+		assertEquals("B", NodeLabels.port("right"));
+		assertEquals("When", NodeLabels.port("when"));
+		assertEquals("Count", NodeLabels.port("count"));
+	}
+
+	@Test
+	public void anOutputShowsWhatItGives()
+	{
+		assertEquals("A > B", NodeLabels.output("compare.greater"));
+		assertEquals("Match", NodeLabels.output("text.wildcard"));
+		assertEquals("Result", NodeLabels.output("logic.and"));
+		assertEquals("Text", NodeLabels.output("item.name"));
+		assertEquals("Number", NodeLabels.output("item.quantity"));
+		assertEquals("Yes / no", NodeLabels.output("item.noted"));
+	}
+
+	@Test
+	public void aSettingShowsItsKeyAsWords()
+	{
+		assertEquals("Fill opacity", NodeLabels.setting("fillOpacity"));
+		assertEquals("Pattern", NodeLabels.setting("pattern"));
+		assertEquals("My group", NodeLabels.setting("group"));
+		assertEquals("Anyone's", NodeLabels.setting("anyone"));
+	}
+}
