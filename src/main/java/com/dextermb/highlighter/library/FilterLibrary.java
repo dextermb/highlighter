@@ -93,6 +93,19 @@ public class FilterLibrary
 		return errors.get(file);
 	}
 
+	public void delete(String file) throws IOException
+	{
+		store.delete(FILTERS + "/" + file);
+		stamps.remove(file);
+		filters.remove(file);
+		errors.remove(file);
+		enabled.remove(file);
+		if (order.remove(file))
+		{
+			writeOrder();
+		}
+	}
+
 	public void setOrder(List<String> files) throws IOException
 	{
 		List<String> known = new ArrayList<>(files);

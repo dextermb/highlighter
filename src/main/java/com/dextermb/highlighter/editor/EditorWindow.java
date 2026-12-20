@@ -27,6 +27,11 @@ public class EditorWindow extends JFrame
 		void save(String file, String json, Consumer<List<String>> done);
 	}
 
+	public interface Deleter
+	{
+		void delete(String file);
+	}
+
 	public interface StackSource
 	{
 		void current(Consumer<List<ItemValues>> done);
@@ -37,6 +42,7 @@ public class EditorWindow extends JFrame
 	private final Gson gson;
 	private final String file;
 	private final Saver saver;
+	private final Deleter deleter;
 	private final StackSource stacks;
 	private final FilterLoader loader;
 	private final FilterEngine engine = new FilterEngine();
@@ -45,12 +51,13 @@ public class EditorWindow extends JFrame
 	private Graph graph;
 	private String savedJson;
 
-	public EditorWindow(Gson gson, String file, String json, Saver saver, StackSource stacks, Runnable closed)
+	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
 		this.file = file;
 		this.saver = saver;
+		this.deleter = deleter;
 		this.stacks = stacks;
 		this.loader = new FilterLoader(gson);
 		setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -88,6 +95,12 @@ public class EditorWindow extends JFrame
 			public void save()
 			{
 				EditorWindow.this.save();
+			}
+
+			@Override
+			public void deleteFilter()
+			{
+				EditorWindow.this.deleteFilter();
 			}
 
 			@Override
@@ -178,6 +191,19 @@ public class EditorWindow extends JFrame
 			}
 		}
 		return new JsonPrimitive(text);
+	}
+
+	private void deleteFilter()
+	{
+		String name = graph.getName().isEmpty() ? file : graph.getName();
+		int answer = JOptionPane.showConfirmDialog(this, "Delete the filter '" + name + "'? You cannot undo this.",
+			"Delete filter", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+		if (answer != JOptionPane.YES_OPTION)
+		{
+			return;
+		}
+		deleter.delete(file);
+		dispose();
 	}
 
 	private void editAsJson(String json)

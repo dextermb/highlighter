@@ -34,6 +34,9 @@ game can check them.
 - `FilterLibrary` runs on the executor only, so it has no locks. Each
   sidebar action goes to the executor too.
 - `StackTracker` and `FilterStates` run on the client thread only.
+- A filter delete goes to the client thread first, to remove the state
+  from memory, then to the executor, to delete the files (see
+  [editor.md](./editor.md#delete-filter)).
 - After each change of the library, `publish()` sends the rows to the
   panel on the Swing thread, and the filters to the tracker on the client
   thread.

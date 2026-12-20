@@ -51,6 +51,8 @@ class EditorView extends JPanel
 		void save();
 
 		void preview(boolean on);
+
+		void deleteFilter();
 	}
 
 	private static final int TEXT_WIDTH = 280;
@@ -282,6 +284,14 @@ class EditorView extends JPanel
 		});
 		bar.add(scope);
 		bar.add(Box.createHorizontalGlue());
+
+		JButton delete = Theme.button("Delete filter", Theme.PANEL, Theme.DANGER, Theme.DANGER_BORDER);
+		delete.setIcon(Icons.bin(Theme.DANGER));
+		delete.setIconTextGap(6);
+		delete.setToolTipText("Delete this filter file and its saved state");
+		delete.addActionListener(e -> listener.deleteFilter());
+		bar.add(delete);
+		bar.add(Box.createHorizontalStrut(8));
 
 		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.LINE);
 		json.setIcon(Icons.code(Theme.BODY));

@@ -104,3 +104,7 @@ option that was rejected when the choice was close.
     a drag of its handle, and the palette adds a node with a drag to the
     canvas. A double-click on a palette type also adds a node, because a
     drag is slow for many nodes.
+33. **A filter delete asks first, and takes the saved state.** A dialog
+    asks, then the file goes for good. Rejected: a `deleted/` folder. The
+    state files of each account go too, so a new filter with the same file
+    name does not start with old counters.

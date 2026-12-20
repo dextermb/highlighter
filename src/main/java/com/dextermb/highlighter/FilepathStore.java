@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -48,6 +49,23 @@ class FilepathStore implements FileStore
 	}
 
 	@Override
+	public List<String> folders(String directory) throws IOException
+	{
+		Filepath folder = resolve(directory);
+		if (!folder.isDirectory())
+		{
+			return Collections.emptyList();
+		}
+		try (Stream<Filepath> found = folder.walk(1))
+		{
+			return found.filter(file -> !file.equals(folder) && file.isDirectory())
+				.map(Filepath::getFileName)
+				.sorted()
+				.collect(Collectors.toList());
+		}
+	}
+
+	@Override
 	public FileStamp stamp(String path) throws IOException
 	{
 		Filepath file = resolve(path);
@@ -71,6 +89,12 @@ class FilepathStore implements FileStore
 			}
 		}
 		return text.toString();
+	}
+
+	@Override
+	public void delete(String path) throws IOException
+	{
+		resolve(path).deleteIfExists();
 	}
 
 	@Override

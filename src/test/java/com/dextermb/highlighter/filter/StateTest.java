@@ -223,4 +223,17 @@ public class StateTest
 		engine.appeared(filters, RUNE);
 		assertTrue(hits(filter));
 	}
+
+	@Test
+	public void aForgottenFilterIsNotInTheStatesToSave()
+	{
+		FilterStates states = new FilterStates();
+		states.attach("drops.json", runeCounter("persisted", "seen", 1));
+		states.attach("herbs.json", runeCounter("persisted", "seen", 1));
+		states.accountChanged("account-a");
+
+		states.forget("drops.json");
+
+		assertEquals(Collections.singleton("herbs.json"), states.persisted().getStates().keySet());
+	}
 }

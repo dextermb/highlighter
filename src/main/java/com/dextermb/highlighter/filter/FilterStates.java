@@ -16,6 +16,12 @@ public class FilterStates
 		scopes.put(file, filter.getStateScope());
 	}
 
+	public void forget(String file)
+	{
+		states.remove(file);
+		scopes.remove(file);
+	}
+
 	public void clear(StateScope scope)
 	{
 		scopes.forEach((file, fileScope) ->

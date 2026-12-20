@@ -188,4 +188,21 @@ public class FilterLibraryTest
 		library.move("b.json", 1);
 		assertEquals(java.util.Arrays.asList("a.json", "c.json", "b.json"), files());
 	}
+
+	@Test
+	public void aDeletedFilterLeavesTheFolderTheListAndOrderJson() throws Exception
+	{
+		store.put("filters/runes.json", filter("Runes"));
+		store.put("filters/clues.json", filter("Clues"));
+		library.poll();
+
+		library.delete("runes.json");
+
+		assertEquals(null, store.get("filters/runes.json"));
+		assertEquals(java.util.Collections.singletonList("clues.json"), files());
+		assertEquals(1, library.enabledFilters().size());
+		assertFalse(store.get("order.json").contains("runes.json"));
+		assertFalse(library.poll());
+		assertEquals(java.util.Collections.singletonList("clues.json"), files());
+	}
 }
