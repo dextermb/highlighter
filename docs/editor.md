@@ -21,8 +21,9 @@ is in `HighlighterPanel` and the package `editor`.
 │     Error                     │
 │     Node 'weight': unknown …  │
 ├───────────────────────────────┤
-│ How the order works           │
-│ ● Watching the filters folder │
+│ help: the lower filter wins,  │
+│ drag the handle               │
+│ Watching the filters folder   │
 └───────────────────────────────┘
 ```
 
@@ -43,7 +44,10 @@ is in `HighlighterPanel` and the package `editor`.
 - A row whose filter is open in the editor has an orange border and the
   word `editing`. `HighlighterPlugin` tells the panel each time an editor
   window opens or closes.
-- A drag calls `PanelActions.move(file, places)`, the same call as before.
+- A drag calls `PanelActions.move(file, places)`.
+- With no filters, the panel says "No filters yet. Click New, or put a
+  .json file in the filters folder."
+- A help box under the rows tells the order rule and the drag.
 - `FileNames.free(name, taken)` makes the file name: lower case, each run
   of other characters as `-`, then `-2`, `-3` for a name that is taken.
 - The panel is a `PluginPanel` with a `NavigationButton`. `shutDown()`
@@ -116,7 +120,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | Cancel a drag of a wire | Press Esc. |
 | Copy a node | Right-click it and choose "Duplicate", or select it and press Ctrl+D or Cmd+D. |
 | Remove the wires of a node | Right-click it and choose "Disconnect all". |
-| Delete a node | Right-click it and choose "Delete node", or select it and press Delete, or click "Delete node" in the settings panel. |
+| Delete a node | Right-click it and choose "Delete node", or select it and press Delete or Backspace, or click "Delete node" in the settings panel. |
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
 | Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
 | Change a setting | Type in its field, then press Enter or leave the field. A tick box changes at once. |
