@@ -4,10 +4,13 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public class FilterLoader
@@ -44,7 +47,52 @@ public class FilterLoader
 			String from = connection.get("from").getAsString();
 			sources.put(connection.get("to").getAsString(), from.substring(0, from.indexOf('.')));
 		}
+		String cycle = findCycle(nodes.keySet(), sources);
+		if (cycle != null)
+		{
+			errors.add("Node '" + cycle + "' is in a cycle");
+		}
 		boolean stops = "stop".equals(file.get("flow").getAsString());
 		return new LoadResult(new Filter(stops, nodes, sources), errors);
+	}
+
+	private static String findCycle(Set<String> ids, Map<String, String> sources)
+	{
+		Map<String, List<String>> inputs = new HashMap<>();
+		sources.forEach((target, source) ->
+			inputs.computeIfAbsent(target.substring(0, target.indexOf('.')), id -> new ArrayList<>()).add(source));
+		Set<String> done = new HashSet<>();
+		for (String id : ids)
+		{
+			String cycle = visit(id, inputs, new HashSet<>(), done);
+			if (cycle != null)
+			{
+				return cycle;
+			}
+		}
+		return null;
+	}
+
+	private static String visit(String id, Map<String, List<String>> inputs, Set<String> open, Set<String> done)
+	{
+		if (open.contains(id))
+		{
+			return id;
+		}
+		if (!done.add(id))
+		{
+			return null;
+		}
+		open.add(id);
+		for (String source : inputs.getOrDefault(id, Collections.emptyList()))
+		{
+			String cycle = visit(source, inputs, open, done);
+			if (cycle != null)
+			{
+				return cycle;
+			}
+		}
+		open.remove(id);
+		return null;
 	}
 }

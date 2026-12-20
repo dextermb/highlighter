@@ -22,4 +22,26 @@ public class FilterLoaderTest
 		assertTrue(error, error.contains("shiny"));
 		assertTrue(error, error.contains("style.sparkle"));
 	}
+
+	@Test
+	public void aGraphWithACycleGivesAnError()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Loop\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"first\",  \"type\": \"logic.and\"},"
+			+ "  {\"id\": \"second\", \"type\": \"logic.and\"},"
+			+ "  {\"id\": \"style\",  \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"first.out\",  \"to\": \"second.a\"},"
+			+ "  {\"from\": \"second.out\", \"to\": \"first.a\"},"
+			+ "  {\"from\": \"first.out\",  \"to\": \"style.when\"}"
+			+ "]}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("cycle"));
+		assertTrue(error, error.contains("first"));
+	}
 }
