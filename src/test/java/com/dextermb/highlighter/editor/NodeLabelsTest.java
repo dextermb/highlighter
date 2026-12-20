@@ -19,6 +19,23 @@ public class NodeLabelsTest
 	}
 
 	@Test
+	public void eachChoiceOfASettingHasWords()
+	{
+		assertEquals("Seconds", NodeLabels.choice("seconds"));
+		assertEquals("Pie", NodeLabels.choice("pie"));
+		assertEquals("Start of label", NodeLabels.choice("start"));
+		assertEquals("End of label", NodeLabels.choice("end"));
+		assertEquals("Label and beam", NodeLabels.choice("labelAndBeam"));
+	}
+
+	@Test
+	public void theDespawnCountdownIsInTheStyleAndMenuGroup()
+	{
+		assertEquals("Despawn countdown", NodeLabels.name("style.despawnCountdown"));
+		assertEquals("Style and menu", NodeLabels.heading("style.despawnCountdown"));
+	}
+
+	@Test
 	public void thePaletteGroupsTheTypesUnderHeadingsInAFixedOrder()
 	{
 		Map<String, List<String>> expected = new LinkedHashMap<>();

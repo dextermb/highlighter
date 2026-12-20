@@ -12,6 +12,7 @@ public class TrackedStack<K, L>
 	private final int worldViewId;
 	private final L location;
 	private final int despawnTick;
+	private final int firstTick;
 	private ItemValues values;
 	private Display display = new Display();
 	@Getter(AccessLevel.NONE)
@@ -19,12 +20,13 @@ public class TrackedStack<K, L>
 	@Getter(AccessLevel.NONE)
 	private boolean notified;
 
-	TrackedStack(K key, int worldViewId, L location, int despawnTick, ItemValues values)
+	TrackedStack(K key, int worldViewId, L location, int despawnTick, int firstTick, ItemValues values)
 	{
 		this.key = key;
 		this.worldViewId = worldViewId;
 		this.location = location;
 		this.despawnTick = despawnTick;
+		this.firstTick = firstTick;
 		this.values = values;
 	}
 

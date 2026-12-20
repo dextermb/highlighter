@@ -204,4 +204,36 @@ public class StackTrackerTest
 		assertEquals(Integer.valueOf(60), values.get(0).getTicksToDespawn());
 		assertEquals(null, values.get(1).getTicksToDespawn());
 	}
+
+	private TrackedStack<String, String> stack(String key)
+	{
+		return tracker.stacks().stream().filter(s -> s.getKey().equals(key)).findFirst()
+			.orElseThrow(AssertionError::new);
+	}
+
+	@Test
+	public void aStackKeepsTheTickWhenThePluginFirstSawIt()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), 205, 5);
+		tracker.tick(6);
+
+		assertEquals(5, stack("a").getFirstTick());
+	}
+
+	@Test
+	public void theTicksLeftCountDownWithEachTick()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), 205, 5);
+		tracker.tick(105);
+
+		assertEquals(Integer.valueOf(100), tracker.ticksLeft(stack("a")));
+	}
+
+	@Test
+	public void aStackWithNoTimerHasNoTicksLeft()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Candle", 1), Despawn.NO_TIMER, 5);
+
+		assertEquals(null, tracker.ticksLeft(stack("a")));
+	}
 }

@@ -244,6 +244,34 @@ public class FilterLoaderTest
 	}
 
 	@Test
+	public void anUnknownCountdownShowGivesAnErrorThatNamesTheValue()
+	{
+		String error = countdownError("\"show\": \"minutes\", \"position\": \"end\"");
+
+		assertTrue(error, error.contains("'show'"));
+		assertTrue(error, error.contains("minutes"));
+	}
+
+	@Test
+	public void anUnknownCountdownPositionGivesAnErrorThatNamesTheValue()
+	{
+		String error = countdownError("\"show\": \"ticks\", \"position\": \"middle\"");
+
+		assertTrue(error, error.contains("'position'"));
+		assertTrue(error, error.contains("middle"));
+	}
+
+	private String countdownError(String settings)
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad countdown\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"timer\", \"type\": \"style.despawnCountdown\", \"colour\": \"#FFFF00\", " + settings + "}],"
+			+ "\"connections\": []}");
+		assertEquals(1, result.getErrors().size());
+		return result.getErrors().get(0);
+	}
+
+	@Test
 	public void anOpacityAbove100GivesAnErrorThatNamesTheField()
 	{
 		LoadResult result = loader.load("{"

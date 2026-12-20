@@ -65,6 +65,7 @@ final class NodeLabels
 		name("style.hideLabel", "Hide label");
 		name("style.lootBeam", "Beam");
 		name("style.icon", "Icon");
+		name("style.despawnCountdown", "Despawn countdown");
 		name("style.sound", "Sound");
 		name("style.notification", "Notification");
 		name("menu.deprioritise", "Menu priority");
@@ -179,6 +180,19 @@ final class NodeLabels
 			return "Number";
 		}
 		return "boolean".equals(outputType) ? "Yes / no" : "";
+	}
+
+	static String choice(String value)
+	{
+		if ("start".equals(value))
+		{
+			return "Start of label";
+		}
+		if ("end".equals(value))
+		{
+			return "End of label";
+		}
+		return port(value.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT));
 	}
 
 	static String setting(String key)

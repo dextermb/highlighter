@@ -72,6 +72,10 @@ MenuEntryAdded       ──▶ a ground item entry of a stack with the menu styl
   on its own.
 - The tracker counts time in ticks only. `Despawn.tick` gives the tick of
   the despawn, or `NO_TIMER` when the despawn time is not in the future.
+- Each `TrackedStack` keeps `firstTick`, the tick when the tracker first
+  saw it. `StackTracker.ticksLeft(stack)` gives the ticks before the
+  despawn, or `null` with no timer. The despawn countdown uses both (see
+  [filters/nodes.md](./filters/nodes.md#the-despawn-countdown)).
 - After each event, `Beams.update` makes or removes the loot beams.
 
 ## The result once, at each change

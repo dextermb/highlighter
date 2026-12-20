@@ -47,7 +47,7 @@ public class StackTracker<K, L>
 	public void spawned(K key, int worldViewId, L location, ItemValues values, int despawnTick, int tick)
 	{
 		this.tick = tick;
-		TrackedStack<K, L> stack = new TrackedStack<>(key, worldViewId, location, despawnTick, values);
+		TrackedStack<K, L> stack = new TrackedStack<>(key, worldViewId, location, despawnTick, tick, values);
 		stacks.put(key, stack);
 		engine.appeared(filters, now(stack));
 		runAll();
@@ -95,8 +95,12 @@ public class StackTracker<K, L>
 
 	private ItemValues now(TrackedStack<K, L> stack)
 	{
-		Integer left = stack.getDespawnTick() == Despawn.NO_TIMER ? null : Math.max(0, stack.getDespawnTick() - tick);
-		return stack.getValues().toBuilder().ticksToDespawn(left).build();
+		return stack.getValues().toBuilder().ticksToDespawn(ticksLeft(stack)).build();
+	}
+
+	public Integer ticksLeft(TrackedStack<K, L> stack)
+	{
+		return stack.getDespawnTick() == Despawn.NO_TIMER ? null : Math.max(0, stack.getDespawnTick() - tick);
 	}
 
 	public List<ItemValues> currentValues()

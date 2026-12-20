@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
@@ -16,7 +17,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(49, NodeCatalog.types().size());
+		assertEquals(50, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);
@@ -38,6 +39,37 @@ public class NodeCatalogTest
 	}
 
 	@Test
+	public void eachChoiceOfEachSettingLoadsWithNoErrors()
+	{
+		FilterLoader loader = new FilterLoader(new Gson());
+		for (String type : NodeCatalog.types())
+		{
+			for (String key : NodeCatalog.defaults(type).keySet())
+			{
+				for (String choice : NodeCatalog.choices(type, key))
+				{
+					JsonObject node = NodeCatalog.defaults(type);
+					node.addProperty("id", "n");
+					node.addProperty("type", type);
+					node.addProperty(key, choice);
+					JsonArray nodes = new JsonArray();
+					nodes.add(node);
+					JsonObject file = new JsonObject();
+					file.addProperty("format", 1);
+					file.addProperty("flow", "pass");
+					file.addProperty("stateScope", "session");
+					file.add("nodes", nodes);
+					file.add("connections", new JsonArray());
+
+					LoadResult result = loader.load(file.toString());
+
+					assertTrue(type + " " + key + "=" + choice + ": " + result.getErrors(), result.getErrors().isEmpty());
+				}
+			}
+		}
+	}
+
+	@Test
 	public void theCatalogGivesThePortsOfEachTypeInOrder()
 	{
 		Map<String, String> compare = new LinkedHashMap<>();
@@ -47,5 +79,20 @@ public class NodeCatalogTest
 		assertEquals(Arrays.asList("set", "value"), new java.util.ArrayList<>(NodeCatalog.inputs("state.variable").keySet()));
 		assertEquals("boolean", NodeCatalog.outputType("compare.greater"));
 		assertEquals(null, NodeCatalog.outputType("style.label"));
+	}
+
+	@Test
+	public void aSettingWithAFixedListOfValuesGivesItsChoicesInOrder()
+	{
+		assertEquals(Arrays.asList("seconds", "ticks", "pie"), NodeCatalog.choices("style.despawnCountdown", "show"));
+		assertEquals(Arrays.asList("start", "end"), NodeCatalog.choices("style.despawnCountdown", "position"));
+		assertEquals(Arrays.asList("label", "labelAndBeam"), NodeCatalog.choices("style.hideLabel", "hide"));
+	}
+
+	@Test
+	public void aFreeTextSettingHasNoChoices()
+	{
+		assertEquals(Collections.emptyList(), NodeCatalog.choices("style.despawnCountdown", "colour"));
+		assertEquals(Collections.emptyList(), NodeCatalog.choices("style.label", "text"));
 	}
 }

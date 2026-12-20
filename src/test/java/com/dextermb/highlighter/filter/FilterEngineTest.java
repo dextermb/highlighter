@@ -195,6 +195,15 @@ public class FilterEngineTest
 	}
 
 	@Test
+	public void aDespawnCountdownNodeSetsHowAndWhereToShowTheTimeLeft()
+	{
+		Display display = styleEveryItem("\"type\": \"style.despawnCountdown\", "
+			+ "\"show\": \"pie\", \"position\": \"start\", \"colour\": \"#00FF00\"");
+
+		assertEquals(new Countdown(CountdownShow.PIE, CountdownPosition.START, new Color(0x00, 0xFF, 0x00)), display.getCountdown());
+	}
+
+	@Test
 	public void aSoundNodeSetsTheSoundToPlay()
 	{
 		Display display = styleEveryItem("\"type\": \"style.sound\", \"soundId\": 3925");

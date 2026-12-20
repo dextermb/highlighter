@@ -52,7 +52,7 @@ public class PreviewTest
 		Graph graph = Graph.parse(gson, com.dextermb.highlighter.library.NewFilter.json(gson, "All"));
 		graph.addNode("boolean", 0, 0);
 		for (String type : Arrays.asList("style.textBackground", "style.border", "style.groundMarker", "style.hideLabel",
-			"style.lootBeam", "style.icon", "style.sound", "style.notification", "menu.deprioritise"))
+			"style.lootBeam", "style.icon", "style.despawnCountdown", "style.sound", "style.notification", "menu.deprioritise"))
 		{
 			String id = graph.addNode(type, 200, 0);
 			graph.connect("boolean", id, "when");
@@ -62,7 +62,7 @@ public class PreviewTest
 			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
 
 		assertEquals(Arrays.asList("Bones: background #000000, border #FFFF00 1px, ground marker, hide label,"
-			+ " loot beam #FFFF00, icon, sound 3925, notification 'A highlighted item appeared', menu down"), lines);
+			+ " loot beam #FFFF00, icon, countdown seconds at end #FFFF00, sound 3925, notification 'A highlighted item appeared', menu down"), lines);
 	}
 
 	@Test
