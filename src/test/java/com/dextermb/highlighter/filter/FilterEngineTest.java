@@ -118,4 +118,36 @@ public class FilterEngineTest
 
 		assertEquals(new Color(0xFF, 0x00, 0x00), display.getTextColour());
 	}
+
+	@Test
+	public void theLowerOfTwoMatchingPassFiltersSetsTheColour()
+	{
+		List<Filter> filters = Arrays.asList(colourFilter("pass", "*rune*", "#FFD700"), colourFilter("pass", "*", "#FF0000"));
+
+		Display display = engine.apply(filters, ItemValues.builder().name("Nature rune").quantity(1).build());
+
+		assertEquals(new Color(0xFF, 0x00, 0x00), display.getTextColour());
+	}
+
+	@Test
+	public void theLaterOfTwoStyleNodesInOneGraphSetsTheColour()
+	{
+		List<Filter> filters = load("{"
+			+ "\"format\": 1, \"name\": \"Two colours\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\",     \"type\": \"item.name\"},"
+			+ "  {\"id\": \"any\",      \"type\": \"text.wildcard\", \"pattern\": \"*\"},"
+			+ "  {\"id\": \"colour\",   \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"},"
+			+ "  {\"id\": \"colour-2\", \"type\": \"style.textColour\", \"colour\": \"#00FFFF\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"name.out\", \"to\": \"any.text\"},"
+			+ "  {\"from\": \"any.out\",  \"to\": \"colour.when\"},"
+			+ "  {\"from\": \"any.out\",  \"to\": \"colour-2.when\"}"
+			+ "]}");
+
+		Display display = engine.apply(filters, ItemValues.builder().name("Rune platebody").quantity(1).build());
+
+		assertEquals(new Color(0x00, 0xFF, 0xFF), display.getTextColour());
+	}
 }

@@ -21,15 +21,18 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
 - An unknown node type gives a load error that names the node.
 - A `stop` filter that matches ends the run. A filter that does not match
   never stops the run.
+- The lower filter wins, and the later style node in one graph wins. These
+  tests passed at once, and failed when the rule was broken on purpose.
+- A graph with a cycle gives a load error that names a node in the cycle.
 
 Next, one test at a time:
 
-1. The lower filter wins, and the later style node in one graph wins.
-2. A wire keeps its output port. `FilterLoader` now keeps only the node ID
+1. A wire keeps its output port. `FilterLoader` now keeps only the node ID
    of `from`, which is enough while each node has one output.
-3. Loader errors for a cycle, a wrong wire type, and a bad JSON file.
-4. The other style nodes, then the rest of the node table.
-5. State, the regex limit, and the tracker, each at its own seam.
+2. Loader errors for a wrong wire type, a wire to a missing node, and a
+   bad JSON file.
+3. The other style nodes, then the rest of the node table.
+4. State, the regex limit, and the tracker, each at its own seam.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
 [client-signals.md](../client-signals.md), and
