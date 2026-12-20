@@ -48,9 +48,7 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   ownership), the number, text, and boolean constants, the six compare
   nodes, `or` and `not`, four text nodes, and six math nodes. The tests are
   in `NodeTableTest`. These nodes wait for a later step:
-  - the colour constant has no colour input to feed yet,
-  - the menu node and four style nodes have no settings yet (open question
-    10).
+  - the colour constant has no colour input to feed, so it is not built.
 
 - `text.regex`, with the setting `pattern`. The loader compiles the
   pattern, with no case. A pattern that does not compile is a load error.
@@ -116,14 +114,40 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   - `FileNames.free(name, taken)` makes a safe file name, with `-2`, `-3`
     for a name that is taken.
 
+- The plugin wiring, not yet tested in the game:
+  - The last style nodes, with the settings of open question 10:
+    `style.lootBeam` (`colour`), `style.icon` (no settings),
+    `style.sound` (`soundId`, 0 to 65535), `style.notification`
+    (`message`), and `menu.deprioritise` (no settings).
+  - The tracker gives each sound and notification once for each stack,
+    through `Alerts`, also when a later run matches again.
+  - `StateFiles` saves the `persisted` state in
+    `state/<account>/<filter file>`, with each unsafe character of the
+    account key changed to `_`. The filters are in `filters/`, and
+    `order.json` is next to that folder.
+  - `FilepathStore` is the `FileStore` over `getPluginDirectory()`. A
+    write goes to a `.part` file, then moves over the old file.
+  - `HighlighterPlugin` sends each event to the tracker on the client
+    thread. The library and the state files run on one background
+    executor. The poll runs each second, and a save of `persisted` state
+    each 60 seconds, at each account change, and at shutdown. `shutDown`
+    calls `shutdown()`, not `shutdownNow()`, so that the last save ends.
+  - The overlay draws only what a filter sets. A stack with a text style
+    shows its label, or its name and its quantity. Two stacks on one tile
+    go on two lines.
+  - `Beams` makes one `RuneLiteObject` for each stack with a loot beam,
+    with the model and animation of the core light beam (model 5809, with
+    colour 6371 changed, and `AnimationID.ENAKH_LIGHT_STREAMING`). The core
+    `Lootbeam` class is not public.
+  - The menu node calls `setDeprioritized(true)` on each ground item entry
+    of a stack with that style.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The plugin wiring: the events, the overlay, the menu, the other style
-   nodes, and the state signals.
-2. The sidebar panel.
-3. The graph editor: a model with tests, then the Swing window.
-4. The preview.
-5. The release tasks. Then the plan moves into `docs/`.
+1. The sidebar panel.
+2. The graph editor: a model with tests, then the Swing window.
+3. The preview.
+4. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.
@@ -254,9 +278,11 @@ These follow from the decisions above:
    [measurements.md](../ground-items/measurements.md#world-spawns)). So a
    match must use the location, the item, and the quantity. Option C needs
    this.
-10. **The settings of the loot beam, icon, sound, notification, and menu
-    nodes.** The plan does not give them. For example, does the loot beam
-    have a colour only, and what does an icon show?
+10. **Resolved: the settings of the loot beam, icon, sound, notification,
+    and menu nodes.** Chosen with no answer from the user: the beam has a
+    colour only, the icon shows the item image next to the label, a sound
+    has an ID, a notification has a message, and the menu node has no
+    settings. See "Progress".
 
 ## Data flows
 

@@ -15,10 +15,27 @@ public class StackTracker<K, L>
 	private final Map<K, TrackedStack<K, L>> stacks = new LinkedHashMap<>();
 	private List<Filter> filters = Collections.emptyList();
 	private int tick;
+	private Alerts alerts = new Alerts()
+	{
+		@Override
+		public void sound(int soundId)
+		{
+		}
+
+		@Override
+		public void notify(String message)
+		{
+		}
+	};
 
 	public StackTracker(FilterEngine engine)
 	{
 		this.engine = engine;
+	}
+
+	public void setAlerts(Alerts alerts)
+	{
+		this.alerts = alerts;
 	}
 
 	public void filtersChanged(List<Filter> filters)
@@ -73,7 +90,7 @@ public class StackTracker<K, L>
 
 	private void run(TrackedStack<K, L> stack)
 	{
-		stack.setDisplay(engine.apply(filters, now(stack)));
+		stack.setDisplay(engine.apply(filters, now(stack)), alerts);
 	}
 
 	private ItemValues now(TrackedStack<K, L> stack)
