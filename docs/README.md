@@ -17,7 +17,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
 | [client-signals.md](./client-signals.md) | Login, world hop, the tick counter, the account key, the account type, or the bank interfaces. |
 | [plugin-files.md](./plugin-files.md) | Where the plugin stores files, and how it can find a change that a user makes. |
-| [development.md](./development.md) | How to run the development client, the macOS JVM flag, the logs, or how to measure again. |
+| [development.md](./development.md) | How to run the tests, the GitHub workflow, the development client, the macOS JVM flag, the logs, or how to measure again. |
 
 ## Find a fact by subject
 
@@ -42,7 +42,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
-| `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
+| `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
 
 ## The labels
 

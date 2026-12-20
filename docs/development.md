@@ -1,7 +1,21 @@
 # Development
 
-This page tells how to run the plugin in the development client, where the
-logs go, and how to measure again.
+This page tells how to run the tests and the plugin in the development
+client, where the logs go, and how to measure again.
+
+## The tests
+
+Run `./gradlew test` in the root of the repository. The tests are JUnit 4,
+and they need no game client.
+
+The GitHub workflow `.github/workflows/tests.yml` runs the same command:
+
+- for each commit to a pull request,
+- for each commit to `master`, which includes the merge of a pull request.
+
+It uses JDK 11, because the build compiles to Java 11 and the RuneLite
+client is Java 11 bytecode. When a test fails, the run keeps the HTML test
+report for 7 days as the artifact `test-report`.
 
 ## Run the development client
 
