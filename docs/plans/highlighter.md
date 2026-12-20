@@ -24,13 +24,15 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
 - The lower filter wins, and the later style node in one graph wins. These
   tests passed at once, and failed when the rule was broken on purpose.
 - A graph with a cycle gives a load error that names a node in the cycle.
+- Each node names its outputs. A wire from an output that its node does
+  not have, or from a node that does not exist, gives a load error.
 
 Next, one test at a time:
 
-1. A wire keeps its output port. `FilterLoader` now keeps only the node ID
-   of `from`, which is enough while each node has one output.
-2. Loader errors for a wrong wire type, a wire to a missing node, and a
-   bad JSON file.
+1. Loader errors for a wrong wire type, a wire into a missing node or
+   input, and a bad JSON file.
+2. The engine reads a wire by the node ID only. This is enough while each
+   node has one output. A node with two outputs needs the port too.
 3. The other style nodes, then the rest of the node table.
 4. State, the regex limit, and the tracker, each at its own seam.
 
