@@ -10,7 +10,8 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | `filter` | The loader, the nodes, the engine, `Display`, the state | none |
 | `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts` | none |
 | `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
-| `editor` | `Graph`, `Preview`, and the Swing window | Swing only |
+| `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
+| `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | root | `HighlighterPlugin`, the overlay, the beams, the panel, `FilepathStore` | yes |
 
 The first three packages have unit tests. Each takes its boundaries as

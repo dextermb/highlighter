@@ -347,8 +347,13 @@ public class HighlighterPlugin extends Plugin
 		{
 			List<ItemValues> values = tracker.currentValues();
 			SwingUtilities.invokeLater(() -> done.accept(values));
-		}), () -> editors.remove(file));
+		}), () ->
+		{
+			editors.remove(file);
+			panel.showOpen(editors.keySet());
+		});
 		editors.put(file, window);
+		panel.showOpen(editors.keySet());
 		window.setVisible(true);
 	}
 
