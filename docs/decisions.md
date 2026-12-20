@@ -28,12 +28,13 @@ option that was rejected when the choice was close.
    for one named player is not possible, because a stack does not say who
    dropped it.
 9. **Hide from the menu means move down.** The hub rules forbid the
-   removal of menu entries, so the menu node moves them below "Walk here".
+   removal of menu entries, so the menu priority node moves them below
+   "Walk here".
 10. **No import from the core Ground Items plugin.** The plugin does not
     make a first filter from the lists of the core plugin.
 11. **Few settings on the alert and menu nodes.** The loot beam has a
     colour only, the icon shows the item image, a sound has an ID, a
-    notification has a message, and the menu node has no settings. Each
+    notification has a message, and a menu node has a colour at most. Each
     is the smallest setting that does the job.
 12. **An opacity is a percent.** A user who edits the file reads a percent
     more easily than a value from 0 to 255.
@@ -115,3 +116,20 @@ option that was rejected when the choice was close.
     breaks each saved filter. The names tell the two nodes apart, and the
     palette shows them side by side. The name "Owner" was rejected, because
     it reads as the name of a player.
+
+## The menu
+
+35. **Mute and menu text colour set one property.** "Mute menu text" is the
+    grey `#808080`, and "Menu text colour" is any colour. So the lower
+    filter wins, as for each other style. Rejected: mute always wins,
+    because that is a second rule that a user must learn.
+36. **The option and the name change colour.** A muted entry then looks
+    fully faded. Rejected: the name only, which is the default of the core
+    Ground Items plugin.
+37. **Our menu colour comes after the core plugin.** The colour comes in
+    `MenuOpened`, after the core plugin colours a name, and its text has
+    no closing tag, so the core plugin can still read it.
+38. **No colour on the hovered entry.** The entry under the mouse keeps the
+    hover colour of the game, so the user can see which entry a click
+    takes. The top-left text with the menu closed is the entry under the
+    mouse, so it keeps its usual colours too.

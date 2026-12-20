@@ -10,12 +10,13 @@ text editor. This folder tells what a filter is and how the plugin runs it.
 | --- | --- |
 | [format.md](./format.md) | The JSON of a filter file and of `order.json`, the storage folder, and the load errors. |
 | [nodes.md](./nodes.md) | Each node type, its ports and settings, the rules for a missing value, and the limit on a regular expression. |
+| [menu.md](./menu.md) | The menu nodes: menu priority, mute menu text, and menu text colour, and how the plugin finds the hovered entry. |
 | [state.md](./state.md) | Counters and variables, the four state scopes, and the saved state of each account. |
 
 ## One graph, one stack
 
 A graph runs once for each stack on the ground. The evaluator starts at
-each style node and the menu node, and reads its inputs back through the
+each style node and each menu node, and reads its inputs back through the
 wires. A node that no style node uses does not run.
 
 ```

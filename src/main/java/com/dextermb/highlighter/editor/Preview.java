@@ -113,6 +113,10 @@ public final class Preview
 		{
 			parts.add("menu down");
 		}
+		if (display.getMenuTextColour() != null)
+		{
+			parts.add("menu text " + hex(display.getMenuTextColour()));
+		}
 		return parts.isEmpty() ? "no style" : String.join(", ", parts);
 	}
 

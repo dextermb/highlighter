@@ -49,6 +49,15 @@ public class NodeLabelsTest
 	}
 
 	@Test
+	public void theTwoMenuTextNodesHaveWordNamesInTheStyleAndMenuGroup()
+	{
+		assertEquals("Mute menu text", NodeLabels.name("menu.mute"));
+		assertEquals("Menu text colour", NodeLabels.name("menu.textColour"));
+		assertEquals(Arrays.asList("menu.mute", "menu.textColour"),
+			NodeLabels.palette(NodeCatalog.types(), "menu text").get("Style and menu"));
+	}
+
+	@Test
 	public void thePaletteGroupsTheTypesUnderHeadingsInAFixedOrder()
 	{
 		Map<String, List<String>> expected = new LinkedHashMap<>();

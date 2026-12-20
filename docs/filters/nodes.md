@@ -27,7 +27,7 @@ editor uses for a new node.
 | state | `state.variable` | `set`: boolean, `value`: number | number |
 | style | `style.label`, `style.notification` | `when`: boolean, `text`: text | none |
 | style | the other `style.*` nodes | `when`: boolean | none |
-| menu | `menu.deprioritise` | `when`: boolean | none |
+| menu | `menu.deprioritise`, `menu.mute`, `menu.textColour` | `when`: boolean | none |
 
 There is no colour constant, because no input takes a colour.
 
@@ -186,12 +186,7 @@ the setting `colour`.
 - `CountdownText` gives the text and the fraction of the pie. It has no
   I/O, so the unit tests reach it.
 
-## The menu node
+## The menu nodes
 
-`menu.deprioritise` calls `MenuEntry.setDeprioritized(true)` on each ground
-item entry of the stack, as the core plugin does (see
-[existing-plugins.md](../ground-items/existing-plugins.md#how-it-changes-the-menu)).
-The entries go below "Walk here", so a left click never takes the item. The
-node does not remove an entry, and it does not add one, because the hub
-rules forbid the removal of menu entries. That a change of order is
-acceptable is not verified with the hub reviewers.
+`menu.deprioritise`, `menu.mute`, and `menu.textColour` change the
+right-click menu of a stack. [menu.md](./menu.md) tells what each one does.

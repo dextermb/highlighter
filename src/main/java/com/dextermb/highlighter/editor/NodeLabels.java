@@ -70,6 +70,8 @@ final class NodeLabels
 		name("style.sound", "Sound");
 		name("style.notification", "Notification");
 		name("menu.deprioritise", "Menu priority");
+		name("menu.mute", "Mute menu text");
+		name("menu.textColour", "Menu text colour");
 	}
 
 	static

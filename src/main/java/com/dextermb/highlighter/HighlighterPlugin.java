@@ -1,6 +1,7 @@
 package com.dextermb.highlighter;
 
 import com.dextermb.highlighter.editor.EditorWindow;
+import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
@@ -22,6 +23,7 @@ import com.dextermb.highlighter.tracker.Despawn;
 import com.dextermb.highlighter.tracker.StackTracker;
 import com.dextermb.highlighter.tracker.TrackedStack;
 import com.google.gson.Gson;
+import java.awt.Color;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -34,20 +36,25 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.Point;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
+import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.events.ItemQuantityChanged;
 import net.runelite.api.events.ItemSpawned;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.MenuOpened;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.gameval.InterfaceID;
@@ -119,6 +126,8 @@ public class HighlighterPlugin extends Plugin
 	private Filepath directory;
 	private FilepathStore store;
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
+	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
+	private MenuEntry hoveredEntry;
 
 	@Override
 	protected void startUp() throws Exception
@@ -558,26 +567,105 @@ public class HighlighterPlugin extends Plugin
 	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
 		MenuEntry entry = event.getMenuEntry();
+		Display display = menuDisplay(entry);
+		if (display != null && display.isDeprioritised())
+		{
+			entry.setDeprioritized(true);
+		}
+	}
+
+	@Subscribe(priority = -1)
+	public void onMenuOpened(MenuOpened event)
+	{
+		colouredEntries.clear();
+		hoveredEntry = null;
+		for (MenuEntry entry : client.getMenu().getMenuEntries())
+		{
+			Display display = menuDisplay(entry);
+			if (display != null && display.getMenuTextColour() != null)
+			{
+				colouredEntries.add(new ColouredEntry(entry, entry.getOption(), entry.getTarget(), display.getMenuTextColour()));
+			}
+		}
+		showMenuColours(true);
+	}
+
+	@Subscribe
+	public void onBeforeRender(BeforeRender event)
+	{
+		if (colouredEntries.isEmpty())
+		{
+			return;
+		}
+		if (!client.isMenuOpen())
+		{
+			colouredEntries.clear();
+			return;
+		}
+		showMenuColours(false);
+	}
+
+	private void showMenuColours(boolean always)
+	{
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		Point mouse = client.getMouseCanvasPosition();
+		int index = MenuHover.index(menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), entries.length,
+			mouse.getX(), mouse.getY());
+		MenuEntry hovered = index == MenuHover.NONE ? null : entries[index];
+		if (!always && hovered == hoveredEntry)
+		{
+			return;
+		}
+		hoveredEntry = hovered;
+		for (ColouredEntry coloured : colouredEntries)
+		{
+			MenuEntry entry = coloured.getEntry();
+			if (entry == hovered)
+			{
+				entry.setOption(coloured.getOption());
+				entry.setTarget(coloured.getTarget());
+			}
+			else
+			{
+				entry.setOption(MenuText.colour(coloured.getOption(), coloured.getColour()));
+				entry.setTarget(MenuText.colour(coloured.getTarget(), coloured.getColour()));
+			}
+		}
+	}
+
+	private Display menuDisplay(MenuEntry entry)
+	{
 		MenuAction type = entry.getType();
 		if (type != MenuAction.GROUND_ITEM_FIRST_OPTION && type != MenuAction.GROUND_ITEM_SECOND_OPTION
 			&& type != MenuAction.GROUND_ITEM_THIRD_OPTION && type != MenuAction.GROUND_ITEM_FOURTH_OPTION
 			&& type != MenuAction.GROUND_ITEM_FIFTH_OPTION)
 		{
-			return;
+			return null;
 		}
 		for (TrackedStack<TileItem, Tile> stack : tracker.stacks())
 		{
 			Tile tile = stack.getLocation();
-			if (stack.getDisplay().isDeprioritised()
+			Display display = stack.getDisplay();
+			if ((display.isDeprioritised() || display.getMenuTextColour() != null)
 				&& stack.getWorldViewId() == entry.getWorldViewId()
 				&& stack.getValues().getId() == entry.getIdentifier()
 				&& tile.getSceneLocation().getX() == entry.getParam0()
 				&& tile.getSceneLocation().getY() == entry.getParam1())
 			{
-				entry.setDeprioritized(true);
-				return;
+				return display;
 			}
 		}
+		return null;
+	}
+
+	@Value
+	private static class ColouredEntry
+	{
+		MenuEntry entry;
+		String option;
+		String target;
+		Color colour;
 	}
 
 	private ItemValues values(TileItem item)

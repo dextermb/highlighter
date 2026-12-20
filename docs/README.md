@@ -26,6 +26,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
+| Menu priority, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
 | `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |
 | `TileItem`, `ItemSpawned`, `ItemDespawned`, `ItemQuantityChanged` | [ground-items/api.md](./ground-items/api.md) |

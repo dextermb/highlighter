@@ -66,6 +66,21 @@ public class PreviewTest
 	}
 
 	@Test
+	public void theMenuTextColourIsInThePreview()
+	{
+		Gson gson = new Gson();
+		Graph graph = Graph.parse(gson, com.dextermb.highlighter.library.NewFilter.json(gson, "Muted"));
+		graph.addNode("boolean", 0, 0);
+		String id = graph.addNode("menu.mute", 200, 0);
+		graph.connect("boolean", id, "when");
+
+		List<String> lines = Preview.run(loader, engine, graph.toJson(gson),
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
+
+		assertEquals(Arrays.asList("Bones: menu text #808080"), lines);
+	}
+
+	@Test
 	public void eachLineGivesTheTextColourForTheSwatch()
 	{
 		List<ItemValues> stacks = Arrays.asList(

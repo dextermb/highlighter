@@ -18,4 +18,5 @@ public class Display
 	private Integer sound;
 	private String notification;
 	private boolean deprioritised;
+	private Color menuTextColour;
 }
