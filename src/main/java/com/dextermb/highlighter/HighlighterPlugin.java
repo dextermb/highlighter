@@ -1,27 +1,78 @@
 package com.dextermb.highlighter;
 
+import com.dextermb.highlighter.filter.Filter;
+import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.FilterState;
+import com.dextermb.highlighter.filter.FilterStates;
+import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.Ownership;
+import com.dextermb.highlighter.filter.SavedStates;
+import com.dextermb.highlighter.filter.StateCodec;
+import com.dextermb.highlighter.filter.StateScope;
+import com.dextermb.highlighter.library.FilterLibrary;
+import com.dextermb.highlighter.library.LibraryEntry;
+import com.dextermb.highlighter.library.StateFiles;
+import com.dextermb.highlighter.tracker.Alerts;
+import com.dextermb.highlighter.tracker.Despawn;
+import com.dextermb.highlighter.tracker.StackTracker;
+import com.dextermb.highlighter.tracker.TrackedStack;
+import com.google.gson.Gson;
 import com.google.inject.Provides;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.Tile;
+import net.runelite.api.TileItem;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemDespawned;
+import net.runelite.api.events.ItemQuantityChanged;
+import net.runelite.api.events.ItemSpawned;
+import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.events.WorldViewUnloaded;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.client.Notifier;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.GameEventManager;
 
 @Slf4j
 @PluginDescriptor(
-	name = "Highlighter"
+	name = "Highlighter",
+	internalName = "highlighter"
 )
 public class HighlighterPlugin extends Plugin
 {
+	private static final long POLL_SECONDS = 1;
+	private static final long SAVE_SECONDS = 60;
+
 	@Inject
 	private Client client;
+
+	@Inject
+	private ClientThread clientThread;
 
 	@Inject
 	private HighlighterConfig config;
@@ -35,19 +86,199 @@ public class HighlighterPlugin extends Plugin
 	@Inject
 	private GroundItemProbe groundItemProbe;
 
+	@Inject
+	private ItemManager itemManager;
+
+	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private ConfigManager configManager;
+
+	@Inject
+	private Notifier notifier;
+
+	@Inject
+	private Gson gson;
+
+	private ScheduledExecutorService executor;
+	private ScheduledFuture<?> poll;
+	private ScheduledFuture<?> save;
+	private FilterLibrary library;
+	private StateFiles stateFiles;
+	private StackTracker<TileItem, Tile> tracker;
+	private FilterStates states;
+	private List<Filter> filters = Collections.emptyList();
+	private Beams beams;
+	private HighlighterOverlay overlay;
+
 	@Override
 	protected void startUp() throws Exception
 	{
 		log.debug("Highlighter started!");
 		eventBus.register(groundItemProbe);
-		gameEventManager.simulateGameEvents(groundItemProbe);
+
+		states = new FilterStates();
+		tracker = new StackTracker<>(new FilterEngine());
+		tracker.setAlerts(new Alerts()
+		{
+			@Override
+			public void sound(int soundId)
+			{
+				client.playSoundEffect(soundId);
+			}
+
+			@Override
+			public void notify(String message)
+			{
+				notifier.notify(message);
+			}
+		});
+		beams = new Beams(client);
+		overlay = new HighlighterOverlay(client, itemManager, () -> tracker);
+		overlayManager.add(overlay);
+
+		executor = Executors.newSingleThreadScheduledExecutor();
+		ScheduledExecutorService runner = executor;
+		runner.execute(() ->
+		{
+			try
+			{
+				FilepathStore store = new FilepathStore(getPluginDirectory());
+				library = new FilterLibrary(store, new FilterLoader(gson), gson);
+				stateFiles = new StateFiles(store, new StateCodec(gson));
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot open its plugin data directory", e);
+				return;
+			}
+			poll = runner.scheduleWithFixedDelay(this::poll, 0, POLL_SECONDS, TimeUnit.SECONDS);
+			save = runner.scheduleWithFixedDelay(() -> clientThread.invoke(this::savePersisted), SAVE_SECONDS, SAVE_SECONDS, TimeUnit.SECONDS);
+			clientThread.invoke(() ->
+			{
+				gameEventManager.simulateGameEvents(groundItemProbe);
+				gameEventManager.simulateGameEvents(this);
+				accountChanged();
+			});
+		});
 	}
 
 	@Override
 	protected void shutDown() throws Exception
 	{
 		eventBus.unregister(groundItemProbe);
+		overlayManager.remove(overlay);
+		if (poll != null)
+		{
+			poll.cancel(false);
+		}
+		if (save != null)
+		{
+			save.cancel(false);
+		}
+		ScheduledExecutorService runner = executor;
+		StateFiles files = stateFiles;
+		FilterStates last = states;
+		Beams oldBeams = beams;
+		clientThread.invoke(() ->
+		{
+			oldBeams.clear();
+			SavedStates saved = last.persisted();
+			if (saved != null && files != null)
+			{
+				runner.execute(() -> write(files, saved));
+			}
+			runner.shutdown();
+		});
 		log.debug("Highlighter stopped!");
+	}
+
+	private void poll()
+	{
+		if (!library.poll())
+		{
+			return;
+		}
+		List<LibraryEntry> entries = library.entries();
+		List<Filter> enabled = library.enabledFilters();
+		clientThread.invoke(() ->
+		{
+			for (LibraryEntry entry : entries)
+			{
+				if (entry.getFilter() != null)
+				{
+					states.attach(entry.getFile(), entry.getFilter());
+				}
+			}
+			filters = enabled;
+			tracker.filtersChanged(enabled);
+			beams.update(tracker.stacks());
+		});
+	}
+
+	private void savePersisted()
+	{
+		SavedStates saved = states.persisted();
+		StateFiles files = stateFiles;
+		if (saved != null && files != null)
+		{
+			executor.execute(() -> write(files, saved));
+		}
+	}
+
+	private static void write(StateFiles files, SavedStates saved)
+	{
+		try
+		{
+			files.save(saved);
+		}
+		catch (IOException e)
+		{
+			log.warn("Highlighter cannot save its state", e);
+		}
+	}
+
+	private void accountChanged()
+	{
+		String account = configManager.getRSProfileKey();
+		SavedStates old = states.accountChanged(account);
+		StateFiles files = stateFiles;
+		if (files == null)
+		{
+			return;
+		}
+		executor.execute(() ->
+		{
+			if (old != null)
+			{
+				write(files, old);
+			}
+			if (account == null)
+			{
+				return;
+			}
+			try
+			{
+				Map<String, FilterState> saved = files.load(account);
+				clientThread.invoke(() ->
+				{
+					states.loaded(account, saved);
+					tracker.filtersChanged(filters);
+					beams.update(tracker.stacks());
+				});
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot load its state", e);
+			}
+		});
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		accountChanged();
 	}
 
 	@Subscribe
@@ -56,6 +287,122 @@ public class HighlighterPlugin extends Plugin
 		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
 		{
 			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Highlighter says " + config.greeting(), null);
+		}
+		if (gameStateChanged.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			states.clear(StateScope.LOGOUT);
+			tracker.filtersChanged(filters);
+		}
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		int group = event.getGroupId();
+		if (group == InterfaceID.BANKMAIN || group == InterfaceID.BANK_DEPOSITBOX || group == InterfaceID.SHARED_BANK)
+		{
+			states.clear(StateScope.BANK);
+			tracker.filtersChanged(filters);
+			beams.update(tracker.stacks());
+		}
+	}
+
+	@Subscribe
+	public void onItemSpawned(ItemSpawned event)
+	{
+		Tile tile = event.getTile();
+		TileItem item = event.getItem();
+		int tick = client.getTickCount();
+		boolean owned = item.getOwnership() != TileItem.OWNERSHIP_NONE;
+		tracker.spawned(item, tile.getLocalLocation().getWorldView(), tile, values(item),
+			Despawn.tick(item.getDespawnTime(), owned, tick), tick);
+		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onItemQuantityChanged(ItemQuantityChanged event)
+	{
+		tracker.quantityChanged(event.getItem(), event.getNewQuantity());
+		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onItemDespawned(ItemDespawned event)
+	{
+		tracker.despawned(event.getItem());
+		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onWorldViewUnloaded(WorldViewUnloaded event)
+	{
+		tracker.worldViewUnloaded(event.getWorldView().getId());
+		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		tracker.tick(client.getTickCount());
+		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onMenuEntryAdded(MenuEntryAdded event)
+	{
+		MenuEntry entry = event.getMenuEntry();
+		MenuAction type = entry.getType();
+		if (type != MenuAction.GROUND_ITEM_FIRST_OPTION && type != MenuAction.GROUND_ITEM_SECOND_OPTION
+			&& type != MenuAction.GROUND_ITEM_THIRD_OPTION && type != MenuAction.GROUND_ITEM_FOURTH_OPTION
+			&& type != MenuAction.GROUND_ITEM_FIFTH_OPTION)
+		{
+			return;
+		}
+		for (TrackedStack<TileItem, Tile> stack : tracker.stacks())
+		{
+			Tile tile = stack.getLocation();
+			if (stack.getDisplay().isDeprioritised()
+				&& stack.getWorldViewId() == entry.getWorldViewId()
+				&& stack.getValues().getId() == entry.getIdentifier()
+				&& tile.getSceneLocation().getX() == entry.getParam0()
+				&& tile.getSceneLocation().getY() == entry.getParam1())
+			{
+				entry.setDeprioritized(true);
+				return;
+			}
+		}
+	}
+
+	private ItemValues values(TileItem item)
+	{
+		ItemComposition composition = itemManager.getItemComposition(item.getId());
+		boolean noted = composition.getNote() != -1;
+		int unnotedId = noted ? composition.getLinkedNoteId() : item.getId();
+		ItemComposition unnoted = noted ? itemManager.getItemComposition(unnotedId) : composition;
+		return ItemValues.builder()
+			.id(item.getId())
+			.name(unnoted.getName())
+			.quantity(item.getQuantity())
+			.unnotedId(unnotedId)
+			.noted(noted)
+			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
+			.haPrice(unnoted.getHaPrice())
+			.ownership(ownership(item.getOwnership()))
+			.build();
+	}
+
+	private static Ownership ownership(int ownership)
+	{
+		switch (ownership)
+		{
+			case TileItem.OWNERSHIP_SELF:
+				return Ownership.SELF;
+			case TileItem.OWNERSHIP_OTHER:
+				return Ownership.OTHER;
+			case TileItem.OWNERSHIP_GROUP:
+				return Ownership.GROUP;
+			default:
+				return Ownership.NONE;
 		}
 	}
 

@@ -159,4 +159,34 @@ public class StackTrackerTest
 		assertEquals("hit", display("a").getLabel());
 		assertEquals(null, display("spawn").getLabel());
 	}
+
+	@Test
+	public void eachStackGivesItsSoundAndNotificationOnceOnly()
+	{
+		java.util.List<String> alerts = new java.util.ArrayList<>();
+		tracker.setAlerts(new Alerts()
+		{
+			@Override
+			public void sound(int soundId)
+			{
+				alerts.add("sound " + soundId);
+			}
+
+			@Override
+			public void notify(String message)
+			{
+				alerts.add("notify " + message);
+			}
+		});
+		tracker.filtersChanged(Collections.singletonList(load("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true},"
+			+ "{'id': 'ding', 'type': 'style.sound', 'soundId': 3925}, {'id': 'tell', 'type': 'style.notification', 'message': 'Loot'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'ding.when'}, {'from': 'yes.out', 'to': 'tell.when'}]}")));
+
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), Despawn.NO_TIMER, 5);
+		tracker.spawned("b", 0, "tile-b", item("Bones", 1), Despawn.NO_TIMER, 5);
+		tracker.tick(6);
+
+		assertEquals(java.util.Arrays.asList("sound 3925", "notify Loot", "sound 3925", "notify Loot"), alerts);
+	}
 }

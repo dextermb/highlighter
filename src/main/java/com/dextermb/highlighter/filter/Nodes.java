@@ -198,6 +198,23 @@ final class Nodes
 			Hide hide = hide(json);
 			return display -> display.setHide(hide);
 		});
+		putStyle("style.lootBeam", json ->
+		{
+			Color colour = Fields.colour(json, "colour");
+			return display -> display.setLootBeam(colour);
+		});
+		putStyle("style.icon", json -> display -> display.setIcon(true));
+		putStyle("style.sound", json ->
+		{
+			int sound = (int) Fields.range(json, "soundId", 0, 65535);
+			return display -> display.setSound(sound);
+		});
+		putStyle("style.notification", json ->
+		{
+			String message = Fields.text(json, "message");
+			return display -> display.setNotification(message);
+		});
+		putStyle("menu.deprioritise", json -> display -> display.setDeprioritised(true));
 	}
 
 	private Nodes()

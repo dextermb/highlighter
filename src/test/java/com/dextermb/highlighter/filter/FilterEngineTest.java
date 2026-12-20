@@ -179,6 +179,46 @@ public class FilterEngineTest
 	}
 
 	@Test
+	public void aLootBeamNodeSetsTheBeamColour()
+	{
+		Display display = styleEveryItem("\"type\": \"style.lootBeam\", \"colour\": \"#FFD700\"");
+
+		assertEquals(new Color(0xFF, 0xD7, 0x00), display.getLootBeam());
+	}
+
+	@Test
+	public void anIconNodeShowsTheItemImage()
+	{
+		Display display = styleEveryItem("\"type\": \"style.icon\"");
+
+		assertTrue(display.isIcon());
+	}
+
+	@Test
+	public void aSoundNodeSetsTheSoundToPlay()
+	{
+		Display display = styleEveryItem("\"type\": \"style.sound\", \"soundId\": 3925");
+
+		assertEquals(Integer.valueOf(3925), display.getSound());
+	}
+
+	@Test
+	public void aNotificationNodeSetsTheMessage()
+	{
+		Display display = styleEveryItem("\"type\": \"style.notification\", \"message\": \"A clue!\"");
+
+		assertEquals("A clue!", display.getNotification());
+	}
+
+	@Test
+	public void aMenuNodeMovesTheEntriesDown()
+	{
+		Display display = styleEveryItem("\"type\": \"menu.deprioritise\"");
+
+		assertTrue(display.isDeprioritised());
+	}
+
+	@Test
 	public void wildcardFilterColoursAnItemWhoseNameMatches()
 	{
 		Display display = engine.apply(load(RUNES), ItemValues.builder().name("Nature rune").quantity(10).build());

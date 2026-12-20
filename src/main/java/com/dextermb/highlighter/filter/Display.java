@@ -12,4 +12,9 @@ public class Display
 	private GroundMarker groundMarker;
 	private String label;
 	private Hide hide;
+	private Color lootBeam;
+	private boolean icon;
+	private Integer sound;
+	private String notification;
+	private boolean deprioritised;
 }

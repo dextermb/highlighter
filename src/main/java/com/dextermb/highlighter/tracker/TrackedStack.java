@@ -2,6 +2,7 @@ package com.dextermb.highlighter.tracker;
 
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.ItemValues;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 @Getter
@@ -13,6 +14,10 @@ public class TrackedStack<K, L>
 	private final int despawnTick;
 	private ItemValues values;
 	private Display display = new Display();
+	@Getter(AccessLevel.NONE)
+	private boolean sounded;
+	@Getter(AccessLevel.NONE)
+	private boolean notified;
 
 	TrackedStack(K key, int worldViewId, L location, int despawnTick, ItemValues values)
 	{
@@ -28,8 +33,18 @@ public class TrackedStack<K, L>
 		this.values = values;
 	}
 
-	void setDisplay(Display display)
+	void setDisplay(Display display, Alerts alerts)
 	{
 		this.display = display;
+		if (display.getSound() != null && !sounded)
+		{
+			sounded = true;
+			alerts.sound(display.getSound());
+		}
+		if (display.getNotification() != null && !notified)
+		{
+			notified = true;
+			alerts.notify(display.getNotification());
+		}
 	}
 }
