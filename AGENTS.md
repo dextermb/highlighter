@@ -1,5 +1,10 @@
 # RuneLite Plugin Development — Agent Guidelines
 
+## Documentation
+
+- Start at `docs/README.md`. It is the index of the specification: the RuneLite API facts, the measured game behaviour, and how to run the plugin. Read it before you search the RuneLite source again.
+- `docs/plans/` holds plans for work that is not built yet. A plan is not the specification, and no page in `docs/` links to one.
+
 ## Logging
 
 - Use `log.debug()` for developer/diagnostic logging.
