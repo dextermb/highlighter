@@ -29,7 +29,8 @@ final class NodeLabels
 		name("item.stackGeValue", "Stack GE value");
 		name("item.stackHaValue", "Stack HA value");
 		name("item.ticksToDespawn", "Despawn ticks");
-		name("item.ownership", "Ownership");
+		name("item.ownership", "Owned by");
+		name("item.ownershipText", "Ownership text");
 		name("number", "Number");
 		name("text", "Text");
 		name("boolean", "Yes / no");

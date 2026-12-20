@@ -37,6 +37,7 @@ final class Nodes
 		putItem("item.stackGeValue", "number", item -> (long) item.getGePrice() * item.getQuantity());
 		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
 		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
+		putItem("item.ownershipText", "text", item -> ownershipWord(item.getOwnership()));
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{
@@ -239,6 +240,25 @@ final class Nodes
 
 	private Nodes()
 	{
+	}
+
+	private static String ownershipWord(Ownership ownership)
+	{
+		if (ownership == null)
+		{
+			return null;
+		}
+		switch (ownership)
+		{
+			case SELF:
+				return "Mine";
+			case GROUP:
+				return "My group";
+			case OTHER:
+				return "Other player";
+			default:
+				return "No owner";
+		}
 	}
 
 	private static void putItem(String type, String outputType, Function<ItemValues, Object> read)

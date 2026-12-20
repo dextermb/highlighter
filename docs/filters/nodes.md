@@ -12,7 +12,7 @@ editor uses for a new node.
 
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
-| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn` | none | text or number |
+| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText` | none | text or number |
 | item flags | `item.noted`, `item.ownership` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
@@ -47,7 +47,11 @@ The plugin reads the values of a stack once, when it appears.
   before its despawn time, and a stack with no owner at its despawn time
   (see [measurements.md](../ground-items/measurements.md#despawn)).
 
-The ownership node:
+Two nodes read the ownership of a stack. The editor calls them "Owned by"
+and "Ownership text". Both are under the heading Item, because each one
+reads a value of the stack and has no input.
+
+`item.ownership` ("Owned by") gives yes or no:
 
 ```json
 { "id": "owner", "type": "item.ownership", "mine": true, "group": true, "anyone": false }
@@ -58,6 +62,21 @@ The ownership node:
 | `mine` | `OWNERSHIP_SELF` |
 | `group` | `OWNERSHIP_GROUP` |
 | `anyone` | every value, also a world spawn with no owner |
+
+`item.ownershipText` ("Ownership text") gives one word, for a label through
+`text.format`. It has no settings.
+
+| `getOwnership()` | Text |
+| --- | --- |
+| `OWNERSHIP_SELF` | `Mine` |
+| `OWNERSHIP_GROUP` | `My group` |
+| `OWNERSHIP_OTHER` | `Other player` |
+| `OWNERSHIP_NONE` | `No owner` |
+
+`Mine` and `My group` are the same words as the options of "Owned by". A
+stack with no ownership value gives no value. With `text.equals`, the word
+also makes a condition that "Owned by" cannot make, for example
+`Other player` only.
 
 A filter for one named player is not possible, because a stack does not
 say who dropped it (see

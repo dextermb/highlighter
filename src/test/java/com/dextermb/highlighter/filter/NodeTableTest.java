@@ -2,6 +2,7 @@ package com.dextermb.highlighter.filter;
 
 import com.google.gson.Gson;
 import java.util.Collections;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
@@ -248,6 +249,44 @@ public class NodeTableTest
 	public void stackHaValueIsTheHighAlchemyPriceTimesTheQuantityWithNoOverflow()
 	{
 		assertTrue(itemGives("item.stackHaValue", ItemValues.builder().haPrice(1_000_000).name("Ranarr seed").quantity(5000).build(), 5_000_000_000L));
+	}
+
+	private String ownershipText(Ownership ownership)
+	{
+		String json = ("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true},"
+			+ "{'id': 'test', 'type': 'item.ownershipText'},"
+			+ "{'id': 'show', 'type': 'style.label', 'text': 'fixed'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'show.when'}, {'from': 'test.out', 'to': 'show.text'}]}").replace('\'', '"');
+		LoadResult result = loader.load(json);
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		ItemValues item = ItemValues.builder().name("Bones").quantity(1).ownership(ownership).build();
+		return engine.apply(Collections.singletonList(result.getFilter()), item).getLabel();
+	}
+
+	@Test
+	public void ownershipTextGivesOneWordForEachOwner()
+	{
+		assertEquals("Mine", ownershipText(Ownership.SELF));
+		assertEquals("My group", ownershipText(Ownership.GROUP));
+		assertEquals("Other player", ownershipText(Ownership.OTHER));
+		assertEquals("No owner", ownershipText(Ownership.NONE));
+	}
+
+	@Test
+	public void ownershipTextGivesNoValueForAStackWithNoOwnershipValue()
+	{
+		String json = ("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true},"
+			+ "{'id': 'test', 'type': 'item.ownershipText'},"
+			+ "{'id': 'format', 'type': 'text.format', 'template': 'Owner: [{a}]'},"
+			+ "{'id': 'show', 'type': 'style.label', 'text': 'fixed'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'show.when'}, {'from': 'test.out', 'to': 'format.a'},"
+			+ "{'from': 'format.out', 'to': 'show.text'}]}").replace('\'', '"');
+		LoadResult result = loader.load(json);
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		Display display = engine.apply(Collections.singletonList(result.getFilter()), COINS);
+		assertEquals("Owner: []", display.getLabel());
 	}
 
 	private boolean owned(String options, Ownership ownership)
