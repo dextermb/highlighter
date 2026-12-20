@@ -71,4 +71,12 @@ public class NodeLabelsTest
 		assertEquals("My group", NodeLabels.setting("group"));
 		assertEquals("Anyone's", NodeLabels.setting("anyone"));
 	}
+
+	@Test
+	public void aCompareOutputUsesOnlyCharactersThatTheGameFontCanDraw()
+	{
+		assertEquals("A != B", NodeLabels.output("compare.notEquals"));
+		assertEquals("A >= B", NodeLabels.output("compare.greaterOrEqual"));
+		assertEquals("A <= B", NodeLabels.output("compare.lessOrEqual"));
+	}
 }

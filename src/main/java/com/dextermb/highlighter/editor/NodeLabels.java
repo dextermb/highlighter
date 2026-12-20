@@ -73,11 +73,11 @@ final class NodeLabels
 	static
 	{
 		SYMBOLS.put("compare.equals", "=");
-		SYMBOLS.put("compare.notEquals", "\u2260");
+		SYMBOLS.put("compare.notEquals", "!=");
 		SYMBOLS.put("compare.greater", ">");
-		SYMBOLS.put("compare.greaterOrEqual", "\u2265");
+		SYMBOLS.put("compare.greaterOrEqual", ">=");
 		SYMBOLS.put("compare.less", "<");
-		SYMBOLS.put("compare.lessOrEqual", "\u2264");
+		SYMBOLS.put("compare.lessOrEqual", "<=");
 	}
 
 	private NodeLabels()
