@@ -1,8 +1,35 @@
 # Plan: the Highlighter plugin
 
-**Status:** draft. The main decisions are made (see "Decisions"). The open
-questions are not answered, and no plugin code exists yet. The only code
-is the measurement build (see [development.md](../development.md)).
+**Status:** in progress, on the branch `block-filters` in
+`.worktrees/block-filters`. The main decisions are made (see
+"Decisions"). The open questions are not answered. They do not block the
+core parts that are below "Progress".
+
+## Progress
+
+The tests go through two seams, which the user agreed on 2026-12-20: filter
+JSON goes into `FilterLoader.load(json)`, then
+`FilterEngine.apply(filters, itemValues)` gives a `Display`. The tests use
+JUnit 4, which the template already has.
+
+Done, with a test for each item (package `com.dextermb.highlighter.filter`):
+
+- The nodes `item.name`, `item.quantity`, `number`, `text.wildcard` (no
+  case, no backtrack), `compare.greater`, `logic.and`, and
+  `style.textColour`.
+- A registry of factories in `Nodes`, with no reflection.
+- An unknown node type gives a load error that names the node.
+- A `stop` filter that matches ends the run. A filter that does not match
+  never stops the run.
+
+Next, one test at a time:
+
+1. The lower filter wins, and the later style node in one graph wins.
+2. A wire keeps its output port. `FilterLoader` now keeps only the node ID
+   of `from`, which is enough while each node has one output.
+3. Loader errors for a cycle, a wrong wire type, and a bad JSON file.
+4. The other style nodes, then the rest of the node table.
+5. State, the regex limit, and the tracker, each at its own seam.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
 [client-signals.md](../client-signals.md), and

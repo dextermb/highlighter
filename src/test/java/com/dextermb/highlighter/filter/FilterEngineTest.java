@@ -1,0 +1,121 @@
+package com.dextermb.highlighter.filter;
+
+import com.google.gson.Gson;
+import java.awt.Color;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
+
+public class FilterEngineTest
+{
+	private static final String RUNES = "{"
+		+ "\"format\": 1, \"name\": \"Runes\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+		+ "\"nodes\": ["
+		+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+		+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"*rune*\"},"
+		+ "  {\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"}"
+		+ "],"
+		+ "\"connections\": ["
+		+ "  {\"from\": \"name.out\",  \"to\": \"match.text\"},"
+		+ "  {\"from\": \"match.out\", \"to\": \"style.when\"}"
+		+ "]}";
+
+	private static final String BIG_RUNE_STACKS = "{"
+		+ "\"format\": 1, \"name\": \"Big rune stacks\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+		+ "\"nodes\": ["
+		+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+		+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"*rune*\"},"
+		+ "  {\"id\": \"qty\",   \"type\": \"item.quantity\"},"
+		+ "  {\"id\": \"min\",   \"type\": \"number\", \"value\": 100},"
+		+ "  {\"id\": \"big\",   \"type\": \"compare.greater\"},"
+		+ "  {\"id\": \"both\",  \"type\": \"logic.and\"},"
+		+ "  {\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"}"
+		+ "],"
+		+ "\"connections\": ["
+		+ "  {\"from\": \"name.out\",  \"to\": \"match.text\"},"
+		+ "  {\"from\": \"qty.out\",   \"to\": \"big.left\"},"
+		+ "  {\"from\": \"min.out\",   \"to\": \"big.right\"},"
+		+ "  {\"from\": \"match.out\", \"to\": \"both.a\"},"
+		+ "  {\"from\": \"big.out\",   \"to\": \"both.b\"},"
+		+ "  {\"from\": \"both.out\",  \"to\": \"style.when\"}"
+		+ "]}";
+
+	private final FilterLoader loader = new FilterLoader(new Gson());
+	private final FilterEngine engine = new FilterEngine();
+
+	private List<Filter> load(String json)
+	{
+		LoadResult result = loader.load(json);
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return Collections.singletonList(result.getFilter());
+	}
+
+	private Filter colourFilter(String flow, String pattern, String colour)
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"" + pattern + "\", \"flow\": \"" + flow + "\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+			+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"" + pattern + "\"},"
+			+ "  {\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"" + colour + "\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"name.out\",  \"to\": \"match.text\"},"
+			+ "  {\"from\": \"match.out\", \"to\": \"style.when\"}"
+			+ "]}");
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return result.getFilter();
+	}
+
+	@Test
+	public void wildcardFilterColoursAnItemWhoseNameMatches()
+	{
+		Display display = engine.apply(load(RUNES), ItemValues.builder().name("Nature rune").quantity(10).build());
+
+		assertEquals(new Color(0xFF, 0x00, 0xFF), display.getTextColour());
+	}
+
+	@Test
+	public void wildcardFilterLeavesAnItemWhoseNameDoesNotMatch()
+	{
+		Display display = engine.apply(load(RUNES), ItemValues.builder().name("Bones").quantity(1).build());
+
+		assertNull(display.getTextColour());
+	}
+
+	@Test
+	public void quantityAndNameMustBothMatchToColourAStack()
+	{
+		List<Filter> filters = load(BIG_RUNE_STACKS);
+
+		Display big = engine.apply(filters, ItemValues.builder().name("Nature rune").quantity(120).build());
+		Display small = engine.apply(filters, ItemValues.builder().name("Nature rune").quantity(12).build());
+
+		assertEquals(new Color(0xFF, 0x00, 0xFF), big.getTextColour());
+		assertNull(small.getTextColour());
+	}
+
+	@Test
+	public void aMatchingStopFilterKeepsTheFiltersBelowItFromRunning()
+	{
+		List<Filter> filters = Arrays.asList(colourFilter("stop", "*rune*", "#FFD700"), colourFilter("pass", "*", "#FF0000"));
+
+		Display display = engine.apply(filters, ItemValues.builder().name("Nature rune").quantity(1).build());
+
+		assertEquals(new Color(0xFF, 0xD7, 0x00), display.getTextColour());
+	}
+
+	@Test
+	public void aStopFilterThatDoesNotMatchLetsTheFiltersBelowItRun()
+	{
+		List<Filter> filters = Arrays.asList(colourFilter("stop", "*rune*", "#FFD700"), colourFilter("pass", "*", "#FF0000"));
+
+		Display display = engine.apply(filters, ItemValues.builder().name("Bones").quantity(1).build());
+
+		assertEquals(new Color(0xFF, 0x00, 0x00), display.getTextColour());
+	}
+}
