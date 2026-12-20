@@ -30,6 +30,7 @@ final class Nodes
 		putItem("item.haPrice", "number", item -> (long) item.getHaPrice());
 		putItem("item.stackGeValue", "number", item -> (long) item.getGePrice() * item.getQuantity());
 		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
+		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{

@@ -1,0 +1,162 @@
+package com.dextermb.highlighter.tracker;
+
+import com.dextermb.highlighter.filter.Display;
+import com.dextermb.highlighter.filter.Filter;
+import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.LoadResult;
+import com.google.gson.Gson;
+import java.util.Collections;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
+
+public class StackTrackerTest
+{
+	private final FilterLoader loader = new FilterLoader(new Gson());
+	private final StackTracker<String, String> tracker = new StackTracker<>(new FilterEngine());
+
+	private Filter load(String json)
+	{
+		LoadResult result = loader.load(json.replace('\'', '"'));
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return result.getFilter();
+	}
+
+	private Filter labelWhen(String condition, String conditionWires)
+	{
+		return load("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [" + condition + ", {'id': 'hit', 'type': 'style.label', 'text': 'hit'}],"
+			+ "'connections': [" + conditionWires + "]}");
+	}
+
+	private Filter runes()
+	{
+		return labelWhen("{'id': 'name', 'type': 'item.name'}, {'id': 'rune', 'type': 'text.wildcard', 'pattern': '*rune*'}",
+			"{'from': 'name.out', 'to': 'rune.text'}, {'from': 'rune.out', 'to': 'hit.when'}");
+	}
+
+	private static ItemValues item(String name, int quantity)
+	{
+		return ItemValues.builder().name(name).quantity(quantity).build();
+	}
+
+	private Display display(String key)
+	{
+		return tracker.stacks().stream().filter(s -> s.getKey().equals(key)).findFirst()
+			.orElseThrow(AssertionError::new).getDisplay();
+	}
+
+	@Test
+	public void aStackThatAppearsGetsTheResultOfTheFilters()
+	{
+		tracker.filtersChanged(Collections.singletonList(runes()));
+
+		tracker.spawned("a", 0, "tile-a", item("Nature rune", 10), Despawn.NO_TIMER, 5);
+
+		assertEquals("hit", display("a").getLabel());
+	}
+
+	private Filter runesSeenAtLeast(int count)
+	{
+		return labelWhen("{'id': 'name', 'type': 'item.name'}, {'id': 'rune', 'type': 'text.wildcard', 'pattern': '*rune*'},"
+				+ "{'id': 'seen', 'type': 'state.counter'}, {'id': 'min', 'type': 'number', 'value': " + count + "},"
+				+ "{'id': 'enough', 'type': 'compare.greaterOrEqual'}",
+			"{'from': 'name.out', 'to': 'rune.text'}, {'from': 'rune.out', 'to': 'seen.count'},"
+				+ "{'from': 'seen.out', 'to': 'enough.left'}, {'from': 'min.out', 'to': 'enough.right'},"
+				+ "{'from': 'enough.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void aSpawnAddsToTheStateAndEveryStackSeesTheNewState()
+	{
+		tracker.filtersChanged(Collections.singletonList(runesSeenAtLeast(2)));
+
+		tracker.spawned("a", 0, "tile-a", item("Nature rune", 10), Despawn.NO_TIMER, 5);
+		tracker.spawned("b", 0, "tile-b", item("Law rune", 10), Despawn.NO_TIMER, 5);
+
+		assertEquals("hit", display("a").getLabel());
+		assertEquals("hit", display("b").getLabel());
+	}
+
+	private Filter quantityAbove(int quantity)
+	{
+		return labelWhen("{'id': 'qty', 'type': 'item.quantity'}, {'id': 'min', 'type': 'number', 'value': " + quantity + "},"
+				+ "{'id': 'big', 'type': 'compare.greater'}",
+			"{'from': 'qty.out', 'to': 'big.left'}, {'from': 'min.out', 'to': 'big.right'}, {'from': 'big.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void aQuantityChangeRunsTheFiltersAgainForThatStack()
+	{
+		tracker.filtersChanged(Collections.singletonList(quantityAbove(100)));
+		tracker.spawned("a", 0, "tile-a", item("Coins", 50), Despawn.NO_TIMER, 5);
+
+		tracker.quantityChanged("a", 150);
+
+		assertEquals("hit", display("a").getLabel());
+		assertEquals(150, tracker.stacks().iterator().next().getValues().getQuantity());
+	}
+
+	@Test
+	public void aChangeOfTheFiltersRunsThemAgainForEachStack()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Nature rune", 10), Despawn.NO_TIMER, 5);
+
+		tracker.filtersChanged(Collections.singletonList(runes()));
+
+		assertEquals("hit", display("a").getLabel());
+	}
+
+	private java.util.Set<String> keys()
+	{
+		java.util.Set<String> keys = new java.util.HashSet<>();
+		tracker.stacks().forEach(stack -> keys.add(stack.getKey()));
+		return keys;
+	}
+
+	@Test
+	public void aDespawnRemovesTheStack()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), Despawn.NO_TIMER, 5);
+		tracker.spawned("b", 0, "tile-b", item("Bones", 1), Despawn.NO_TIMER, 5);
+
+		tracker.despawned("a");
+
+		assertEquals(Collections.singleton("b"), keys());
+	}
+
+	@Test
+	public void anUnloadOfAWorldViewRemovesTheStacksOfThatViewOnly()
+	{
+		tracker.spawned("land", 0, "tile-a", item("Bones", 1), Despawn.NO_TIMER, 5);
+		tracker.spawned("boat", 7, "tile-b", item("Bones", 1), Despawn.NO_TIMER, 5);
+
+		tracker.worldViewUnloaded(0);
+
+		assertEquals(Collections.singleton("boat"), keys());
+	}
+
+	private Filter despawnsWithin(int ticks)
+	{
+		return labelWhen("{'id': 'left', 'type': 'item.ticksToDespawn'}, {'id': 'max', 'type': 'number', 'value': " + ticks + "},"
+				+ "{'id': 'soon', 'type': 'compare.lessOrEqual'}",
+			"{'from': 'left.out', 'to': 'soon.left'}, {'from': 'max.out', 'to': 'soon.right'}, {'from': 'soon.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void eachTickRunsTheFiltersWithTheTicksLeftBeforeTheDespawn()
+	{
+		tracker.filtersChanged(Collections.singletonList(despawnsWithin(10)));
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), 100, 0);
+		tracker.spawned("spawn", 0, "tile-b", item("Bucket", 1), Despawn.NO_TIMER, 0);
+
+		tracker.tick(89);
+		assertEquals(null, display("a").getLabel());
+
+		tracker.tick(90);
+		assertEquals("hit", display("a").getLabel());
+		assertEquals(null, display("spawn").getLabel());
+	}
+}
