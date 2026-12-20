@@ -44,4 +44,20 @@ public class FilterLoaderTest
 		assertTrue(error, error.contains("cycle"));
 		assertTrue(error, error.contains("first"));
 	}
+
+	@Test
+	public void aWireFromAnOutputThatTheNodeDoesNotHaveGivesAnError()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad port\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+			+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"*\"}"
+			+ "],"
+			+ "\"connections\": [{\"from\": \"name.colour\", \"to\": \"match.text\"}]}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("name.colour"));
+	}
 }

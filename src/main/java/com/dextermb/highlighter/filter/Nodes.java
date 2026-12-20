@@ -2,8 +2,10 @@ package com.dextermb.highlighter.filter;
 
 import com.google.gson.JsonObject;
 import java.awt.Color;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 final class Nodes
@@ -76,6 +78,12 @@ final class Nodes
 			Color colour = Color.decode(json.get("colour").getAsString());
 			return new Node()
 			{
+				@Override
+				public Set<String> outputs()
+				{
+					return Collections.emptySet();
+				}
+
 				@Override
 				public boolean style(Evaluation evaluation, Display display)
 				{

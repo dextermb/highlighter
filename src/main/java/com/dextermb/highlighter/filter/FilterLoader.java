@@ -45,7 +45,14 @@ public class FilterLoader
 		{
 			JsonObject connection = element.getAsJsonObject();
 			String from = connection.get("from").getAsString();
-			sources.put(connection.get("to").getAsString(), from.substring(0, from.indexOf('.')));
+			int dot = from.indexOf('.');
+			Node source = dot < 0 ? null : nodes.get(from.substring(0, dot));
+			if (source == null || !source.outputs().contains(from.substring(dot + 1)))
+			{
+				errors.add("Wire from '" + from + "' names an output that the node does not have");
+				continue;
+			}
+			sources.put(connection.get("to").getAsString(), from.substring(0, dot));
 		}
 		String cycle = findCycle(nodes.keySet(), sources);
 		if (cycle != null)
