@@ -99,7 +99,8 @@ public class FilterLoader
 			int toDot = to.indexOf('.');
 			String targetType = toDot < 0 ? null : types.get(to.substring(0, toDot));
 			String inputType = targetType == null ? null : Nodes.inputType(targetType, to.substring(toDot + 1));
-			if (inputType == null || !inputType.equals(Nodes.outputType(types.get(from.substring(0, dot)))))
+			String outputType = Nodes.outputType(types.get(from.substring(0, dot)));
+			if (inputType == null || !(inputType.equals(outputType) || inputType.equals(Nodes.ANY)))
 			{
 				errors.add("Wire into '" + to + "' does not fit an input of that node");
 				continue;

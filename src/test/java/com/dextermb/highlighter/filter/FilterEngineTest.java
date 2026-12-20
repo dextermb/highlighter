@@ -297,4 +297,80 @@ public class FilterEngineTest
 
 		assertEquals(new Color(0x00, 0xFF, 0xFF), display.getTextColour());
 	}
+
+	private Display runGraph(String nodes, String connections, ItemValues item)
+	{
+		List<Filter> filters = load(("{'format': 1, 'name': 'T', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true}, " + nodes + "],"
+			+ "'connections': [" + connections + "]}").replace('\'', '"'));
+		return engine.apply(filters, item);
+	}
+
+	private static ItemValues rune()
+	{
+		return ItemValues.builder().name("Nature rune").quantity(10).haPrice(1234).build();
+	}
+
+	@Test
+	public void aTextWiredIntoTheLabelReplacesItsSetting()
+	{
+		Display display = runGraph(
+			"{'id': 'words', 'type': 'text', 'value': 'from a wire'}, {'id': 'label', 'type': 'style.label', 'text': 'fixed'}",
+			"{'from': 'yes.out', 'to': 'label.when'}, {'from': 'words.out', 'to': 'label.text'}", rune());
+
+		assertEquals("from a wire", display.getLabel());
+	}
+
+	@Test
+	public void aFormatNodeFillsItsTemplateFromItsInputs()
+	{
+		Display display = runGraph(
+			"{'id': 'name', 'type': 'item.name'}, {'id': 'words', 'type': 'text', 'value': 'here'},"
+				+ "{'id': 'format', 'type': 'text.format', 'template': '{a} is {b}'},"
+				+ "{'id': 'label', 'type': 'style.label', 'text': 'fixed'}",
+			"{'from': 'yes.out', 'to': 'label.when'}, {'from': 'name.out', 'to': 'format.a'},"
+				+ "{'from': 'words.out', 'to': 'format.b'}, {'from': 'format.out', 'to': 'label.text'}", rune());
+
+		assertEquals("Nature rune is here", display.getLabel());
+	}
+
+	@Test
+	public void aFormatNodeShowsANumberWithDigitGroupsAndABooleanAsTrueOrFalse()
+	{
+		Display display = runGraph(
+			"{'id': 'name', 'type': 'item.name'}, {'id': 'alch', 'type': 'item.haPrice'},"
+				+ "{'id': 'big', 'type': 'number', 'value': 1234567},"
+				+ "{'id': 'format', 'type': 'text.format', 'template': '{a} ({b} gp) {c} {d}'},"
+				+ "{'id': 'label', 'type': 'style.label', 'text': 'fixed'}",
+			"{'from': 'yes.out', 'to': 'label.when'}, {'from': 'name.out', 'to': 'format.a'},"
+				+ "{'from': 'alch.out', 'to': 'format.b'}, {'from': 'big.out', 'to': 'format.c'},"
+				+ "{'from': 'yes.out', 'to': 'format.d'}, {'from': 'format.out', 'to': 'label.text'}", rune());
+
+		assertEquals("Nature rune (1,234 gp) 1,234,567 true", display.getLabel());
+	}
+
+	@Test
+	public void aFormatInputWithNoWireOrNoValueShowsAsEmptyText()
+	{
+		Display display = runGraph(
+			"{'id': 'left', 'type': 'item.ticksToDespawn'},"
+				+ "{'id': 'format', 'type': 'text.format', 'template': '[{a}][{b}]{e}'},"
+				+ "{'id': 'label', 'type': 'style.label', 'text': 'fixed'}",
+			"{'from': 'yes.out', 'to': 'label.when'}, {'from': 'left.out', 'to': 'format.a'},"
+				+ "{'from': 'format.out', 'to': 'label.text'}", rune());
+
+		assertEquals("[][]{e}", display.getLabel());
+	}
+
+	@Test
+	public void aTextWiredIntoTheNotificationReplacesItsMessage()
+	{
+		Display display = runGraph(
+			"{'id': 'name', 'type': 'item.name'}, {'id': 'format', 'type': 'text.format', 'template': '{a} appeared'},"
+				+ "{'id': 'tell', 'type': 'style.notification', 'message': 'fixed'}",
+			"{'from': 'yes.out', 'to': 'tell.when'}, {'from': 'name.out', 'to': 'format.a'},"
+				+ "{'from': 'format.out', 'to': 'tell.text'}", rune());
+
+		assertEquals("Nature rune appeared", display.getNotification());
+	}
 }

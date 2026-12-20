@@ -147,4 +147,18 @@ public class GraphTest
 		assertEquals(500, nodes.get(2).getX());
 		assertEquals(600, nodes.get(2).getY());
 	}
+
+	@Test
+	public void aFormatInputTakesAWireOfEachType()
+	{
+		graph.addNode("item.name", 0, 0);
+		graph.addNode("item.haPrice", 0, 100);
+		graph.addNode("item.noted", 0, 200);
+		graph.addNode("text.format", 200, 0);
+
+		assertTrue(graph.connect("name", "format", "a"));
+		assertTrue(graph.connect("haPrice", "format", "b"));
+		assertTrue(graph.connect("noted", "format", "c"));
+		assertTrue(load().getErrors().toString(), load().getErrors().isEmpty());
+	}
 }
