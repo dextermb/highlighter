@@ -38,6 +38,7 @@ public final class NodeCatalog
 		CHOICES.put("style.despawnCountdown.position", Arrays.asList("start", "end"));
 		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
 		settings("style.notification", "message", "A highlighted item appeared");
+		settings("menu.textColour", "colour", "#FFFF00");
 	}
 
 	private NodeCatalog()

@@ -228,6 +228,22 @@ public class FilterEngineTest
 	}
 
 	@Test
+	public void aMuteMenuNodeMakesTheMenuTextGrey()
+	{
+		Display display = styleEveryItem("\"type\": \"menu.mute\"");
+
+		assertEquals(new Color(0x80, 0x80, 0x80), display.getMenuTextColour());
+	}
+
+	@Test
+	public void aMenuTextColourNodeSetsItsColour()
+	{
+		Display display = styleEveryItem("\"type\": \"menu.textColour\", \"colour\": \"#00FF00\"");
+
+		assertEquals(new Color(0x00, 0xFF, 0x00), display.getMenuTextColour());
+	}
+
+	@Test
 	public void wildcardFilterColoursAnItemWhoseNameMatches()
 	{
 		Display display = engine.apply(load(RUNES), ItemValues.builder().name("Nature rune").quantity(10).build());

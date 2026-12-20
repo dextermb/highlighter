@@ -20,6 +20,7 @@ final class Nodes
 {
 	static final String ANY = "any";
 	private static final String[] FORMAT_PORTS = {"a", "b", "c", "d"};
+	private static final Color MUTED_MENU_TEXT = new Color(0x80, 0x80, 0x80);
 
 	private static final Map<String, Function<JsonObject, Node>> FACTORIES = new HashMap<>();
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
@@ -241,6 +242,12 @@ final class Nodes
 		});
 		putTextStyle("style.notification", "message", Display::setNotification);
 		putStyle("menu.deprioritise", json -> display -> display.setDeprioritised(true));
+		putStyle("menu.mute", json -> display -> display.setMenuTextColour(MUTED_MENU_TEXT));
+		putStyle("menu.textColour", json ->
+		{
+			Color colour = Fields.colour(json, "colour");
+			return display -> display.setMenuTextColour(colour);
+		});
 	}
 
 	private Nodes()
