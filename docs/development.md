@@ -1,7 +1,7 @@
 # Development
 
 This page tells how to run the plugin in the development client, where the
-logs go, and how to use the measurement build.
+logs go, and how to measure again.
 
 ## Run the development client
 
@@ -40,41 +40,25 @@ development client:
 - The package `com.dextermb.highlighter` is at `DEBUG`.
 - The logs go to the terminal and to `~/.runelite/logs/client.log`.
 
-To read only the lines of the measurement build:
-
-```sh
-grep GroundItemProbe ~/.runelite/logs/client.log
-```
-
 `client.log` also holds lines from the client itself, for example the
 RuneScape profile key, and lines from other plugins. Do not share the whole
 file in public.
 
 ## The measurement build
 
-`GroundItemProbe` logs the events that the docs need, at `DEBUG` level.
-`HighlighterPlugin.startUp()` registers it on the `EventBus` and calls
-`GameEventManager.simulateGameEvents` for it. `shutDown()` unregisters it.
+The measurements came from `GroundItemProbe`, a class that logged the
+events that the docs need, at `DEBUG` level. It is not in the plugin now.
+To measure again, get it back from git history:
 
-It logs these lines:
-
-```
-spawned item=1925 'Bucket' noted=false qty=1 ownership=self private=false visibleIn=100 despawnIn=300 visibleTime=541 despawnTime=741 tick=441 worldView=0 at=WorldPoint(x=2616, y=3254, plane=0)
-despawned item=…
-quantity 1 -> 2 item=…
-game state LOGGED_IN tick=62 accountType=4
-world view unloaded id=0 topLevel=true tick=62
-profile changed previousKnown=false newKnown=true
-bank interface loaded group=12 tick=142
+```sh
+git show d9b4010:src/main/java/com/dextermb/highlighter/GroundItemProbe.java
 ```
 
-- `visibleIn` and `despawnIn` are the ticks from the event to the visible
-  time and to the despawn time.
-- `accountType` is the value of varbit `IRONMAN`.
-- The probe does not log the profile key or a player name. It logs only
-  whether a profile is known.
-
-The probe is for measurement only. Remove it before a release.
+Then register it on the `EventBus` in `startUp()`, call
+`GameEventManager.simulateGameEvents` for it, and unregister it in
+`shutDown()`. Its log lines start with the class name, so
+`grep GroundItemProbe ~/.runelite/logs/client.log` finds them. It logs only
+whether a profile is known, not the profile key or a player name.
 
 The results are in [ground-items/measurements.md](./ground-items/measurements.md)
 and [client-signals.md](./client-signals.md).

@@ -22,7 +22,6 @@ import com.dextermb.highlighter.tracker.Despawn;
 import com.dextermb.highlighter.tracker.StackTracker;
 import com.dextermb.highlighter.tracker.TrackedStack;
 import com.google.gson.Gson;
-import com.google.inject.Provides;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -36,7 +35,6 @@ import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemComposition;
@@ -56,7 +54,6 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
@@ -87,16 +84,7 @@ public class HighlighterPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
-	private HighlighterConfig config;
-
-	@Inject
-	private EventBus eventBus;
-
-	@Inject
 	private GameEventManager gameEventManager;
-
-	@Inject
-	private GroundItemProbe groundItemProbe;
 
 	@Inject
 	private ItemManager itemManager;
@@ -136,7 +124,6 @@ public class HighlighterPlugin extends Plugin
 	protected void startUp() throws Exception
 	{
 		log.debug("Highlighter started!");
-		eventBus.register(groundItemProbe);
 
 		states = new FilterStates();
 		tracker = new StackTracker<>(new FilterEngine());
@@ -186,7 +173,6 @@ public class HighlighterPlugin extends Plugin
 			save = runner.scheduleWithFixedDelay(() -> clientThread.invoke(this::savePersisted), SAVE_SECONDS, SAVE_SECONDS, TimeUnit.SECONDS);
 			clientThread.invoke(() ->
 			{
-				gameEventManager.simulateGameEvents(groundItemProbe);
 				gameEventManager.simulateGameEvents(this);
 				accountChanged();
 			});
@@ -196,7 +182,6 @@ public class HighlighterPlugin extends Plugin
 	@Override
 	protected void shutDown() throws Exception
 	{
-		eventBus.unregister(groundItemProbe);
 		overlayManager.remove(overlay);
 		clientToolbar.removeNavigation(navigationButton);
 		SwingUtilities.invokeLater(() ->
@@ -492,10 +477,6 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged gameStateChanged)
 	{
-		if (gameStateChanged.getGameState() == GameState.LOGGED_IN)
-		{
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Highlighter says " + config.greeting(), null);
-		}
 		if (gameStateChanged.getGameState() == GameState.LOGIN_SCREEN)
 		{
 			states.clear(StateScope.LOGOUT);
@@ -612,11 +593,5 @@ public class HighlighterPlugin extends Plugin
 			default:
 				return Ownership.NONE;
 		}
-	}
-
-	@Provides
-	HighlighterConfig provideConfig(ConfigManager configManager)
-	{
-		return configManager.getConfig(HighlighterConfig.class);
 	}
 }

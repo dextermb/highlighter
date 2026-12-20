@@ -3,7 +3,6 @@ package com.dextermb.highlighter;
 import com.dextermb.highlighter.filter.Border;
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.GroundMarker;
-import com.dextermb.highlighter.filter.Hide;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.tracker.StackTracker;
 import com.dextermb.highlighter.tracker.TrackedStack;

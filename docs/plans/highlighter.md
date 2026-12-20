@@ -192,9 +192,12 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   The preview loads a new copy of the filter each time, so its state is
   empty: a counter or a variable reads 0 or no value there.
 
-Next, one slice at a time, each in its own worktree:
+- The release tasks. `GroundItemProbe`, the greeting, and
+  `HighlighterConfig` are gone. The plugin has no config, so it has no
+  config group. `LICENSE` is BSD 2-Clause. `runelite-plugin.properties`
+  and `README.md` describe the plugin.
 
-1. The release tasks. Then the plan moves into `docs/`.
+Next: the plan moves into `docs/`. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.

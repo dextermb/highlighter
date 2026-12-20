@@ -30,7 +30,7 @@ RuneLite facts that it depends on. Each page tells what is true today.
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
-| `./gradlew run`, `client.log`, `GroundItemProbe` | [development.md](./development.md) |
+| `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
 
 ## The labels
 
