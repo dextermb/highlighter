@@ -1,7 +1,15 @@
 package com.dextermb.highlighter.filter;
 
+import java.util.Collections;
+import java.util.Set;
+
 interface Node
 {
+	default Set<String> outputs()
+	{
+		return Collections.singleton("out");
+	}
+
 	default Object output(Evaluation evaluation)
 	{
 		return null;
