@@ -3,6 +3,7 @@ package com.dextermb.highlighter.filter;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -24,29 +25,70 @@ public class FilterLoader
 
 	public LoadResult load(String json)
 	{
-		JsonObject file = gson.fromJson(json, JsonObject.class);
+		JsonElement parsed;
+		try
+		{
+			parsed = gson.fromJson(json, JsonElement.class);
+		}
+		catch (JsonParseException e)
+		{
+			return new LoadResult(null, Collections.singletonList("The file is not valid JSON: " + e.getMessage()));
+		}
+		if (parsed == null)
+		{
+			return new LoadResult(null, Collections.singletonList("The file is empty"));
+		}
+		if (!parsed.isJsonObject())
+		{
+			return new LoadResult(null, Collections.singletonList("The file must hold one JSON object, in { }"));
+		}
+		JsonObject file = parsed.getAsJsonObject();
 		List<String> errors = new ArrayList<>();
 		Map<String, Node> nodes = new LinkedHashMap<>();
 		Map<String, String> types = new HashMap<>();
-		for (JsonElement element : file.getAsJsonArray("nodes"))
+		for (JsonObject node : objects(file, "nodes", errors))
 		{
-			JsonObject node = element.getAsJsonObject();
-			String type = node.get("type").getAsString();
-			String id = node.get("id").getAsString();
-			Function<JsonObject, Node> factory = Nodes.factory(type);
-			if (factory == null)
+			String id;
+			try
 			{
-				errors.add("Node '" + id + "' has an unknown type '" + type + "'");
+				id = Fields.text(node, "id");
+			}
+			catch (BadField e)
+			{
+				errors.add("A node of type '" + shown(node.get("type")) + "' " + e.getMessage());
 				continue;
 			}
-			nodes.put(id, factory.apply(node));
-			types.put(id, type);
+			try
+			{
+				String type = Fields.text(node, "type");
+				Function<JsonObject, Node> factory = Nodes.factory(type);
+				if (factory == null)
+				{
+					throw new BadField("has an unknown type '" + type + "'");
+				}
+				nodes.put(id, factory.apply(node));
+				types.put(id, type);
+			}
+			catch (BadField e)
+			{
+				errors.add("Node '" + id + "' " + e.getMessage());
+			}
 		}
 		Map<String, String> sources = new HashMap<>();
-		for (JsonElement element : file.getAsJsonArray("connections"))
+		for (JsonObject connection : objects(file, "connections", errors))
 		{
-			JsonObject connection = element.getAsJsonObject();
-			String from = connection.get("from").getAsString();
+			String from;
+			String to;
+			try
+			{
+				from = Fields.text(connection, "from");
+				to = Fields.text(connection, "to");
+			}
+			catch (BadField e)
+			{
+				errors.add("Wire " + connection + " " + e.getMessage());
+				continue;
+			}
 			int dot = from.indexOf('.');
 			Node source = dot < 0 ? null : nodes.get(from.substring(0, dot));
 			if (source == null || !source.outputs().contains(from.substring(dot + 1)))
@@ -54,7 +96,6 @@ public class FilterLoader
 				errors.add("Wire from '" + from + "' names an output that the node does not have");
 				continue;
 			}
-			String to = connection.get("to").getAsString();
 			int toDot = to.indexOf('.');
 			String targetType = toDot < 0 ? null : types.get(to.substring(0, toDot));
 			String inputType = targetType == null ? null : Nodes.inputType(targetType, to.substring(toDot + 1));
@@ -70,8 +111,52 @@ public class FilterLoader
 		{
 			errors.add("Node '" + cycle + "' is in a cycle");
 		}
-		boolean stops = "stop".equals(file.get("flow").getAsString());
+		boolean stops = false;
+		try
+		{
+			stops = "stop".equals(Fields.text(file, "flow"));
+		}
+		catch (BadField e)
+		{
+			errors.add("The file " + e.getMessage());
+		}
 		return new LoadResult(new Filter(stops, nodes, sources), errors);
+	}
+
+	private static String shown(JsonElement value)
+	{
+		if (value == null)
+		{
+			return "?";
+		}
+		return value.isJsonPrimitive() ? value.getAsString() : value.toString();
+	}
+
+	private static List<JsonObject> objects(JsonObject file, String field, List<String> errors)
+	{
+		List<JsonObject> objects = new ArrayList<>();
+		if (!file.has(field))
+		{
+			errors.add("The file has no '" + field + "'");
+			return objects;
+		}
+		if (!file.get(field).isJsonArray())
+		{
+			errors.add("The file has a '" + field + "' that is not a list, in [ ]");
+			return objects;
+		}
+		for (JsonElement element : file.getAsJsonArray(field))
+		{
+			if (element.isJsonObject())
+			{
+				objects.add(element.getAsJsonObject());
+			}
+			else
+			{
+				errors.add("An entry in '" + field + "' is not an object, in { }: " + element);
+			}
+		}
+		return objects;
 	}
 
 	private static String findCycle(Set<String> ids, Map<String, String> sources)

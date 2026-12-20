@@ -46,7 +46,7 @@ final class Nodes
 		});
 		FACTORIES.put("number", json ->
 		{
-			long value = json.get("value").getAsLong();
+			long value = Fields.number(json, "value");
 			return new Node()
 			{
 				@Override
@@ -76,7 +76,7 @@ final class Nodes
 		});
 		FACTORIES.put("text.wildcard", json ->
 		{
-			Wildcard wildcard = new Wildcard(json.get("pattern").getAsString());
+			Wildcard wildcard = new Wildcard(Fields.text(json, "pattern"));
 			return new Node()
 			{
 				@Override
@@ -89,7 +89,7 @@ final class Nodes
 		});
 		FACTORIES.put("style.textColour", json ->
 		{
-			Color colour = Color.decode(json.get("colour").getAsString());
+			Color colour = Fields.colour(json, "colour");
 			return new Node()
 			{
 				@Override

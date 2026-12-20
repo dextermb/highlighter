@@ -2,12 +2,231 @@ package com.dextermb.highlighter.filter;
 
 import com.google.gson.Gson;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class FilterLoaderTest
 {
 	private final FilterLoader loader = new FilterLoader(new Gson());
+
+	@Test
+	public void aFileThatIsNotJsonGivesAnErrorAndNoFilter()
+	{
+		LoadResult result = loader.load("{\"format\": 1, \"nodes\": [");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("JSON"));
+		assertNull(result.getFilter());
+	}
+
+	@Test
+	public void anEmptyFileGivesAnErrorAndNoFilter()
+	{
+		LoadResult result = loader.load("");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("empty"));
+		assertNull(result.getFilter());
+	}
+
+	@Test
+	public void aFileWhoseTopLevelIsAListGivesAnErrorAndNoFilter()
+	{
+		LoadResult result = loader.load("[]");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("object"));
+		assertNull(result.getFilter());
+	}
+
+	@Test
+	public void aFileWithNoFlowNodesOrConnectionsGivesAnErrorForEachField()
+	{
+		LoadResult result = loader.load("{\"format\": 1, \"name\": \"Empty\"}");
+
+		assertEquals(3, result.getErrors().size());
+		String errors = String.join("\n", result.getErrors());
+		assertTrue(errors, errors.contains("'flow'"));
+		assertTrue(errors, errors.contains("'nodes'"));
+		assertTrue(errors, errors.contains("'connections'"));
+	}
+
+	@Test
+	public void aWireWithNoEndGivesAnErrorThatNamesTheMissingEnd()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Loose wires\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+			+ "  {\"id\": \"match\", \"type\": \"text.wildcard\", \"pattern\": \"*\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"name.out\"},"
+			+ "  {\"to\": \"match.text\"}"
+			+ "]}");
+
+		assertEquals(2, result.getErrors().size());
+		String noTo = result.getErrors().get(0);
+		assertTrue(noTo, noTo.contains("name.out"));
+		assertTrue(noTo, noTo.contains("'to'"));
+		String noFrom = result.getErrors().get(1);
+		assertTrue(noFrom, noFrom.contains("match.text"));
+		assertTrue(noFrom, noFrom.contains("'from'"));
+	}
+
+	@Test
+	public void nodesAndConnectionsThatAreNotListsGiveAnErrorForEachField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Not lists\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": {}, \"connections\": \"none\"}");
+
+		assertEquals(2, result.getErrors().size());
+		String nodes = result.getErrors().get(0);
+		assertTrue(nodes, nodes.contains("'nodes'"));
+		assertTrue(nodes, nodes.contains("list"));
+		String connections = result.getErrors().get(1);
+		assertTrue(connections, connections.contains("'connections'"));
+		assertTrue(connections, connections.contains("list"));
+	}
+
+	@Test
+	public void entriesThatAreNotObjectsGiveAnErrorForEachEntry()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Not objects\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [5], \"connections\": [\"name.out\"]}");
+
+		assertEquals(2, result.getErrors().size());
+		String node = result.getErrors().get(0);
+		assertTrue(node, node.contains("'nodes'"));
+		assertTrue(node, node.contains("5"));
+		String connection = result.getErrors().get(1);
+		assertTrue(connection, connection.contains("'connections'"));
+		assertTrue(connection, connection.contains("name.out"));
+	}
+
+	@Test
+	public void anIdOrAFlowThatIsNotTextGivesAnErrorForEachField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Not text\", \"flow\": [], \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": {}, \"type\": \"item.name\"}], \"connections\": []}");
+
+		assertEquals(2, result.getErrors().size());
+		String errors = String.join("\n", result.getErrors());
+		assertTrue(errors, errors.contains("'id' that is not text"));
+		assertTrue(errors, errors.contains("'flow' that is not text"));
+	}
+
+	@Test
+	public void aNodeWithNoIdGivesAnErrorThatNamesItsType()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"No id\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"type\": \"item.quantity\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("item.quantity"));
+		assertTrue(error, error.contains("'id'"));
+	}
+
+	@Test
+	public void aNodeWithNoTypeGivesAnErrorThatNamesTheNode()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"No type\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"mystery\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("mystery"));
+		assertTrue(error, error.contains("type"));
+	}
+
+	@Test
+	public void aWildcardNodeWithNoPatternGivesAnErrorThatNamesTheNodeAndTheField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"No pattern\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"match\", \"type\": \"text.wildcard\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("match"));
+		assertTrue(error, error.contains("pattern"));
+	}
+
+	@Test
+	public void aNumberWithNoValueAndAColourWithNoColourEachGiveAnError()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"No settings\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"min\",   \"type\": \"number\"},"
+			+ "  {\"id\": \"style\", \"type\": \"style.textColour\"}"
+			+ "],"
+			+ "\"connections\": []}");
+
+		assertEquals(2, result.getErrors().size());
+		String number = result.getErrors().get(0);
+		assertTrue(number, number.contains("min"));
+		assertTrue(number, number.contains("value"));
+		String colour = result.getErrors().get(1);
+		assertTrue(colour, colour.contains("style"));
+		assertTrue(colour, colour.contains("colour"));
+	}
+
+	@Test
+	public void aColourThatIsNotAColourGivesAnErrorThatNamesTheNodeAndTheValue()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad colour\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"pink\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("style"));
+		assertTrue(error, error.contains("colour"));
+		assertTrue(error, error.contains("pink"));
+	}
+
+	@Test
+	public void aNumberValueThatIsNotANumberGivesAnErrorThatNamesTheNodeAndTheValue()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad number\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"min\", \"type\": \"number\", \"value\": \"lots\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("min"));
+		assertTrue(error, error.contains("value"));
+		assertTrue(error, error.contains("lots"));
+	}
+
+	@Test
+	public void aNumberValueThatIsAnObjectGivesAnError()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Object number\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"min\", \"type\": \"number\", \"value\": {}}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'value' that is not a number"));
+	}
 
 	@Test
 	public void anUnknownNodeTypeGivesAnErrorThatNamesTheNode()

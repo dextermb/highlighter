@@ -29,14 +29,21 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
 - Each input has a type. A wire whose output type does not fit the input,
   or a wire into an input or a node that does not exist, gives a load
   error. The types are in `Nodes`, next to the factories.
+- `load` never throws for a bad file. Each of these gives a load error:
+  a file that is not JSON, an empty file, a file that is not one object,
+  a missing field, a field of the wrong kind (`nodes` that is not a list,
+  an `id` that is not text), and a setting with a bad value (a colour that
+  is not a colour, a number that is not a number). The error names the
+  node or the wire, and the field. The factories read their settings
+  through `Fields`. A file that is not JSON, is empty, or is not one object
+  gives no filter.
 
 Next, one test at a time:
 
-1. A load error for a bad JSON file, and for a missing field.
-2. The engine reads a wire by the node ID only. This is enough while each
+1. The engine reads a wire by the node ID only. This is enough while each
    node has one output. A node with two outputs needs the port too.
-3. The other style nodes, then the rest of the node table.
-4. State, the regex limit, and the tracker, each at its own seam.
+2. The other style nodes, then the rest of the node table.
+3. State, the regex limit, and the tracker, each at its own seam.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
 [client-signals.md](../client-signals.md), and
