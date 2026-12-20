@@ -403,7 +403,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		{
 			GraphNode target = byId.get(wireTarget[0]);
 			card(graphics, end, "Release to connect", NodeLabels.name(source.getType()) + " \u00b7 " + NodeLabels.output(source.getType())
-				+ " \u2192 " + NodeLabels.name(target.getType()) + " \u00b7 " + NodeLabels.port(wireTarget[1]), colour);
+				+ " to " + NodeLabels.name(target.getType()) + " \u00b7 " + NodeLabels.port(wireTarget[1]), colour);
 		}
 	}
 

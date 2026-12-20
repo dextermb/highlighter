@@ -4,7 +4,10 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Graphics;
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
+import javax.swing.ButtonModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -118,14 +121,39 @@ public final class Theme
 
 	public static JButton button(String text, Color background, Color foreground, Color line)
 	{
-		JButton button = new JButton(text);
+		JButton button = new FilledButton(text);
 		button.setBackground(background);
 		button.setForeground(foreground);
-		button.setFocusPainted(false);
-		button.setContentAreaFilled(false);
-		button.setOpaque(true);
 		button.setBorder(box(line, 4, 10, 4, 10));
 		return button;
+	}
+
+	static void fill(AbstractButton button, Graphics g)
+	{
+		Color colour = button.getBackground();
+		if (colour == null)
+		{
+			return;
+		}
+		ButtonModel model = button.getModel();
+		if (model.isPressed() && model.isArmed())
+		{
+			colour = mix(colour, Color.BLACK, 0.15f);
+		}
+		else if (model.isRollover())
+		{
+			colour = mix(colour, Color.WHITE, 0.08f);
+		}
+		g.setColor(colour);
+		g.fillRect(0, 0, button.getWidth(), button.getHeight());
+	}
+
+	private static Color mix(Color from, Color to, float amount)
+	{
+		return new Color(
+			Math.round(from.getRed() + (to.getRed() - from.getRed()) * amount),
+			Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * amount),
+			Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * amount));
 	}
 
 	public static JTextField field(String text, boolean mono)

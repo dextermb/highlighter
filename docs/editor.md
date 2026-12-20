@@ -118,7 +118,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | Remove the wires of a node | Right-click it and choose "Disconnect all". |
 | Delete a node | Right-click it and choose "Delete node", or select it and press Delete, or click "Delete node" in the settings panel. |
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
-| Zoom | Click − or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
+| Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
 | Change a setting | Type in its field, then press Enter or leave the field. A tick box changes at once. |
 
 - While the user drags a wire, each input that can take it has a ring.

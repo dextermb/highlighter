@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
 import com.dextermb.highlighter.ui.Theme;
@@ -59,8 +60,8 @@ class EditorView extends JPanel
 	private final JScrollPane scroll = new JScrollPane();
 	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
 	private final JTextField name = Theme.field("", false);
-	private final JToggleButton pass = new JToggleButton("Pass");
-	private final JToggleButton stop = new JToggleButton("Stop");
+	private final JToggleButton pass = new FilledToggle("Pass");
+	private final JToggleButton stop = new FilledToggle("Stop");
 	private final JComboBox<String> scope = new JComboBox<>(ScopeLabels.labels());
 	private final JLabel savedLabel = Theme.label(" ", Theme.FAINT, Font.PLAIN, 12);
 	private final JPanel settings = column();
@@ -246,9 +247,6 @@ class EditorView extends JPanel
 		ButtonGroup group = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{pass, stop})
 		{
-			button.setFocusPainted(false);
-			button.setContentAreaFilled(false);
-			button.setOpaque(true);
 			button.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
 			group.add(button);
 			flow.add(button);
@@ -327,7 +325,7 @@ class EditorView extends JPanel
 		JPanel zoom = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		zoom.setBackground(Theme.PANEL);
 		zoom.setBorder(BorderFactory.createLineBorder(Theme.LINE));
-		zoom.add(zoomButton("\u2212", "Zoom out", -0.1));
+		zoom.add(zoomButton("-", "Zoom out", -0.1));
 		zoomLabel.setHorizontalAlignment(JLabel.CENTER);
 		fixed(zoomLabel, 48, 30);
 		zoom.add(zoomLabel);
