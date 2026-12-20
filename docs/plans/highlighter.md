@@ -1,7 +1,7 @@
 # Plan: the Highlighter plugin
 
-**Status:** in progress, on the branch `block-filters` in
-`.worktrees/block-filters`. The main decisions are made (see
+**Status:** in progress. The first slices are merged into `master`. The
+next work starts in a new worktree. The main decisions are made (see
 "Decisions"). The open questions are not answered. They do not block the
 core parts that are below "Progress".
 
