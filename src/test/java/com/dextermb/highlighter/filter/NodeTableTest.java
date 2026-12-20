@@ -1,0 +1,345 @@
+package com.dextermb.highlighter.filter;
+
+import com.google.gson.Gson;
+import java.util.Collections;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
+
+public class NodeTableTest
+{
+	private static final ItemValues COINS = ItemValues.builder().name("Coins").quantity(1).build();
+
+	private final FilterLoader loader = new FilterLoader(new Gson());
+	private final FilterEngine engine = new FilterEngine();
+
+	private boolean matches(ItemValues item, String nodes, String connections)
+	{
+		String json = ("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [" + nodes + ", {'id': 'hit', 'type': 'style.label', 'text': 'hit'}],"
+			+ "'connections': [" + connections + "]}").replace('\'', '"');
+		LoadResult result = loader.load(json);
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		Display display = engine.apply(Collections.singletonList(result.getFilter()), item);
+		return "hit".equals(display.getLabel());
+	}
+
+	private boolean compares(String type, long left, long right)
+	{
+		return matches(COINS,
+			"{'id': 'l', 'type': 'number', 'value': " + left + "},"
+				+ "{'id': 'r', 'type': 'number', 'value': " + right + "},"
+				+ "{'id': 'test', 'type': '" + type + "'}",
+			"{'from': 'l.out', 'to': 'test.left'},"
+				+ "{'from': 'r.out', 'to': 'test.right'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	private boolean combines(String type, boolean a, boolean b)
+	{
+		return matches(COINS,
+			"{'id': 'a', 'type': 'boolean', 'value': " + a + "},"
+				+ "{'id': 'b', 'type': 'boolean', 'value': " + b + "},"
+				+ "{'id': 'test', 'type': '" + type + "'}",
+			"{'from': 'a.out', 'to': 'test.a'},"
+				+ "{'from': 'b.out', 'to': 'test.b'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void orMatchesWhenEitherInputIsTrue()
+	{
+		assertTrue(combines("logic.or", true, false));
+		assertTrue(combines("logic.or", false, true));
+		assertFalse(combines("logic.or", false, false));
+	}
+
+	private boolean negates(boolean value)
+	{
+		return matches(COINS,
+			"{'id': 'in', 'type': 'boolean', 'value': " + value + "},"
+				+ "{'id': 'test', 'type': 'logic.not'}",
+			"{'from': 'in.out', 'to': 'test.in'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void notMatchesWhenItsInputIsFalse()
+	{
+		assertTrue(negates(false));
+		assertFalse(negates(true));
+	}
+
+	private boolean textMatchesWildcard(String text, String pattern)
+	{
+		return matches(COINS,
+			"{'id': 'c', 'type': 'text', 'value': '" + text + "'},"
+				+ "{'id': 'test', 'type': 'text.wildcard', 'pattern': '" + pattern + "'}",
+			"{'from': 'c.out', 'to': 'test.text'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void aTextConstantGivesItsValue()
+	{
+		assertTrue(textMatchesWildcard("Nature rune", "nature*"));
+		assertFalse(textMatchesWildcard("Bones", "nature*"));
+	}
+
+	private boolean textTest(String type, String first, String second, String firstPort, String secondPort)
+	{
+		return matches(COINS,
+			"{'id': 'one', 'type': 'text', 'value': '" + first + "'},"
+				+ "{'id': 'two', 'type': 'text', 'value': '" + second + "'},"
+				+ "{'id': 'test', 'type': '" + type + "'}",
+			"{'from': 'one.out', 'to': 'test." + firstPort + "'},"
+				+ "{'from': 'two.out', 'to': 'test." + secondPort + "'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void containsMatchesAPartAnywhereInTheTextWithNoCase()
+	{
+		assertTrue(textTest("text.contains", "Nature rune", "RUNE", "text", "part"));
+		assertTrue(textTest("text.contains", "Nature rune", "ture r", "text", "part"));
+		assertFalse(textTest("text.contains", "Nature rune", "bones", "text", "part"));
+	}
+
+	@Test
+	public void startsWithMatchesAPartAtTheStartWithNoCase()
+	{
+		assertTrue(textTest("text.startsWith", "Nature rune", "NATURE", "text", "part"));
+		assertFalse(textTest("text.startsWith", "Nature rune", "rune", "text", "part"));
+	}
+
+	@Test
+	public void endsWithMatchesAPartAtTheEndWithNoCase()
+	{
+		assertTrue(textTest("text.endsWith", "Nature rune", "RUNE", "text", "part"));
+		assertFalse(textTest("text.endsWith", "Nature rune", "nature", "text", "part"));
+	}
+
+	@Test
+	public void textEqualsMatchesTheSameTextWithNoCase()
+	{
+		assertTrue(textTest("text.equals", "Nature rune", "NATURE RUNE", "left", "right"));
+		assertFalse(textTest("text.equals", "Nature rune", "Nature runes", "left", "right"));
+	}
+
+	private boolean calculates(String type, long left, long right, String compare, long expected)
+	{
+		return matches(COINS,
+			"{'id': 'l', 'type': 'number', 'value': " + left + "},"
+				+ "{'id': 'r', 'type': 'number', 'value': " + right + "},"
+				+ "{'id': 'test', 'type': '" + type + "'},"
+				+ "{'id': 'expected', 'type': 'number', 'value': " + expected + "},"
+				+ "{'id': 'check', 'type': '" + compare + "'}",
+			"{'from': 'l.out', 'to': 'test.left'},"
+				+ "{'from': 'r.out', 'to': 'test.right'},"
+				+ "{'from': 'test.out', 'to': 'check.left'},"
+				+ "{'from': 'expected.out', 'to': 'check.right'},"
+				+ "{'from': 'check.out', 'to': 'hit.when'}");
+	}
+
+	private boolean gives(String type, long left, long right, long expected)
+	{
+		return calculates(type, left, right, "compare.equals", expected);
+	}
+
+	@Test
+	public void addGivesTheSum()
+	{
+		assertTrue(gives("math.add", 7, 5, 12));
+	}
+
+	@Test
+	public void subtractTakesTheRightFromTheLeft()
+	{
+		assertTrue(gives("math.subtract", 7, 5, 2));
+	}
+
+	@Test
+	public void multiplyGivesTheProduct()
+	{
+		assertTrue(gives("math.multiply", 7, 5, 35));
+	}
+
+	@Test
+	public void minimumGivesTheSmallerNumber()
+	{
+		assertTrue(gives("math.minimum", 7, 5, 5));
+	}
+
+	@Test
+	public void maximumGivesTheLargerNumber()
+	{
+		assertTrue(gives("math.maximum", 7, 5, 7));
+	}
+
+	@Test
+	public void divideGivesTheWholeNumberPart()
+	{
+		assertTrue(gives("math.divide", 17, 5, 3));
+	}
+
+	@Test
+	public void divideByZeroGivesNoValueSoNoCompareMatches()
+	{
+		assertFalse(calculates("math.divide", 17, 0, "compare.equals", 0));
+		assertFalse(calculates("math.divide", 17, 0, "compare.notEquals", 0));
+	}
+
+	private boolean itemGives(String type, ItemValues item, long expected)
+	{
+		return matches(item,
+			"{'id': 'test', 'type': '" + type + "'},"
+				+ "{'id': 'expected', 'type': 'number', 'value': " + expected + "},"
+				+ "{'id': 'check', 'type': 'compare.equals'}",
+			"{'from': 'test.out', 'to': 'check.left'},"
+				+ "{'from': 'expected.out', 'to': 'check.right'},"
+				+ "{'from': 'check.out', 'to': 'hit.when'}");
+	}
+
+	private boolean itemIs(String type, ItemValues item)
+	{
+		return matches(item,
+			"{'id': 'test', 'type': '" + type + "'}",
+			"{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void itemIdGivesTheIdOnTheGround()
+	{
+		assertTrue(itemGives("item.id", ItemValues.builder().id(562).name("Chaos rune").quantity(1).build(), 562));
+	}
+
+	@Test
+	public void itemUnnotedIdGivesTheIdOfTheUnnotedItem()
+	{
+		assertTrue(itemGives("item.unnotedId", ItemValues.builder().id(1748).unnotedId(1747).name("Black dragonhide").quantity(1).build(), 1747));
+	}
+
+	@Test
+	public void itemNotedIsTrueForANotedStackOnly()
+	{
+		assertTrue(itemIs("item.noted", ItemValues.builder().noted(true).name("Black dragonhide").quantity(1).build()));
+		assertFalse(itemIs("item.noted", ItemValues.builder().noted(false).name("Black dragonhide").quantity(1).build()));
+	}
+
+	@Test
+	public void itemGePriceGivesThePriceOfOneItem()
+	{
+		assertTrue(itemGives("item.gePrice", ItemValues.builder().gePrice(2500).name("Black dragonhide").quantity(10).build(), 2500));
+	}
+
+	@Test
+	public void itemHaPriceGivesTheHighAlchemyPriceOfOneItem()
+	{
+		assertTrue(itemGives("item.haPrice", ItemValues.builder().haPrice(1500).name("Black dragonhide").quantity(10).build(), 1500));
+	}
+
+	@Test
+	public void stackGeValueIsThePriceTimesTheQuantityWithNoOverflow()
+	{
+		assertTrue(itemGives("item.stackGeValue", ItemValues.builder().gePrice(1_000_000).name("Ranarr seed").quantity(5000).build(), 5_000_000_000L));
+	}
+
+	@Test
+	public void stackHaValueIsTheHighAlchemyPriceTimesTheQuantityWithNoOverflow()
+	{
+		assertTrue(itemGives("item.stackHaValue", ItemValues.builder().haPrice(1_000_000).name("Ranarr seed").quantity(5000).build(), 5_000_000_000L));
+	}
+
+	private boolean owned(String options, Ownership ownership)
+	{
+		return matches(ItemValues.builder().name("Bones").quantity(1).ownership(ownership).build(),
+			"{'id': 'test', 'type': 'item.ownership', " + options + "}",
+			"{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void ownershipMineMatchesTheStacksOfTheLocalPlayerOnly()
+	{
+		String mine = "'mine': true, 'group': false, 'anyone': false";
+		assertTrue(owned(mine, Ownership.SELF));
+		assertFalse(owned(mine, Ownership.GROUP));
+		assertFalse(owned(mine, Ownership.OTHER));
+		assertFalse(owned(mine, Ownership.NONE));
+	}
+
+	@Test
+	public void ownershipGroupMatchesTheStacksOfTheGroupAndAddsToMine()
+	{
+		String group = "'mine': false, 'group': true, 'anyone': false";
+		assertTrue(owned(group, Ownership.GROUP));
+		assertFalse(owned(group, Ownership.SELF));
+		String mineAndGroup = "'mine': true, 'group': true, 'anyone': false";
+		assertTrue(owned(mineAndGroup, Ownership.SELF));
+		assertTrue(owned(mineAndGroup, Ownership.GROUP));
+		assertFalse(owned(mineAndGroup, Ownership.OTHER));
+	}
+
+	@Test
+	public void ownershipAnyoneMatchesEveryStack()
+	{
+		String anyone = "'mine': false, 'group': false, 'anyone': true";
+		assertTrue(owned(anyone, Ownership.NONE));
+		assertTrue(owned(anyone, Ownership.SELF));
+		assertTrue(owned(anyone, Ownership.OTHER));
+		assertTrue(owned(anyone, Ownership.GROUP));
+	}
+
+	@Test
+	public void aCompareWithAMissingInputDoesNotMatch()
+	{
+		assertFalse(matches(COINS,
+			"{'id': 'l', 'type': 'number', 'value': 10},"
+				+ "{'id': 'test', 'type': 'compare.notEquals'}",
+			"{'from': 'l.out', 'to': 'test.left'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}"));
+	}
+
+	@Test
+	public void equalsMatchesTwoEqualNumbersOnly()
+	{
+		assertTrue(compares("compare.equals", 10, 10));
+		assertFalse(compares("compare.equals", 10, 11));
+	}
+
+	@Test
+	public void notEqualsMatchesTwoDifferentNumbersOnly()
+	{
+		assertTrue(compares("compare.notEquals", 10, 11));
+		assertFalse(compares("compare.notEquals", 10, 10));
+	}
+
+	@Test
+	public void greaterOrEqualMatchesAnEqualOrLargerLeftOnly()
+	{
+		assertTrue(compares("compare.greaterOrEqual", 10, 10));
+		assertTrue(compares("compare.greaterOrEqual", 11, 10));
+		assertFalse(compares("compare.greaterOrEqual", 9, 10));
+	}
+
+	@Test
+	public void lessMatchesASmallerLeftOnly()
+	{
+		assertTrue(compares("compare.less", 9, 10));
+		assertFalse(compares("compare.less", 10, 10));
+	}
+
+	@Test
+	public void lessOrEqualMatchesAnEqualOrSmallerLeftOnly()
+	{
+		assertTrue(compares("compare.lessOrEqual", 10, 10));
+		assertTrue(compares("compare.lessOrEqual", 9, 10));
+		assertFalse(compares("compare.lessOrEqual", 11, 10));
+	}
+
+	@Test
+	public void aBooleanConstantGivesItsValue()
+	{
+		assertTrue(matches(COINS, "{'id': 'c', 'type': 'boolean', 'value': true}", "{'from': 'c.out', 'to': 'hit.when'}"));
+		assertFalse(matches(COINS, "{'id': 'c', 'type': 'boolean', 'value': false}", "{'from': 'c.out', 'to': 'hit.when'}"));
+	}
+}

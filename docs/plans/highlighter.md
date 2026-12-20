@@ -43,16 +43,25 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   of them sets its property. That test passed at once, and failed when the
   rule was broken on purpose. An opacity outside 0 to 100, a width outside
   1 to 10, or an unknown `hide` value gives a load error.
+- The rest of the node table, with the ports in "The node ports": the item
+  nodes (ID, unnoted ID, noted, the two prices, the two stack values, and
+  ownership), the number, text, and boolean constants, the six compare
+  nodes, `or` and `not`, four text nodes, and six math nodes. The tests are
+  in `NodeTableTest`. These nodes wait for a later step:
+  - ticks to despawn, the counter, and the variable need the tick and the
+    state (step 2),
+  - regex match needs the work limit (step 2),
+  - the colour constant has no colour input to feed yet,
+  - the menu node and four style nodes have no settings yet (open question
+    10).
 
 Next, one test at a time:
 
-1. The rest of the node table, other than the style nodes of open
-   question 10.
-2. The engine reads a wire by the node ID only. This is enough while each
+1. The engine reads a wire by the node ID only. This is enough while each
    node has one output. A node with two outputs needs the port too. No
    node has two outputs yet, so no test can fail for this reason. Do this
    step when the first such node comes.
-3. State, the regex limit, and the tracker, each at its own seam.
+2. State, the regex limit, and the tracker, each at its own seam.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
 [client-signals.md](../client-signals.md), and
@@ -180,9 +189,9 @@ These follow from the decisions above:
    [measurements.md](../ground-items/measurements.md#world-spawns)). So a
    match must use the location, the item, and the quantity. Option C needs
    this.
-10. **The settings of the loot beam, icon, sound, and notification nodes.**
-    The plan does not give them. For example, does the loot beam have a
-    colour only, and what does an icon show?
+10. **The settings of the loot beam, icon, sound, notification, and menu
+    nodes.** The plan does not give them. For example, does the loot beam
+    have a colour only, and what does an icon show?
 
 ## Data flows
 
@@ -432,6 +441,32 @@ Each node has typed inputs and outputs: number, text, boolean, colour.
 
 The prices need the unnoted ID (see
 [notes.md](../ground-items/notes.md)).
+
+### The node ports
+
+| Nodes | `type` | Inputs | Output |
+| --- | --- | --- | --- |
+| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue` | none | text or number |
+| item flags | `item.noted`, `item.ownership` | none | boolean |
+| constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
+| compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
+| logic | `logic.and`, `logic.or` | `a`, `b`: boolean | boolean |
+| logic | `logic.not` | `in`: boolean | boolean |
+| text | `text.contains`, `text.startsWith`, `text.endsWith` | `text`, `part`: text | boolean |
+| text | `text.equals` | `left`, `right`: text | boolean |
+| text | `text.wildcard`, with the setting `pattern` | `text`: text | boolean |
+| math | `math.add`, `.subtract`, `.multiply`, `.divide`, `.minimum`, `.maximum` | `left`, `right`: number | number |
+| style | `style.*` | `when`: boolean | none |
+
+Each output port is `out`. The rules for a missing value:
+
+- A boolean input with no wire reads `false`. So `logic.not` with no wire
+  gives `true`.
+- A compare or a text node with a missing value gives `false`.
+- A math node with a missing value gives no value. `math.divide` by 0 also
+  gives no value, and it drops the remainder of a whole-number divide.
+- The text nodes ignore case, as the wildcard node does.
+- A stack value is a `long`, so a large stack does not overflow.
 
 The ownership match node:
 
