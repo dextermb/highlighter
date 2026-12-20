@@ -37,12 +37,21 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   node or the wire, and the field. The factories read their settings
   through `Fields`. A file that is not JSON, is empty, or is not one object
   gives no filter.
+- The style nodes text background, border, ground marker, label, and hide
+  label, with the settings in "The style nodes". Each style node sets one
+  property of `Display`. One condition can feed many style nodes, and each
+  of them sets its property. That test passed at once, and failed when the
+  rule was broken on purpose. An opacity outside 0 to 100, a width outside
+  1 to 10, or an unknown `hide` value gives a load error.
 
 Next, one test at a time:
 
-1. The engine reads a wire by the node ID only. This is enough while each
-   node has one output. A node with two outputs needs the port too.
-2. The other style nodes, then the rest of the node table.
+1. The rest of the node table, other than the style nodes of open
+   question 10.
+2. The engine reads a wire by the node ID only. This is enough while each
+   node has one output. A node with two outputs needs the port too. No
+   node has two outputs yet, so no test can fail for this reason. Do this
+   step when the first such node comes.
 3. State, the regex limit, and the tracker, each at its own seam.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
@@ -171,6 +180,9 @@ These follow from the decisions above:
    [measurements.md](../ground-items/measurements.md#world-spawns)). So a
    match must use the location, the item, and the quantity. Option C needs
    this.
+10. **The settings of the loot beam, icon, sound, and notification nodes.**
+    The plan does not give them. For example, does the loot beam have a
+    colour only, and what does an icon show?
 
 ## Data flows
 
@@ -435,13 +447,17 @@ The ownership match node:
 
 The style nodes:
 
-| Node | Settings |
-| --- | --- |
-| text colour | colour |
-| text background | colour, opacity |
-| border | colour, width |
-| ground marker | fill colour, fill opacity, outline colour |
-| hide label | what to hide: the label, or the label and the beam |
+| Node | `type` | Settings |
+| --- | --- | --- |
+| text colour | `style.textColour` | `colour` |
+| text background | `style.textBackground` | `colour`, `opacity` |
+| border | `style.border` | `colour`, `width` from 1 to 10 |
+| ground marker | `style.groundMarker` | `fillColour`, `fillOpacity`, `outlineColour` |
+| label | `style.label` | `text` |
+| hide label | `style.hideLabel` | `hide`: `"label"`, or `"labelAndBeam"` for the label and the beam |
+
+A colour is text such as `"#FF00FF"`. An opacity is a percent from 0 to
+100, because a user who edits the file can read a percent easily.
 
 The style nodes add up: one condition can feed many style nodes.
 

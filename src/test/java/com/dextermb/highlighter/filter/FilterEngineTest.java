@@ -71,6 +71,85 @@ public class FilterEngineTest
 		return result.getFilter();
 	}
 
+	private Display styleEveryItem(String... styleNodes)
+	{
+		StringBuilder nodes = new StringBuilder();
+		StringBuilder connections = new StringBuilder();
+		for (int i = 0; i < styleNodes.length; i++)
+		{
+			nodes.append(", {\"id\": \"style-").append(i).append("\", ").append(styleNodes[i]).append("}");
+			connections.append(", {\"from\": \"any.out\", \"to\": \"style-").append(i).append(".when\"}");
+		}
+		List<Filter> filters = load("{"
+			+ "\"format\": 1, \"name\": \"Every item\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\", \"type\": \"item.name\"},"
+			+ "  {\"id\": \"any\",  \"type\": \"text.wildcard\", \"pattern\": \"*\"}"
+			+ nodes
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"name.out\", \"to\": \"any.text\"}"
+			+ connections
+			+ "]}");
+		return engine.apply(filters, ItemValues.builder().name("Coins").quantity(1).build());
+	}
+
+	@Test
+	public void aTextBackgroundNodeSetsTheBackgroundWithItsOpacity()
+	{
+		Display display = styleEveryItem("\"type\": \"style.textBackground\", \"colour\": \"#000000\", \"opacity\": 40");
+
+		assertEquals(new Color(0x00, 0x00, 0x00, 102), display.getTextBackground());
+	}
+
+	@Test
+	public void aBorderNodeSetsTheBorderColourAndWidth()
+	{
+		Display display = styleEveryItem("\"type\": \"style.border\", \"colour\": \"#00FF00\", \"width\": 2");
+
+		assertEquals(new Border(new Color(0x00, 0xFF, 0x00), 2), display.getBorder());
+	}
+
+	@Test
+	public void aGroundMarkerNodeSetsTheFillWithItsOpacityAndTheOutline()
+	{
+		Display display = styleEveryItem("\"type\": \"style.groundMarker\", "
+			+ "\"fillColour\": \"#FF0000\", \"fillOpacity\": 20, \"outlineColour\": \"#FFFFFF\"");
+
+		assertEquals(new GroundMarker(new Color(0xFF, 0x00, 0x00, 51), new Color(0xFF, 0xFF, 0xFF)), display.getGroundMarker());
+	}
+
+	@Test
+	public void aLabelNodeSetsTheLabelText()
+	{
+		Display display = styleEveryItem("\"type\": \"style.label\", \"text\": \"clue\"");
+
+		assertEquals("clue", display.getLabel());
+	}
+
+	@Test
+	public void aHideLabelNodeSetsWhatToHide()
+	{
+		Display label = styleEveryItem("\"type\": \"style.hideLabel\", \"hide\": \"label\"");
+		Display labelAndBeam = styleEveryItem("\"type\": \"style.hideLabel\", \"hide\": \"labelAndBeam\"");
+
+		assertEquals(Hide.LABEL, label.getHide());
+		assertEquals(Hide.LABEL_AND_BEAM, labelAndBeam.getHide());
+	}
+
+	@Test
+	public void oneConditionThatFeedsManyStyleNodesSetsEachStyle()
+	{
+		Display display = styleEveryItem(
+			"\"type\": \"style.textColour\", \"colour\": \"#FF00FF\"",
+			"\"type\": \"style.border\", \"colour\": \"#00FF00\", \"width\": 1",
+			"\"type\": \"style.label\", \"text\": \"clue\"");
+
+		assertEquals(new Color(0xFF, 0x00, 0xFF), display.getTextColour());
+		assertEquals(new Border(new Color(0x00, 0xFF, 0x00), 1), display.getBorder());
+		assertEquals("clue", display.getLabel());
+	}
+
 	@Test
 	public void wildcardFilterColoursAnItemWhoseNameMatches()
 	{

@@ -7,4 +7,9 @@ import lombok.Data;
 public class Display
 {
 	private Color textColour;
+	private Color textBackground;
+	private Border border;
+	private GroundMarker groundMarker;
+	private String label;
+	private Hide hide;
 }

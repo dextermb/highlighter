@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class Nodes
@@ -27,7 +28,6 @@ final class Nodes
 		INPUT_TYPES.put("compare.greater.right", "number");
 		INPUT_TYPES.put("logic.and.a", "boolean");
 		INPUT_TYPES.put("logic.and.b", "boolean");
-		INPUT_TYPES.put("style.textColour.when", "boolean");
 		FACTORIES.put("item.name", json -> new Node()
 		{
 			@Override
@@ -87,33 +87,90 @@ final class Nodes
 				}
 			};
 		});
-		FACTORIES.put("style.textColour", json ->
+		putStyle("style.textColour", json ->
 		{
 			Color colour = Fields.colour(json, "colour");
-			return new Node()
-			{
-				@Override
-				public Set<String> outputs()
-				{
-					return Collections.emptySet();
-				}
-
-				@Override
-				public boolean style(Evaluation evaluation, Display display)
-				{
-					if (!evaluation.isTrue("when"))
-					{
-						return false;
-					}
-					display.setTextColour(colour);
-					return true;
-				}
-			};
+			return display -> display.setTextColour(colour);
+		});
+		putStyle("style.textBackground", json ->
+		{
+			Color colour = withOpacity(Fields.colour(json, "colour"), Fields.range(json, "opacity", 0, 100));
+			return display -> display.setTextBackground(colour);
+		});
+		putStyle("style.border", json ->
+		{
+			Border border = new Border(Fields.colour(json, "colour"), Fields.range(json, "width", 1, 10));
+			return display -> display.setBorder(border);
+		});
+		putStyle("style.groundMarker", json ->
+		{
+			GroundMarker marker = new GroundMarker(
+				withOpacity(Fields.colour(json, "fillColour"), Fields.range(json, "fillOpacity", 0, 100)),
+				Fields.colour(json, "outlineColour"));
+			return display -> display.setGroundMarker(marker);
+		});
+		putStyle("style.label", json ->
+		{
+			String text = Fields.text(json, "text");
+			return display -> display.setLabel(text);
+		});
+		putStyle("style.hideLabel", json ->
+		{
+			Hide hide = hide(json);
+			return display -> display.setHide(hide);
 		});
 	}
 
 	private Nodes()
 	{
+	}
+
+	private static void putStyle(String type, Function<JsonObject, Consumer<Display>> change)
+	{
+		INPUT_TYPES.put(type + ".when", "boolean");
+		FACTORIES.put(type, json -> style(change.apply(json)));
+	}
+
+	private static Node style(Consumer<Display> change)
+	{
+		return new Node()
+		{
+			@Override
+			public Set<String> outputs()
+			{
+				return Collections.emptySet();
+			}
+
+			@Override
+			public boolean style(Evaluation evaluation, Display display)
+			{
+				if (!evaluation.isTrue("when"))
+				{
+					return false;
+				}
+				change.accept(display);
+				return true;
+			}
+		};
+	}
+
+	private static Hide hide(JsonObject json)
+	{
+		String value = Fields.text(json, "hide");
+		switch (value)
+		{
+			case "label":
+				return Hide.LABEL;
+			case "labelAndBeam":
+				return Hide.LABEL_AND_BEAM;
+			default:
+				throw new BadField("has a 'hide' that is not 'label' or 'labelAndBeam': '" + value + "'");
+		}
+	}
+
+	private static Color withOpacity(Color colour, int percent)
+	{
+		return new Color(colour.getRed(), colour.getGreen(), colour.getBlue(), Math.round(percent * 255 / 100f));
 	}
 
 	static String outputType(String type)
