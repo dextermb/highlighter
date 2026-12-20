@@ -159,11 +159,34 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   - The panel does not show a runtime error, such as a regular expression
     that stopped. Only the load errors are on the rows.
 
+- The graph editor, not yet tested by hand.
+  - `NodeCatalog` gives each type, its output type, its inputs in order,
+    and default settings. A test loads every type with its defaults, so a
+    new node never gives a load error.
+  - `Graph` (package `editor`) is the model, over the JSON of one file.
+    It keeps fields that it does not know. A new node gets the last part
+    of its type as its `id`, then `-2`, `-3`. A wire of the wrong type, or
+    a wire that makes a cycle, is refused, and a new wire into an input
+    replaces the old one. A delete takes the wires of the node, and `undo`
+    puts them back. Only a delete can be undone. A node with no `x` and
+    `y` gets a place in a grid of four columns.
+  - `EditorWindow` and `GraphCanvas` are the Swing parts. The palette adds
+    a node at a double-click, in place of a drag. A right-click on the
+    canvas gives the types, by group. A right-click on a node, Delete, or
+    the button in the settings panel deletes it, and Ctrl+Z (or Cmd+Z)
+    undoes that. A drag from an output to an input connects, and a drag
+    from a connected input moves that wire. Each setting is a text field.
+    Its value keeps the JSON type of the old value. "Edit as JSON" shows
+    the whole file, and a file that is not JSON opens there. Save writes
+    the file on the background executor, and the status line shows the
+    load errors.
+  - ✎ in the sidebar opens the editor, one window for each file.
+    `shutDown` disposes of each window.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The graph editor: a model with tests, then the Swing window.
-2. The preview.
-3. The release tasks. Then the plan moves into `docs/`.
+1. The preview.
+2. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.

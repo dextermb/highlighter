@@ -1,0 +1,80 @@
+package com.dextermb.highlighter.filter;
+
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.runelite.api.gameval.SoundEffectID;
+
+public final class NodeCatalog
+{
+	private static final Map<String, JsonObject> DEFAULTS = new HashMap<>();
+
+	static
+	{
+		settings("item.ownership", "mine", true, "group", true, "anyone", false);
+		settings("number", "value", 0);
+		settings("boolean", "value", true);
+		settings("text", "value", "");
+		settings("text.regex", "pattern", ".*");
+		settings("text.wildcard", "pattern", "*");
+		settings("style.textColour", "colour", "#FFFF00");
+		settings("style.textBackground", "colour", "#000000", "opacity", 50);
+		settings("style.border", "colour", "#FFFF00", "width", 1);
+		settings("style.groundMarker", "fillColour", "#FFFF00", "fillOpacity", 30, "outlineColour", "#FFFF00");
+		settings("style.label", "text", "Label");
+		settings("style.hideLabel", "hide", "label");
+		settings("style.lootBeam", "colour", "#FFFF00");
+		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
+		settings("style.notification", "message", "A highlighted item appeared");
+	}
+
+	private NodeCatalog()
+	{
+	}
+
+	private static void settings(String type, Object... pairs)
+	{
+		JsonObject json = new JsonObject();
+		for (int i = 0; i < pairs.length; i += 2)
+		{
+			String key = (String) pairs[i];
+			Object value = pairs[i + 1];
+			if (value instanceof Boolean)
+			{
+				json.addProperty(key, (Boolean) value);
+			}
+			else if (value instanceof Number)
+			{
+				json.addProperty(key, (Number) value);
+			}
+			else
+			{
+				json.addProperty(key, (String) value);
+			}
+		}
+		DEFAULTS.put(type, json);
+	}
+
+	public static List<String> types()
+	{
+		return new ArrayList<>(Nodes.types());
+	}
+
+	public static String outputType(String type)
+	{
+		return Nodes.outputType(type);
+	}
+
+	public static Map<String, String> inputs(String type)
+	{
+		return Nodes.inputs(type);
+	}
+
+	public static JsonObject defaults(String type)
+	{
+		JsonObject json = DEFAULTS.get(type);
+		return json == null ? new JsonObject() : json.deepCopy();
+	}
+}

@@ -1,0 +1,51 @@
+package com.dextermb.highlighter.filter;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
+
+public class NodeCatalogTest
+{
+	@Test
+	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
+	{
+		FilterLoader loader = new FilterLoader(new Gson());
+		assertEquals(48, NodeCatalog.types().size());
+		for (String type : NodeCatalog.types())
+		{
+			JsonObject node = NodeCatalog.defaults(type);
+			node.addProperty("id", "n");
+			node.addProperty("type", type);
+			JsonArray nodes = new JsonArray();
+			nodes.add(node);
+			JsonObject file = new JsonObject();
+			file.addProperty("format", 1);
+			file.addProperty("flow", "pass");
+			file.addProperty("stateScope", "session");
+			file.add("nodes", nodes);
+			file.add("connections", new JsonArray());
+
+			LoadResult result = loader.load(file.toString());
+
+			assertTrue(type + ": " + result.getErrors(), result.getErrors().isEmpty());
+		}
+	}
+
+	@Test
+	public void theCatalogGivesThePortsOfEachTypeInOrder()
+	{
+		Map<String, String> compare = new LinkedHashMap<>();
+		compare.put("left", "number");
+		compare.put("right", "number");
+		assertEquals(compare, NodeCatalog.inputs("compare.greater"));
+		assertEquals(Arrays.asList("set", "value"), new java.util.ArrayList<>(NodeCatalog.inputs("state.variable").keySet()));
+		assertEquals("boolean", NodeCatalog.outputType("compare.greater"));
+		assertEquals(null, NodeCatalog.outputType("style.label"));
+	}
+}
