@@ -8,9 +8,11 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.util.GameEventManager;
 
 @Slf4j
 @PluginDescriptor(
@@ -24,15 +26,27 @@ public class HighlighterPlugin extends Plugin
 	@Inject
 	private HighlighterConfig config;
 
+	@Inject
+	private EventBus eventBus;
+
+	@Inject
+	private GameEventManager gameEventManager;
+
+	@Inject
+	private GroundItemProbe groundItemProbe;
+
 	@Override
 	protected void startUp() throws Exception
 	{
 		log.debug("Highlighter started!");
+		eventBus.register(groundItemProbe);
+		gameEventManager.simulateGameEvents(groundItemProbe);
 	}
 
 	@Override
 	protected void shutDown() throws Exception
 	{
+		eventBus.unregister(groundItemProbe);
 		log.debug("Highlighter stopped!");
 	}
 
