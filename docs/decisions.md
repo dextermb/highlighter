@@ -108,3 +108,10 @@ option that was rejected when the choice was close.
     asks, then the file goes for good. Rejected: a `deleted/` folder. The
     state files of each account go too, so a new filter with the same file
     name does not start with old counters.
+34. **Two ownership nodes, both under Item.** "Owned by" (`item.ownership`)
+    gives yes or no, and "Ownership text" (`item.ownershipText`) gives a
+    word for a label. The yes/no node does not move to Logic: the Logic
+    nodes combine inputs, and the heading comes from the type id, so a move
+    breaks each saved filter. The names tell the two nodes apart, and the
+    palette shows them side by side. The name "Owner" was rejected, because
+    it reads as the name of a player.

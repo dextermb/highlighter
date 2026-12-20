@@ -16,7 +16,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(49, NodeCatalog.types().size());
+		assertEquals(50, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);
@@ -47,5 +47,7 @@ public class NodeCatalogTest
 		assertEquals(Arrays.asList("set", "value"), new java.util.ArrayList<>(NodeCatalog.inputs("state.variable").keySet()));
 		assertEquals("boolean", NodeCatalog.outputType("compare.greater"));
 		assertEquals(null, NodeCatalog.outputType("style.label"));
+		assertEquals("text", NodeCatalog.outputType("item.ownershipText"));
+		assertTrue(NodeCatalog.inputs("item.ownershipText").isEmpty());
 	}
 }

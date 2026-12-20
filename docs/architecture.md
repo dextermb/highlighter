@@ -95,8 +95,9 @@ formats are in [filters/format.md](./filters/format.md).
 These were considered and are not built:
 
 - The preview shows only in the editor, not on the stacks in the game.
-- `anyone` in the ownership node also matches a world spawn. There is no
-  option for "another player's drop only", and no "can I take it" option.
+- `anyone` in `item.ownership` also matches a world spawn. "Another
+  player's drop only" needs `item.ownershipText` and `text.equals`. There
+  is no "can I take it" option.
 - The plugin does not name the player who dropped a stack.
 - The tracker forgets a stack when its scene unloads. It keeps no history,
   and it does not show stacks out of range.

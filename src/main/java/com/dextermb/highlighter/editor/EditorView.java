@@ -593,6 +593,10 @@ class EditorView extends JPanel
 			case "text.format":
 				return "Write {a}, {b}, {c} or {d} in the template. Each one shows the value on that input."
 					+ " A number shows with digit groups, for example 1,234.";
+			case "item.ownership":
+				return "Yes when one of the ticked owners owns the stack. Anyone's also matches a stack with no owner.";
+			case "item.ownershipText":
+				return "Gives Mine, My group, Other player or No owner. Wire it into Format text to show it in a label.";
 			case "style.label":
 			case "style.notification":
 				return "A text wired into the input Text, for example from Format text, replaces the fixed text.";

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
+import com.dextermb.highlighter.filter.NodeCatalog;
 import org.junit.Test;
 
 public class NodeLabelsTest
@@ -16,6 +17,19 @@ public class NodeLabelsTest
 	{
 		assertEquals("HA value", NodeLabels.name("item.haPrice"));
 		assertEquals("Wildcard match", NodeLabels.name("text.wildcard"));
+	}
+
+	@Test
+	public void theTwoOwnershipNodesHaveNamesThatTellThemApart()
+	{
+		assertEquals("Owned by", NodeLabels.name("item.ownership"));
+		assertEquals("Match", NodeLabels.output("item.ownership"));
+		assertEquals("Ownership text", NodeLabels.name("item.ownershipText"));
+		assertEquals("Text", NodeLabels.output("item.ownershipText"));
+
+		Map<String, List<String>> expected = new LinkedHashMap<>();
+		expected.put("Item", Arrays.asList("item.ownership", "item.ownershipText"));
+		assertEquals(expected, NodeLabels.palette(NodeCatalog.types(), "own"));
 	}
 
 	@Test
