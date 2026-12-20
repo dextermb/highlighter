@@ -81,6 +81,21 @@ public class PreviewTest
 	}
 
 	@Test
+	public void theMenuPriorityIsInThePreview()
+	{
+		Gson gson = new Gson();
+		Graph graph = Graph.parse(gson, com.dextermb.highlighter.library.NewFilter.json(gson, "Up"));
+		graph.addNode("boolean", 0, 0);
+		String id = graph.addNode("menu.prioritise", 200, 0);
+		graph.connect("boolean", id, "when");
+
+		List<String> lines = Preview.run(loader, engine, graph.toJson(gson),
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
+
+		assertEquals(Arrays.asList("Bones: menu up 1"), lines);
+	}
+
+	@Test
 	public void eachLineGivesTheTextColourForTheSwatch()
 	{
 		List<ItemValues> stacks = Arrays.asList(

@@ -19,4 +19,5 @@ public class Display
 	private String notification;
 	private boolean deprioritised;
 	private Color menuTextColour;
+	private Integer menuPriority;
 }

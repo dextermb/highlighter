@@ -242,6 +242,11 @@ final class Nodes
 		});
 		putTextStyle("style.notification", "message", Display::setNotification);
 		putStyle("menu.deprioritise", json -> display -> display.setDeprioritised(true));
+		putStyle("menu.prioritise", json ->
+		{
+			int priority = Fields.range(json, "priority", 1, 100);
+			return display -> display.setMenuPriority(priority);
+		});
 		putStyle("menu.mute", json -> display -> display.setMenuTextColour(MUTED_MENU_TEXT));
 		putStyle("menu.textColour", json ->
 		{

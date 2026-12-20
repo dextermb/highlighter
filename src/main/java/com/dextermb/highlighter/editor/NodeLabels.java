@@ -69,7 +69,8 @@ final class NodeLabels
 		name("style.despawnCountdown", "Despawn countdown");
 		name("style.sound", "Sound");
 		name("style.notification", "Notification");
-		name("menu.deprioritise", "Menu priority");
+		name("menu.deprioritise", "Move down in menu");
+		name("menu.prioritise", "Move up in menu");
 		name("menu.mute", "Mute menu text");
 		name("menu.textColour", "Menu text colour");
 	}

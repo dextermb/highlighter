@@ -1,24 +1,74 @@
 # The menu nodes
 
 The menu nodes change the right-click menu entries of a stack. Each node
-has the input `when`: boolean, and no output. No menu node adds, removes,
-or moves an entry to the top.
+has the input `when`: boolean, and no output. No menu node adds or removes
+an entry. "Move up in menu" moves an entry up, but only among the item
+entries.
 
 | Node | `type` | Settings |
 | --- | --- | --- |
-| menu priority | `menu.deprioritise` | none |
+| move down in menu | `menu.deprioritise` | none |
+| move up in menu | `menu.prioritise` | `priority` from 1 to 100 |
 | mute menu text | `menu.mute` | none: the colour is the grey `#808080` |
 | menu text colour | `menu.textColour` | `colour` |
 
-## Menu priority
+## Move down in menu
 
 `menu.deprioritise` calls `MenuEntry.setDeprioritized(true)` on each ground
 item entry of the stack, as the core plugin does (see
-[existing-plugins.md](../ground-items/existing-plugins.md#how-it-changes-the-menu)).
+[menu.md](../ground-items/menu.md)).
 The entries go below "Walk here", so a left click never takes the item. The
 node does not remove an entry, and it does not add one, because the hub
-rules forbid the removal of menu entries. That a change of order is
-acceptable is not verified with the hub reviewers.
+rules forbid the removal of menu entries. The hub accepts a change of
+order: the core plugin and `loot-filters` both move entries down, and
+`loot-filters` also sorts the item entries (see
+[menu.md](../ground-items/menu.md#what-the-precedents-allow)).
+
+## Move up in menu
+
+`menu.prioritise` gives each ground item entry of the stack a priority. A
+stack with no priority has 0. A higher priority goes higher in the menu.
+
+```
+before:  Take Coins · Take Bones · Take Rune      (top of the menu last)
+Rune has priority 0, Bones has priority 5
+after:   Take Coins · Take Rune · Take Bones      Bones is now the top item
+```
+
+- **Only among the item entries.** The sort takes each contiguous run of
+  ground item entries in the menu array, and sorts it on its own. An
+  entry never moves across an entry of another type. So an item never
+  goes above an NPC, an object, a player, or "Walk here". When the run is
+  at the top of the menu, the top item is the left-click option.
+- **The entry types** are the five "option" types, `EXAMINE_ITEM_GROUND`,
+  and `WIDGET_TARGET_ON_GROUND_ITEM`. So the Examine and the Use entry of
+  an item move with its Take entry.
+- **The sort is stable.** Entries with the same priority keep the order of
+  the client. With no prioritised stack, the menu does not change.
+- **"Move down" wins.** A deprioritised entry is not in a run, so the sort
+  does not move it.
+- **Two stacks behind one entry.** An entry names the world view, the item
+  ID, and the tile, not the stack. When two stacks of the same item on one
+  tile have different priorities, their entries get the highest one.
+- **Text colours stay.** The sort ends before the menu opens. The menu text
+  code keeps a reference to each entry, not its position, so a moved entry
+  keeps its colour.
+
+The plugin sorts in `onPostMenuSort`, only when the menu is not open:
+
+```
+PostMenuSort ─▶ menu open? ─▶ stop
+             ─▶ no ground item entry? ─▶ stop
+             ─▶ key → the highest priority, from the stacks with a priority
+             ─▶ MenuOrder.sortItemRuns ─▶ order changed? ─▶ setMenuEntries
+```
+
+- `MenuOrder.sortItemRuns` has no I/O, so the unit tests reach it.
+- The event comes after the client sort and before the client reads a
+  click (see [menu.md](../ground-items/menu.md#the-api)).
+- **With `loot-filters`.** `loot-filters` also sorts the item entries, in
+  `onClientTick`. If a user runs both plugins, one sort can replace the
+  other. Which one wins is Not verified.
 
 ## The menu text
 

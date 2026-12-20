@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -55,6 +56,7 @@ import net.runelite.api.events.ItemQuantityChanged;
 import net.runelite.api.events.ItemSpawned;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.MenuOpened;
+import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.gameval.InterfaceID;
@@ -632,6 +634,75 @@ public class HighlighterPlugin extends Plugin
 				entry.setTarget(MenuText.colour(coloured.getTarget(), coloured.getColour()));
 			}
 		}
+	}
+
+	@Subscribe
+	public void onPostMenuSort(PostMenuSort event)
+	{
+		if (client.isMenuOpen())
+		{
+			return;
+		}
+		Menu menu = client.getMenu();
+		MenuEntry[] entries = menu.getMenuEntries();
+		boolean anyItem = false;
+		for (MenuEntry entry : entries)
+		{
+			if (isItemToSort(entry))
+			{
+				anyItem = true;
+				break;
+			}
+		}
+		if (!anyItem)
+		{
+			return;
+		}
+		Map<EntryKey, Integer> priorities = new HashMap<>();
+		for (TrackedStack<TileItem, Tile> stack : tracker.stacks())
+		{
+			Integer priority = stack.getDisplay().getMenuPriority();
+			if (priority != null)
+			{
+				Tile tile = stack.getLocation();
+				EntryKey key = new EntryKey(stack.getWorldViewId(), stack.getValues().getId(),
+					tile.getSceneLocation().getX(), tile.getSceneLocation().getY());
+				priorities.merge(key, priority, Math::max);
+			}
+		}
+		if (priorities.isEmpty())
+		{
+			return;
+		}
+		MenuEntry[] sorted = MenuOrder.sortItemRuns(entries, this::isItemToSort, entry -> priorities.getOrDefault(
+			new EntryKey(entry.getWorldViewId(), entry.getIdentifier(), entry.getParam0(), entry.getParam1()), 0));
+		for (int i = 0; i < entries.length; i++)
+		{
+			if (sorted[i] != entries[i])
+			{
+				menu.setMenuEntries(sorted);
+				return;
+			}
+		}
+	}
+
+	private boolean isItemToSort(MenuEntry entry)
+	{
+		MenuAction type = entry.getType();
+		return !entry.isDeprioritized()
+			&& (type == MenuAction.GROUND_ITEM_FIRST_OPTION || type == MenuAction.GROUND_ITEM_SECOND_OPTION
+			|| type == MenuAction.GROUND_ITEM_THIRD_OPTION || type == MenuAction.GROUND_ITEM_FOURTH_OPTION
+			|| type == MenuAction.GROUND_ITEM_FIFTH_OPTION || type == MenuAction.EXAMINE_ITEM_GROUND
+			|| type == MenuAction.WIDGET_TARGET_ON_GROUND_ITEM);
+	}
+
+	@Value
+	private static class EntryKey
+	{
+		int worldViewId;
+		int itemId;
+		int sceneX;
+		int sceneY;
 	}
 
 	private Display menuDisplay(MenuEntry entry)

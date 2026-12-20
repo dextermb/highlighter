@@ -286,6 +286,32 @@ public class FilterLoaderTest
 	}
 
 	@Test
+	public void aMenuPriorityAbove100GivesAnErrorThatNamesTheField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad priority\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"up\", \"type\": \"menu.prioritise\", \"priority\": 101}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'priority'"));
+		assertTrue(error, error.contains("101"));
+	}
+
+	@Test
+	public void aMenuPriorityBelowOneGivesAnErrorThatNamesTheField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad priority\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"up\", \"type\": \"menu.prioritise\", \"priority\": 0}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		assertTrue(result.getErrors().get(0), result.getErrors().get(0).contains("'priority'"));
+	}
+
+	@Test
 	public void aBorderWidthBelowOneGivesAnErrorThatNamesTheField()
 	{
 		LoadResult result = loader.load("{"

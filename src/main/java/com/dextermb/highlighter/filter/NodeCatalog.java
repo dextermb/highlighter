@@ -39,6 +39,7 @@ public final class NodeCatalog
 		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
 		settings("style.notification", "message", "A highlighted item appeared");
 		settings("menu.textColour", "colour", "#FFFF00");
+		settings("menu.prioritise", "priority", 1);
 	}
 
 	private NodeCatalog()

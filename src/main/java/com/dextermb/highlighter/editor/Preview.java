@@ -113,6 +113,10 @@ public final class Preview
 		{
 			parts.add("menu down");
 		}
+		if (display.getMenuPriority() != null)
+		{
+			parts.add("menu up " + display.getMenuPriority());
+		}
 		if (display.getMenuTextColour() != null)
 		{
 			parts.add("menu text " + hex(display.getMenuTextColour()));
