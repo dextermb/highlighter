@@ -1,0 +1,61 @@
+package com.dextermb.highlighter.filter;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.awt.Color;
+
+final class Fields
+{
+	private Fields()
+	{
+	}
+
+	static String text(JsonObject json, String field)
+	{
+		JsonElement value = present(json, field);
+		if (!value.isJsonPrimitive())
+		{
+			throw new BadField("has a '" + field + "' that is not text: " + value);
+		}
+		return value.getAsString();
+	}
+
+	static long number(JsonObject json, String field)
+	{
+		JsonElement value = present(json, field);
+		try
+		{
+			if (value.isJsonPrimitive())
+			{
+				return value.getAsLong();
+			}
+		}
+		catch (NumberFormatException e)
+		{
+		}
+		throw new BadField("has a '" + field + "' that is not a number: " + value);
+	}
+
+	static Color colour(JsonObject json, String field)
+	{
+		String value = text(json, field);
+		try
+		{
+			return Color.decode(value);
+		}
+		catch (NumberFormatException e)
+		{
+			throw new BadField("has a '" + field + "' that is not a colour: '" + value + "'");
+		}
+	}
+
+	private static JsonElement present(JsonObject json, String field)
+	{
+		JsonElement value = json.get(field);
+		if (value == null || value.isJsonNull())
+		{
+			throw new BadField("has no '" + field + "'");
+		}
+		return value;
+	}
+}
