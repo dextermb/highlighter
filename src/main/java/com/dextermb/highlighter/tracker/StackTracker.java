@@ -1,0 +1,89 @@
+package com.dextermb.highlighter.tracker;
+
+import com.dextermb.highlighter.filter.Filter;
+import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.ItemValues;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class StackTracker<K, L>
+{
+	private final FilterEngine engine;
+	private final Map<K, TrackedStack<K, L>> stacks = new LinkedHashMap<>();
+	private List<Filter> filters = Collections.emptyList();
+	private int tick;
+
+	public StackTracker(FilterEngine engine)
+	{
+		this.engine = engine;
+	}
+
+	public void filtersChanged(List<Filter> filters)
+	{
+		this.filters = filters;
+		runAll();
+	}
+
+	public void spawned(K key, int worldViewId, L location, ItemValues values, int despawnTick, int tick)
+	{
+		this.tick = tick;
+		TrackedStack<K, L> stack = new TrackedStack<>(key, worldViewId, location, despawnTick, values);
+		stacks.put(key, stack);
+		engine.appeared(filters, now(stack));
+		runAll();
+	}
+
+	public void quantityChanged(K key, int quantity)
+	{
+		TrackedStack<K, L> stack = stacks.get(key);
+		if (stack == null)
+		{
+			return;
+		}
+		stack.setValues(stack.getValues().toBuilder().quantity(quantity).build());
+		run(stack);
+	}
+
+	public void despawned(K key)
+	{
+		stacks.remove(key);
+	}
+
+	public void worldViewUnloaded(int worldViewId)
+	{
+		stacks.values().removeIf(stack -> stack.getWorldViewId() == worldViewId);
+	}
+
+	public void tick(int tick)
+	{
+		this.tick = tick;
+		runAll();
+	}
+
+	private void runAll()
+	{
+		for (TrackedStack<K, L> stack : stacks.values())
+		{
+			run(stack);
+		}
+	}
+
+	private void run(TrackedStack<K, L> stack)
+	{
+		stack.setDisplay(engine.apply(filters, now(stack)));
+	}
+
+	private ItemValues now(TrackedStack<K, L> stack)
+	{
+		Integer left = stack.getDespawnTick() == Despawn.NO_TIMER ? null : Math.max(0, stack.getDespawnTick() - tick);
+		return stack.getValues().toBuilder().ticksToDespawn(left).build();
+	}
+
+	public Collection<TrackedStack<K, L>> stacks()
+	{
+		return Collections.unmodifiableCollection(stacks.values());
+	}
+}

@@ -4,7 +4,7 @@ import lombok.Builder;
 import lombok.Value;
 
 @Value
-@Builder
+@Builder(toBuilder = true)
 public class ItemValues
 {
 	int id;
@@ -15,4 +15,5 @@ public class ItemValues
 	int gePrice;
 	int haPrice;
 	Ownership ownership;
+	Integer ticksToDespawn;
 }

@@ -48,7 +48,6 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   ownership), the number, text, and boolean constants, the six compare
   nodes, `or` and `not`, four text nodes, and six math nodes. The tests are
   in `NodeTableTest`. These nodes wait for a later step:
-  - ticks to despawn needs the tick (the tracker slice),
   - the colour constant has no colour input to feed yet,
   - the menu node and four style nodes have no settings yet (open question
     10).
@@ -84,17 +83,31 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
     through JNI, a driver does its own file I/O outside `Filepath`, and the
     state is a few numbers for each filter.
 
+- The tracker, in package `tracker`, with no RuneLite types.
+  `StackTracker<K, L>` keeps one `TrackedStack` for each key: the plugin
+  passes the `TileItem` as the key, and the location for the overlay.
+  `spawned` calls `FilterEngine.appeared` once, then runs the filters for
+  every stack, because the state changed. `quantityChanged` runs them for
+  that stack only. `filtersChanged` and `tick` run them for every stack.
+  `despawned` and `worldViewUnloaded` remove stacks. The tracker counts
+  time in ticks only (option B of open question 8).
+  - `item.ticksToDespawn` gives the ticks left, or no value for a stack
+    with no timer. `Despawn.tick(despawnTime, owned, tick)` gives one tick
+    early for an owned stack, the despawn time for a stack with no owner,
+    and `NO_TIMER` when the despawn time is not in the future.
+  - Each tick runs the filters for every stack, not only for the stacks
+    that read the time. A scene holds few stacks, so this is cheap.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The tracker: one record for each stack, and the ticks-to-despawn node.
-2. The filter library: `order.json`, the load of the files, and the poll
+1. The filter library: `order.json`, the load of the files, and the poll
    of the file watcher.
-3. The plugin wiring: the events, the overlay, the menu, the other style
+2. The plugin wiring: the events, the overlay, the menu, the other style
    nodes, and the state signals.
-4. The sidebar panel.
-5. The graph editor: a model with tests, then the Swing window.
-6. The preview.
-7. The release tasks. Then the plan moves into `docs/`.
+3. The sidebar panel.
+4. The graph editor: a model with tests, then the Swing window.
+5. The preview.
+6. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.
