@@ -4,8 +4,11 @@ import com.google.gson.JsonObject;
 import java.awt.Color;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -17,63 +20,64 @@ final class Nodes
 
 	static
 	{
-		OUTPUT_TYPES.put("item.name", "text");
-		OUTPUT_TYPES.put("item.quantity", "number");
-		OUTPUT_TYPES.put("number", "number");
-		OUTPUT_TYPES.put("text.wildcard", "boolean");
-		OUTPUT_TYPES.put("compare.greater", "boolean");
-		OUTPUT_TYPES.put("logic.and", "boolean");
-		INPUT_TYPES.put("text.wildcard.text", "text");
-		INPUT_TYPES.put("compare.greater.left", "number");
-		INPUT_TYPES.put("compare.greater.right", "number");
-		INPUT_TYPES.put("logic.and.a", "boolean");
-		INPUT_TYPES.put("logic.and.b", "boolean");
-		FACTORIES.put("item.name", json -> new Node()
+		putItem("item.name", "text", ItemValues::getName);
+		putItem("item.quantity", "number", item -> (long) item.getQuantity());
+		putItem("item.id", "number", item -> (long) item.getId());
+		putItem("item.unnotedId", "number", item -> (long) item.getUnnotedId());
+		putItem("item.noted", "boolean", ItemValues::isNoted);
+		putItem("item.gePrice", "number", item -> (long) item.getGePrice());
+		putItem("item.haPrice", "number", item -> (long) item.getHaPrice());
+		putItem("item.stackGeValue", "number", item -> (long) item.getGePrice() * item.getQuantity());
+		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
+		OUTPUT_TYPES.put("item.ownership", "boolean");
+		FACTORIES.put("item.ownership", json ->
 		{
-			@Override
-			public Object output(Evaluation evaluation)
-			{
-				return evaluation.item().getName();
-			}
-		});
-		FACTORIES.put("item.quantity", json -> new Node()
-		{
-			@Override
-			public Object output(Evaluation evaluation)
-			{
-				return (long) evaluation.item().getQuantity();
-			}
-		});
-		FACTORIES.put("number", json ->
-		{
-			long value = Fields.number(json, "value");
+			boolean mine = Fields.bool(json, "mine");
+			boolean group = Fields.bool(json, "group");
+			boolean anyone = Fields.bool(json, "anyone");
 			return new Node()
 			{
 				@Override
 				public Object output(Evaluation evaluation)
 				{
-					return value;
+					Ownership ownership = evaluation.item().getOwnership();
+					return anyone || mine && ownership == Ownership.SELF || group && ownership == Ownership.GROUP;
 				}
 			};
 		});
-		FACTORIES.put("compare.greater", json -> new Node()
+		putConstant("number", "number", json -> Fields.number(json, "value"));
+		putConstant("boolean", "boolean", json -> Fields.bool(json, "value"));
+		putConstant("text", "text", json -> Fields.text(json, "value"));
+		putCompare("compare.greater", (left, right) -> left > right);
+		putCompare("compare.equals", (left, right) -> left.longValue() == right.longValue());
+		putCompare("compare.notEquals", (left, right) -> left.longValue() != right.longValue());
+		putCompare("compare.greaterOrEqual", (left, right) -> left >= right);
+		putCompare("compare.less", (left, right) -> left < right);
+		putCompare("compare.lessOrEqual", (left, right) -> left <= right);
+		putMath("math.add", (left, right) -> left + right);
+		putMath("math.subtract", (left, right) -> left - right);
+		putMath("math.multiply", (left, right) -> left * right);
+		putMath("math.minimum", Math::min);
+		putMath("math.maximum", Math::max);
+		putMath("math.divide", (left, right) -> right == 0 ? null : left / right);
+		putLogic("logic.and", (a, b) -> a && b);
+		putLogic("logic.or", (a, b) -> a || b);
+		OUTPUT_TYPES.put("logic.not", "boolean");
+		INPUT_TYPES.put("logic.not.in", "boolean");
+		FACTORIES.put("logic.not", json -> new Node()
 		{
 			@Override
 			public Object output(Evaluation evaluation)
 			{
-				Object left = evaluation.input("left");
-				Object right = evaluation.input("right");
-				return left instanceof Long && right instanceof Long && (Long) left > (Long) right;
+				return !evaluation.isTrue("in");
 			}
 		});
-		FACTORIES.put("logic.and", json -> new Node()
-		{
-			@Override
-			public Object output(Evaluation evaluation)
-			{
-				return evaluation.isTrue("a") && evaluation.isTrue("b");
-			}
-		});
+		putTextTest("text.contains", "text", "part", String::contains);
+		putTextTest("text.startsWith", "text", "part", String::startsWith);
+		putTextTest("text.endsWith", "text", "part", String::endsWith);
+		putTextTest("text.equals", "left", "right", String::equals);
+		OUTPUT_TYPES.put("text.wildcard", "boolean");
+		INPUT_TYPES.put("text.wildcard.text", "text");
 		FACTORIES.put("text.wildcard", json ->
 		{
 			Wildcard wildcard = new Wildcard(Fields.text(json, "pattern"));
@@ -123,6 +127,107 @@ final class Nodes
 
 	private Nodes()
 	{
+	}
+
+	private static void putItem(String type, String outputType, Function<ItemValues, Object> read)
+	{
+		OUTPUT_TYPES.put(type, outputType);
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				return read.apply(evaluation.item());
+			}
+		});
+	}
+
+	private static void putConstant(String type, String outputType, Function<JsonObject, Object> read)
+	{
+		OUTPUT_TYPES.put(type, outputType);
+		FACTORIES.put(type, json ->
+		{
+			Object value = read.apply(json);
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					return value;
+				}
+			};
+		});
+	}
+
+	private static void putCompare(String type, BiPredicate<Long, Long> test)
+	{
+		OUTPUT_TYPES.put(type, "boolean");
+		INPUT_TYPES.put(type + ".left", "number");
+		INPUT_TYPES.put(type + ".right", "number");
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				Object left = evaluation.input("left");
+				Object right = evaluation.input("right");
+				return left instanceof Long && right instanceof Long && test.test((Long) left, (Long) right);
+			}
+		});
+	}
+
+	private static void putMath(String type, BiFunction<Long, Long, Long> calculate)
+	{
+		OUTPUT_TYPES.put(type, "number");
+		INPUT_TYPES.put(type + ".left", "number");
+		INPUT_TYPES.put(type + ".right", "number");
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				Object left = evaluation.input("left");
+				Object right = evaluation.input("right");
+				if (!(left instanceof Long) || !(right instanceof Long))
+				{
+					return null;
+				}
+				return calculate.apply((Long) left, (Long) right);
+			}
+		});
+	}
+
+	private static void putLogic(String type, BiPredicate<Boolean, Boolean> test)
+	{
+		OUTPUT_TYPES.put(type, "boolean");
+		INPUT_TYPES.put(type + ".a", "boolean");
+		INPUT_TYPES.put(type + ".b", "boolean");
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				return test.test(evaluation.isTrue("a"), evaluation.isTrue("b"));
+			}
+		});
+	}
+
+	private static void putTextTest(String type, String firstPort, String secondPort, BiPredicate<String, String> test)
+	{
+		OUTPUT_TYPES.put(type, "boolean");
+		INPUT_TYPES.put(type + "." + firstPort, "text");
+		INPUT_TYPES.put(type + "." + secondPort, "text");
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				Object first = evaluation.input(firstPort);
+				Object second = evaluation.input(secondPort);
+				return first instanceof String && second instanceof String
+					&& test.test(((String) first).toLowerCase(Locale.ROOT), ((String) second).toLowerCase(Locale.ROOT));
+			}
+		});
 	}
 
 	private static void putStyle(String type, Function<JsonObject, Consumer<Display>> change)

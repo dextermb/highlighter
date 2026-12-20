@@ -46,6 +46,16 @@ final class Fields
 		return (int) value;
 	}
 
+	static boolean bool(JsonObject json, String field)
+	{
+		JsonElement value = present(json, field);
+		if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())
+		{
+			throw new BadField("has a '" + field + "' that is not true or false: " + value);
+		}
+		return value.getAsBoolean();
+	}
+
 	static Color colour(JsonObject json, String field)
 	{
 		String value = text(json, field);
