@@ -9,6 +9,7 @@ import java.util.TreeSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
@@ -17,6 +18,9 @@ import java.util.regex.Pattern;
 
 final class Nodes
 {
+	static final String ANY = "any";
+	private static final String[] FORMAT_PORTS = {"a", "b", "c", "d"};
+
 	private static final Map<String, Function<JsonObject, Node>> FACTORIES = new HashMap<>();
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
@@ -190,11 +194,29 @@ final class Nodes
 				Fields.colour(json, "outlineColour"));
 			return display -> display.setGroundMarker(marker);
 		});
-		putStyle("style.label", json ->
+		OUTPUT_TYPES.put("text.format", "text");
+		for (String port : FORMAT_PORTS)
 		{
-			String text = Fields.text(json, "text");
-			return display -> display.setLabel(text);
+			INPUT_TYPES.put("text.format." + port, ANY);
+		}
+		FACTORIES.put("text.format", json ->
+		{
+			String template = Fields.text(json, "template");
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					String text = template;
+					for (String port : FORMAT_PORTS)
+					{
+						text = text.replace("{" + port + "}", show(evaluation.input(port)));
+					}
+					return text;
+				}
+			};
 		});
+		putTextStyle("style.label", "text", Display::setLabel);
 		putStyle("style.hideLabel", json ->
 		{
 			Hide hide = hide(json);
@@ -211,11 +233,7 @@ final class Nodes
 			int sound = (int) Fields.range(json, "soundId", 0, 65535);
 			return display -> display.setSound(sound);
 		});
-		putStyle("style.notification", json ->
-		{
-			String message = Fields.text(json, "message");
-			return display -> display.setNotification(message);
-		});
+		putTextStyle("style.notification", "message", Display::setNotification);
 		putStyle("menu.deprioritise", json -> display -> display.setDeprioritised(true));
 	}
 
@@ -330,6 +348,36 @@ final class Nodes
 		FACTORIES.put(type, json -> style(change.apply(json)));
 	}
 
+	private static void putTextStyle(String type, String setting, BiConsumer<Display, String> set)
+	{
+		INPUT_TYPES.put(type + ".when", "boolean");
+		INPUT_TYPES.put(type + ".text", "text");
+		FACTORIES.put(type, json ->
+		{
+			String fixed = Fields.text(json, setting);
+			return new Node()
+			{
+				@Override
+				public Set<String> outputs()
+				{
+					return Collections.emptySet();
+				}
+
+				@Override
+				public boolean style(Evaluation evaluation, Display display)
+				{
+					if (!evaluation.isTrue("when"))
+					{
+						return false;
+					}
+					Object wired = evaluation.input("text");
+					set.accept(display, wired instanceof String ? (String) wired : fixed);
+					return true;
+				}
+			};
+		});
+	}
+
 	private static Node style(Consumer<Display> change)
 	{
 		return new Node()
@@ -380,6 +428,15 @@ final class Nodes
 	static String inputType(String type, String port)
 	{
 		return INPUT_TYPES.get(type + "." + port);
+	}
+
+	private static String show(Object value)
+	{
+		if (value instanceof Long)
+		{
+			return String.format(Locale.ROOT, "%,d", value);
+		}
+		return value == null ? "" : String.valueOf(value);
 	}
 
 	static Set<String> types()

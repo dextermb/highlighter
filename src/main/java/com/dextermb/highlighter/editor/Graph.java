@@ -85,7 +85,8 @@ public class Graph
 			return false;
 		}
 		String outputType = NodeCatalog.outputType(from.getType());
-		if (outputType == null || !outputType.equals(NodeCatalog.inputs(to.getType()).get(toPort)))
+		String inputType = NodeCatalog.inputs(to.getType()).get(toPort);
+		if (outputType == null || inputType == null || !(outputType.equals(inputType) || inputType.equals(NodeCatalog.ANY)))
 		{
 			return false;
 		}

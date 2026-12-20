@@ -62,8 +62,8 @@ file brings its window to the front. `shutDown()` disposes of each window.
   `name` for `item.name`, then `name-2`, `name-3`.
 - A new node gets the default settings of its type from `NodeCatalog`.
   So a new node never gives a load error.
-- The port colours give the type: green for boolean, blue for number, and
-  orange for text.
+- The port colours give the type: green for boolean, blue for number,
+  orange for text, and grey for `any`, which takes each type.
 - The editor refuses a wire whose type does not fit the input, and a wire
   that makes a cycle. An input takes one wire, so a new wire replaces the
   old one. An output can feed many inputs.

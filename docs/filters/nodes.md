@@ -2,6 +2,8 @@
 
 Each node has one output, `out`, or no output. Each input and output has a
 type: `number`, `text`, or `boolean`. A number is a whole number (`long`).
+An input of the type `any` takes a wire of each type. No output has the
+type `any`.
 `NodeCatalog` gives each type, its ports, and the default settings that the
 editor uses for a new node.
 
@@ -18,10 +20,12 @@ editor uses for a new node.
 | text | `text.contains`, `text.startsWith`, `text.endsWith` | `text`, `part`: text | boolean |
 | text | `text.equals` | `left`, `right`: text | boolean |
 | text | `text.wildcard`, `text.regex`, each with the setting `pattern` | `text`: text | boolean |
+| text | `text.format`, with the setting `template` | `a`, `b`, `c`, `d`: any | text |
 | math | `math.add`, `.subtract`, `.multiply`, `.divide`, `.minimum`, `.maximum` | `left`, `right`: number | number |
 | state | `state.counter` | `count`: boolean | number |
 | state | `state.variable` | `set`: boolean, `value`: number | number |
-| style | `style.*` | `when`: boolean | none |
+| style | `style.label`, `style.notification` | `when`: boolean, `text`: text | none |
+| style | the other `style.*` nodes | `when`: boolean | none |
 | menu | `menu.deprioritise` | `when`: boolean | none |
 
 There is no colour constant, because no input takes a colour.
@@ -91,6 +95,22 @@ usual example `(a+)+b` fast, but a back-reference stops that optimisation.
 There is no cache of results for each text. The limit bounds each run, and
 a cache would have no size limit.
 
+### The format node
+
+`text.format` builds a text from the values of other nodes. Each of `{a}`,
+`{b}`, `{c}`, and `{d}` in the `template` takes the value of that input.
+
+```
+name.out   ──▶ format.a        template "{a} ({b} gp)"
+alch.out   ──▶ format.b        ──▶ "Nature rune (1,234 gp)"
+format.out ──▶ label.text
+```
+
+- A number shows with digit groups: `1,234,567`.
+- A boolean shows as `true` or `false`.
+- An input with no wire, or with no value, shows as empty text.
+- Text in `{ }` that does not name `a` to `d` stays as it is.
+
 ## The style nodes
 
 | Node | `type` | Settings |
@@ -99,12 +119,12 @@ a cache would have no size limit.
 | text background | `style.textBackground` | `colour`, `opacity` from 0 to 100 |
 | border | `style.border` | `colour`, `width` from 1 to 10 |
 | ground marker | `style.groundMarker` | `fillColour`, `fillOpacity` from 0 to 100, `outlineColour` |
-| label | `style.label` | `text` |
+| label | `style.label` | `text`. A text wired into the input `text` replaces it. |
 | hide label | `style.hideLabel` | `hide`: `"label"`, or `"labelAndBeam"` for the label and the beam |
 | loot beam | `style.lootBeam` | `colour` |
 | icon | `style.icon` | none: shows the item image next to the label |
 | sound | `style.sound` | `soundId` from 0 to 65535 |
-| notification | `style.notification` | `message` |
+| notification | `style.notification` | `message`. A text wired into the input `text` replaces it. |
 
 - A colour is text such as `"#FF00FF"`.
 - An opacity is a percent, because a user who edits the file can read a

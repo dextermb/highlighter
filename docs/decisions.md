@@ -41,60 +41,66 @@ were made during the build.
     more easily than a value from 0 to 255.
 13. **No colour constant.** No input takes a colour, so the node would have
     no use.
-14. **The overlay draws only what a filter sets.** A stack that no filter
+14. **A separate node formats a text.** `text.format` builds a text from
+    the values of other nodes, and a label or a notification takes that
+    text through a wire. The user chose this shape on 2026-12-20, because
+    the text can also feed other nodes, for example `text.contains`.
+    Rejected: a template on the label node, which needs fewer nodes for a
+    simple label.
+15. **The overlay draws only what a filter sets.** A stack that no filter
     styles shows nothing, so the plugin works next to the core Ground Items
     plugin.
 
 ## State
 
-15. **Each filter sets its own scope:** `logout`, `bank`, `session`, or
+16. **Each filter sets its own scope:** `logout`, `bank`, `session`, or
     `persisted`. A missing scope is a load error, so that a user chooses
     one.
-16. **Persisted state is for each account,** and waits for
+17. **Persisted state is for each account,** and waits for
     `RuneScapeProfileChanged`, because no account is known at the login
     screen.
-17. **A world hop does not clear `logout` state.** A hop does not go
+18. **A world hop does not clear `logout` state.** A hop does not go
     through `LOGIN_SCREEN`, so this needs no extra code.
-18. **`bank` means the bank, a deposit box, or the shared bank.**
-19. **Only a new stack changes state.** A normal run reads the state but
+19. **`bank` means the bank, a deposit box, or the shared bank.**
+20. **Only a new stack changes state.** A normal run reads the state but
     does not change it, because the plugin runs each graph again at each
     tick and each change of the filters.
-20. **JSON files, not SQLite.** `sqlite-jdbc` loads native code through
+21. **JSON files, not SQLite.** `sqlite-jdbc` loads native code through
     JNI, which the hub forbids. A driver also does its own file I/O
     outside `Filepath`. The state is a few numbers for each filter.
 
 ## Storage
 
-21. **Filters are files in the plugin data folder,**
+22. **Filters are files in the plugin data folder,**
     `~/.runelite/plugin-data/highlighter/`, one file for each filter.
     RuneLite gives plugins `plugin-data`, not `plugins` (see
     [plugin-files.md](./plugin-files.md)).
-22. **The plugin polls each second.** Rejected: `WatchService`, because it
+23. **The plugin polls each second.** Rejected: `WatchService`, because it
     needs `Filepath.Unchecked`.
-23. **Order and on/off are in `order.json`, next to the filters.**
+24. **Order and on/off are in `order.json`, next to the filters.**
     Rejected: the RuneLite config, because it moves with the RuneLite
     profile and the filter files do not, so the two could disagree.
-24. **The plugin has no config.** Each setting is in a filter file or in
+25. **The plugin has no config.** Each setting is in a filter file or in
     `order.json`.
 
 ## The runtime
 
-25. **One record for each stack.** A filter reads each stack on its own,
+26. **One record for each stack.** A filter reads each stack on its own,
     so the tracker keeps one record for each `TileItem`.
-26. **The result once, at each change.** A filter runs when a stack
+27. **The result once, at each change.** A filter runs when a stack
     changes, not in the overlay. `loot-filters` does the same.
-27. **Ticks only.** The tracker counts all time in game ticks, not with the
+28. **Ticks only.** The tracker counts all time in game ticks, not with the
     wall clock. The core plugin mixes the two.
-28. **Each tick runs every stack.** A scene holds few stacks, so a list of
+29. **Each tick runs every stack.** A scene holds few stacks, so a list of
     the stacks that read the time is not worth its code.
-29. **The last save ends.** `shutDown()` calls `shutdown()`, not
+30. **The last save ends.** `shutDown()` calls `shutdown()`, not
     `shutdownNow()`, so that the last save of `persisted` state ends. It
     does not wait for it.
 
 ## The editor
 
-30. **A preview that the user can turn on and off.** The editor shows the
+31. **A preview that the user can turn on and off.** The editor shows the
     result of the open graph for each stack on the ground now.
-31. **A double-click and buttons, not a drag.** The palette adds a node at
+32. **A double-click and buttons, not a drag.** The palette adds a node at
     a double-click, and the sidebar moves a filter with ▲ and ▼. Both are
     simpler in Swing than a drag, and do the same job.

@@ -9,6 +9,8 @@ import net.runelite.api.gameval.SoundEffectID;
 
 public final class NodeCatalog
 {
+	public static final String ANY = Nodes.ANY;
+
 	private static final Map<String, JsonObject> DEFAULTS = new HashMap<>();
 
 	static
@@ -19,6 +21,7 @@ public final class NodeCatalog
 		settings("text", "value", "");
 		settings("text.regex", "pattern", ".*");
 		settings("text.wildcard", "pattern", "*");
+		settings("text.format", "template", "{a}");
 		settings("style.textColour", "colour", "#FFFF00");
 		settings("style.textBackground", "colour", "#000000", "opacity", 50);
 		settings("style.border", "colour", "#FFFF00", "width", 1);
