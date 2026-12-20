@@ -34,4 +34,17 @@ public class StateFilesTest
 
 		assertTrue(files.load("two").isEmpty());
 	}
+
+	@Test
+	public void aDeleteRemovesTheStateOfOneFilterInEachAccount() throws Exception
+	{
+		store.put("state/one/runes.json", SAVED);
+		store.put("state/one/clues.json", SAVED);
+		store.put("state/two/runes.json", SAVED);
+
+		files.delete("runes.json");
+
+		assertEquals(Collections.singleton("clues.json"), files.load("one").keySet());
+		assertTrue(files.load("two").isEmpty());
+	}
 }

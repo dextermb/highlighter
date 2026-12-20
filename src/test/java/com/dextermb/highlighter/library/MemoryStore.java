@@ -44,6 +44,25 @@ class MemoryStore implements FileStore
 	}
 
 	@Override
+	public List<String> folders(String directory)
+	{
+		List<String> names = new ArrayList<>();
+		for (String path : files.keySet())
+		{
+			int slash = path.indexOf('/', directory.length() + 1);
+			if (path.startsWith(directory + "/") && slash > 0)
+			{
+				String name = path.substring(directory.length() + 1, slash);
+				if (!names.contains(name))
+				{
+					names.add(name);
+				}
+			}
+		}
+		return names;
+	}
+
+	@Override
 	public FileStamp stamp(String path)
 	{
 		return files.containsKey(path) ? new FileStamp(times.get(path), files.get(path).length()) : null;
@@ -63,5 +82,11 @@ class MemoryStore implements FileStore
 	public void write(String path, String content)
 	{
 		put(path, content);
+	}
+
+	@Override
+	public void delete(String path)
+	{
+		remove(path);
 	}
 }

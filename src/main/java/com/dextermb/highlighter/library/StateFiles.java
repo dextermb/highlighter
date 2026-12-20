@@ -9,6 +9,8 @@ import java.util.Map;
 
 public class StateFiles
 {
+	private static final String STATE = "state";
+
 	private final FileStore store;
 	private final StateCodec codec;
 
@@ -38,8 +40,16 @@ public class StateFiles
 		return states;
 	}
 
+	public void delete(String file) throws IOException
+	{
+		for (String account : store.folders(STATE))
+		{
+			store.delete(STATE + "/" + account + "/" + file);
+		}
+	}
+
 	private static String directory(String account)
 	{
-		return "state/" + account.replaceAll("[^A-Za-z0-9._-]", "_");
+		return STATE + "/" + account.replaceAll("[^A-Za-z0-9._-]", "_");
 	}
 }

@@ -63,7 +63,7 @@ file brings its window to the front. `shutDown()` disposes of each window.
 The title is "Highlighter — Filter editor — " and the name of the filter.
 
 ```
-┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]   Edit as JSON  Saved  [Save] ┐
+┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]   Delete filter  Edit as JSON  Saved  [Save] ┐
 ├ palette ──┬ canvas ───────────────────────────────────────┬ settings ──────────────┤
 │ Search    │ hint                                          │ node name   TEXT NODE  │
 │ ITEM      │   ┌ ● Item name   name ┐   ┌ ● Wildcard  match┐ │ fields, help, warning  │
@@ -77,7 +77,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 ```
 
 - The toolbar has the name, the flow as two buttons, the state scope,
-  "Edit as JSON", the save state, and Save. "State resets" shows words:
+  "Delete filter", "Edit as JSON", the save state, and Save. "State resets" shows words:
   "At logout", "At the bank", "When RuneLite closes", and "Never (saved)"
   for `logout`, `bank`, `session`, and `persisted`.
 - The save state says "Unsaved changes" when the graph is not the same as
@@ -157,6 +157,22 @@ Save sends the file to the background executor, which writes it and loads
 it. The save state then says "Saved". If the filter does not load, the
 status line gives the load errors. The file is saved also with errors, so
 no work is lost.
+
+### Delete filter
+
+"Delete filter" asks "Delete the filter 'Runes'? You cannot undo this."
+Yes closes the window and deletes the filter for good:
+
+```
+client thread: FilterStates.forget(file)     the state leaves memory
+executor:      FilterLibrary.delete(file)    filters/<file>, its entry in order.json
+               StateFiles.delete(file)       state/<each account>/<file>
+               publish()                     the sidebar row and the filter go away
+```
+
+The state leaves memory first, so the periodic save cannot write the
+state file again. The executor runs one task at a time, so a save that
+started earlier ends before the delete.
 
 ## The preview
 
