@@ -1,0 +1,321 @@
+package com.dextermb.highlighter.editor;
+
+import com.dextermb.highlighter.filter.NodeCatalog;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class Graph
+{
+	private JsonObject file;
+	private final Deque<JsonObject> undo = new ArrayDeque<>();
+
+	private Graph(JsonObject file)
+	{
+		this.file = file;
+		int placed = 0;
+		for (JsonElement element : array("nodes"))
+		{
+			if (element.isJsonObject() && !element.getAsJsonObject().has("x"))
+			{
+				element.getAsJsonObject().addProperty("x", 40 + placed % 4 * 220);
+				element.getAsJsonObject().addProperty("y", 40 + placed / 4 * 140);
+				placed++;
+			}
+		}
+	}
+
+	public static Graph parse(Gson gson, String json)
+	{
+		try
+		{
+			JsonElement parsed = gson.fromJson(json, JsonElement.class);
+			return parsed != null && parsed.isJsonObject() ? new Graph(parsed.getAsJsonObject()) : null;
+		}
+		catch (JsonParseException e)
+		{
+			return null;
+		}
+	}
+
+	private JsonArray array(String field)
+	{
+		JsonElement element = file.get(field);
+		if (element == null || !element.isJsonArray())
+		{
+			element = new JsonArray();
+			file.add(field, element);
+		}
+		return element.getAsJsonArray();
+	}
+
+	public String addNode(String type, int x, int y)
+	{
+		String base = type.substring(type.lastIndexOf('.') + 1);
+		Set<String> taken = new HashSet<>();
+		nodes().forEach(node -> taken.add(node.getId()));
+		String id = base;
+		for (int n = 2; taken.contains(id); n++)
+		{
+			id = base + "-" + n;
+		}
+		JsonObject node = NodeCatalog.defaults(type);
+		node.addProperty("id", id);
+		node.addProperty("type", type);
+		node.addProperty("x", x);
+		node.addProperty("y", y);
+		array("nodes").add(node);
+		return id;
+	}
+
+	public boolean connect(String fromNode, String toNode, String toPort)
+	{
+		GraphNode from = node(fromNode);
+		GraphNode to = node(toNode);
+		if (from == null || to == null)
+		{
+			return false;
+		}
+		String outputType = NodeCatalog.outputType(from.getType());
+		if (outputType == null || !outputType.equals(NodeCatalog.inputs(to.getType()).get(toPort)))
+		{
+			return false;
+		}
+		if (reaches(toNode, fromNode))
+		{
+			return false;
+		}
+		removeWireInto(toNode, toPort);
+		JsonObject wire = new JsonObject();
+		wire.addProperty("from", fromNode + ".out");
+		wire.addProperty("to", toNode + "." + toPort);
+		array("connections").add(wire);
+		return true;
+	}
+
+	private boolean reaches(String start, String target)
+	{
+		List<String> queue = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		queue.add(start);
+		while (!queue.isEmpty())
+		{
+			String id = queue.remove(queue.size() - 1);
+			if (id.equals(target))
+			{
+				return true;
+			}
+			if (seen.add(id))
+			{
+				for (Wire wire : wires())
+				{
+					if (wire.getFromNode().equals(id))
+					{
+						queue.add(wire.getToNode());
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private void removeWireInto(String toNode, String toPort)
+	{
+		JsonArray wires = array("connections");
+		for (int i = wires.size() - 1; i >= 0; i--)
+		{
+			Wire wire = wire(wires.get(i));
+			if (wire != null && wire.getToNode().equals(toNode) && wire.getToPort().equals(toPort))
+			{
+				wires.remove(i);
+			}
+		}
+	}
+
+	private GraphNode node(String id)
+	{
+		for (GraphNode node : nodes())
+		{
+			if (node.getId().equals(id))
+			{
+				return node;
+			}
+		}
+		return null;
+	}
+
+	private static Wire wire(JsonElement element)
+	{
+		if (!element.isJsonObject())
+		{
+			return null;
+		}
+		String from = text(element.getAsJsonObject(), "from");
+		String to = text(element.getAsJsonObject(), "to");
+		int fromDot = from.lastIndexOf('.');
+		int toDot = to.lastIndexOf('.');
+		if (fromDot < 0 || toDot < 0)
+		{
+			return null;
+		}
+		return new Wire(from.substring(0, fromDot), to.substring(0, toDot), to.substring(toDot + 1));
+	}
+
+	public void setSetting(String id, String key, JsonElement value)
+	{
+		JsonObject node = nodeJson(id);
+		if (node != null)
+		{
+			node.add(key, value);
+		}
+	}
+
+	public void move(String id, int x, int y)
+	{
+		JsonObject node = nodeJson(id);
+		if (node != null)
+		{
+			node.addProperty("x", x);
+			node.addProperty("y", y);
+		}
+	}
+
+	private JsonObject nodeJson(String id)
+	{
+		for (JsonElement element : array("nodes"))
+		{
+			if (element.isJsonObject() && text(element.getAsJsonObject(), "id").equals(id))
+			{
+				return element.getAsJsonObject();
+			}
+		}
+		return null;
+	}
+
+	public String getName()
+	{
+		return text(file, "name");
+	}
+
+	public void setName(String name)
+	{
+		file.addProperty("name", name);
+	}
+
+	public String getFlow()
+	{
+		return text(file, "flow");
+	}
+
+	public void setFlow(String flow)
+	{
+		file.addProperty("flow", flow);
+	}
+
+	public String getStateScope()
+	{
+		return text(file, "stateScope");
+	}
+
+	public void setStateScope(String stateScope)
+	{
+		file.addProperty("stateScope", stateScope);
+	}
+
+	public void disconnect(String toNode, String toPort)
+	{
+		removeWireInto(toNode, toPort);
+	}
+
+	public void deleteNode(String id)
+	{
+		undo.push(file.deepCopy());
+		JsonArray nodes = array("nodes");
+		for (int i = nodes.size() - 1; i >= 0; i--)
+		{
+			JsonElement node = nodes.get(i);
+			if (node.isJsonObject() && text(node.getAsJsonObject(), "id").equals(id))
+			{
+				nodes.remove(i);
+			}
+		}
+		JsonArray wires = array("connections");
+		for (int i = wires.size() - 1; i >= 0; i--)
+		{
+			Wire wire = wire(wires.get(i));
+			if (wire != null && (wire.getFromNode().equals(id) || wire.getToNode().equals(id)))
+			{
+				wires.remove(i);
+			}
+		}
+	}
+
+	public boolean undo()
+	{
+		if (undo.isEmpty())
+		{
+			return false;
+		}
+		file = undo.pop();
+		return true;
+	}
+
+	public List<Wire> wires()
+	{
+		List<Wire> wires = new ArrayList<>();
+		for (JsonElement element : array("connections"))
+		{
+			Wire wire = wire(element);
+			if (wire != null)
+			{
+				wires.add(wire);
+			}
+		}
+		return wires;
+	}
+
+	public List<GraphNode> nodes()
+	{
+		List<GraphNode> nodes = new ArrayList<>();
+		for (JsonElement element : array("nodes"))
+		{
+			if (!element.isJsonObject())
+			{
+				continue;
+			}
+			JsonObject node = element.getAsJsonObject();
+			JsonObject settings = node.deepCopy();
+			settings.remove("id");
+			settings.remove("type");
+			settings.remove("x");
+			settings.remove("y");
+			nodes.add(new GraphNode(text(node, "id"), text(node, "type"), number(node, "x"), number(node, "y"), settings));
+		}
+		return nodes;
+	}
+
+	private static String text(JsonObject json, String field)
+	{
+		JsonElement value = json.get(field);
+		return value != null && value.isJsonPrimitive() ? value.getAsString() : "";
+	}
+
+	private static int number(JsonObject json, String field)
+	{
+		JsonElement value = json.get(field);
+		return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() ? value.getAsInt() : 0;
+	}
+
+	public String toJson(Gson gson)
+	{
+		return gson.newBuilder().setPrettyPrinting().create().toJson(file);
+	}
+}

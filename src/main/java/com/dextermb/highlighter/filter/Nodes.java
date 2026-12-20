@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import java.awt.Color;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.TreeSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -17,7 +19,7 @@ final class Nodes
 {
 	private static final Map<String, Function<JsonObject, Node>> FACTORIES = new HashMap<>();
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
-	private static final Map<String, String> INPUT_TYPES = new HashMap<>();
+	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
 
 	static
 	{
@@ -378,6 +380,25 @@ final class Nodes
 	static String inputType(String type, String port)
 	{
 		return INPUT_TYPES.get(type + "." + port);
+	}
+
+	static Set<String> types()
+	{
+		return new TreeSet<>(FACTORIES.keySet());
+	}
+
+	static Map<String, String> inputs(String type)
+	{
+		Map<String, String> inputs = new LinkedHashMap<>();
+		String prefix = type + ".";
+		INPUT_TYPES.forEach((key, inputType) ->
+		{
+			if (key.startsWith(prefix) && key.indexOf('.', prefix.length()) < 0)
+			{
+				inputs.put(key.substring(prefix.length()), inputType);
+			}
+		});
+		return inputs;
 	}
 
 	static Function<JsonObject, Node> factory(String type)

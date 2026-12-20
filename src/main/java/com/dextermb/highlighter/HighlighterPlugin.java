@@ -1,5 +1,6 @@
 package com.dextermb.highlighter;
 
+import com.dextermb.highlighter.editor.EditorWindow;
 import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
@@ -128,6 +129,8 @@ public class HighlighterPlugin extends Plugin
 	private HighlighterPanel panel;
 	private NavigationButton navigationButton;
 	private Filepath directory;
+	private FilepathStore store;
+	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
 
 	@Override
 	protected void startUp() throws Exception
@@ -170,7 +173,7 @@ public class HighlighterPlugin extends Plugin
 			try
 			{
 				directory = getPluginDirectory();
-				FilepathStore store = new FilepathStore(directory);
+				store = new FilepathStore(directory);
 				library = new FilterLibrary(store, new FilterLoader(gson), gson);
 				stateFiles = new StateFiles(store, new StateCodec(gson));
 			}
@@ -196,6 +199,11 @@ public class HighlighterPlugin extends Plugin
 		eventBus.unregister(groundItemProbe);
 		overlayManager.remove(overlay);
 		clientToolbar.removeNavigation(navigationButton);
+		SwingUtilities.invokeLater(() ->
+		{
+			new ArrayList<>(editors.values()).forEach(EditorWindow::dispose);
+			editors.clear();
+		});
 		if (poll != null)
 		{
 			poll.cancel(false);
@@ -325,8 +333,53 @@ public class HighlighterPlugin extends Plugin
 		@Override
 		public void edit(String file)
 		{
-			executor.execute(() -> LinkBrowser.open(directory.joinSegment("filters").joinSegment(file).toString()));
+			executor.execute(() ->
+			{
+				String json;
+				try
+				{
+					json = store.read("filters/" + file);
+				}
+				catch (IOException e)
+				{
+					log.warn("Highlighter cannot read the filter {}", file, e);
+					return;
+				}
+				SwingUtilities.invokeLater(() -> openEditor(file, json));
+			});
 		}
+	}
+
+	private void openEditor(String file, String json)
+	{
+		EditorWindow open = editors.get(file);
+		if (open != null)
+		{
+			open.toFront();
+			return;
+		}
+		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, () -> editors.remove(file));
+		editors.put(file, window);
+		window.setVisible(true);
+	}
+
+	private void saveFromEditor(String file, String json, java.util.function.Consumer<List<String>> done)
+	{
+		executor.execute(() ->
+		{
+			List<String> errors;
+			try
+			{
+				errors = library.save(file, json);
+			}
+			catch (IOException e)
+			{
+				errors = Collections.singletonList("The file cannot be written: " + e.getMessage());
+			}
+			publish();
+			List<String> result = errors;
+			SwingUtilities.invokeLater(() -> done.accept(result));
+		});
 	}
 
 	private interface LibraryWork
