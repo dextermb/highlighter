@@ -3,19 +3,31 @@
 This folder is the specification of the Highlighter plugin and of the
 RuneLite facts that it depends on. Each page tells what is true today.
 
+The plugin highlights ground items with filters. Each filter is a node
+graph, kept as a JSON file, that the user builds in an editor window.
+
 ## Find a page
 
 | Page | Read it when you need |
 | --- | --- |
+| [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
+| [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
+| [editor.md](./editor.md) | The sidebar panel, the editor window, and the preview. |
+| [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
 | [client-signals.md](./client-signals.md) | Login, world hop, the tick counter, the account key, the account type, or the bank interfaces. |
 | [plugin-files.md](./plugin-files.md) | Where the plugin stores files, and how it can find a change that a user makes. |
-| [development.md](./development.md) | How to run the development client, the macOS JVM flag, the logs, or the measurement build. |
+| [development.md](./development.md) | How to run the development client, the macOS JVM flag, the logs, or how to measure again. |
 
 ## Find a fact by subject
 
 | Subject | Page |
 | --- | --- |
+| The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
+| Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
+| Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
+| `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
+| `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |
 | `TileItem`, `ItemSpawned`, `ItemDespawned`, `ItemQuantityChanged` | [ground-items/api.md](./ground-items/api.md) |
 | `WorldView`, boats, scene loads | [ground-items/api.md](./ground-items/api.md) |
 | `GameEventManager.simulateGameEvents` | [ground-items/api.md](./ground-items/api.md#items-that-are-on-the-ground-before-the-plugin-starts) |
