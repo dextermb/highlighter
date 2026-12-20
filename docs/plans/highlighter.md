@@ -183,10 +183,18 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   - ✎ in the sidebar opens the editor, one window for each file.
     `shutDown` disposes of each window.
 
+- The preview, not yet tested by hand. "Preview the stacks on the ground"
+  in the editor runs the open graph, as it is now and not as saved, on
+  `StackTracker.currentValues()`. The client thread takes that snapshot,
+  and the Swing thread runs `Preview.run`. The text gives one line for
+  each stack, with the styles that the graph sets, or the load errors of
+  the graph. It updates at each change on the canvas and each 2 seconds.
+  The preview loads a new copy of the filter each time, so its state is
+  empty: a counter or a variable reads 0 or no value there.
+
 Next, one slice at a time, each in its own worktree:
 
-1. The preview.
-2. The release tasks. Then the plan moves into `docs/`.
+1. The release tasks. Then the plan moves into `docs/`.
 
 The engine reads a wire by the node ID only. This is correct while each
 node has one output, `out`. No node has two outputs.

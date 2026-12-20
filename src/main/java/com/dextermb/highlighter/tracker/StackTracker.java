@@ -99,6 +99,16 @@ public class StackTracker<K, L>
 		return stack.getValues().toBuilder().ticksToDespawn(left).build();
 	}
 
+	public List<ItemValues> currentValues()
+	{
+		List<ItemValues> values = new java.util.ArrayList<>();
+		for (TrackedStack<K, L> stack : stacks.values())
+		{
+			values.add(now(stack));
+		}
+		return values;
+	}
+
 	public Collection<TrackedStack<K, L>> stacks()
 	{
 		return Collections.unmodifiableCollection(stacks.values());

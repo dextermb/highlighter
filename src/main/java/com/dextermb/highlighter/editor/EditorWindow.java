@@ -1,5 +1,8 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.NodeCatalog;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -20,6 +23,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -30,6 +34,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToolBar;
+import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
 public class EditorWindow extends JFrame
@@ -39,9 +44,22 @@ public class EditorWindow extends JFrame
 		void save(String file, String json, Consumer<List<String>> done);
 	}
 
+	public interface StackSource
+	{
+		void current(Consumer<List<ItemValues>> done);
+	}
+
+	private static final int PREVIEW_MILLIS = 2000;
+
 	private final Gson gson;
 	private final String file;
 	private final Saver saver;
+	private final StackSource stacks;
+	private final FilterLoader loader;
+	private final FilterEngine engine = new FilterEngine();
+	private final JCheckBox previewOn = new JCheckBox("Preview the stacks on the ground");
+	private final JTextArea preview = new JTextArea(12, 24);
+	private final Timer previewTimer = new Timer(PREVIEW_MILLIS, e -> refreshPreview());
 	private final JScrollPane scroll = new JScrollPane();
 	private final JPanel settings = new JPanel(new GridBagLayout());
 	private final JLabel status = new JLabel(" ");
@@ -51,18 +69,21 @@ public class EditorWindow extends JFrame
 	private Graph graph;
 	private GraphCanvas canvas;
 
-	public EditorWindow(Gson gson, String file, String json, Saver saver, Runnable closed)
+	public EditorWindow(Gson gson, String file, String json, Saver saver, StackSource stacks, Runnable closed)
 	{
 		super("Highlighter - " + file);
 		this.gson = gson;
 		this.file = file;
 		this.saver = saver;
+		this.stacks = stacks;
+		this.loader = new FilterLoader(gson);
 		setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 		addWindowListener(new WindowAdapter()
 		{
 			@Override
 			public void windowClosed(WindowEvent e)
 			{
+				previewTimer.stop();
 				closed.run();
 			}
 		});
@@ -72,8 +93,11 @@ public class EditorWindow extends JFrame
 		add(scroll, BorderLayout.CENTER);
 		settings.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 		JScrollPane side = new JScrollPane(settings);
-		side.setPreferredSize(new Dimension(260, 400));
-		add(side, BorderLayout.EAST);
+		JPanel right = new JPanel(new BorderLayout());
+		right.add(side, BorderLayout.CENTER);
+		right.add(previewPanel(), BorderLayout.SOUTH);
+		right.setPreferredSize(new Dimension(300, 400));
+		add(right, BorderLayout.EAST);
 		status.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
 		add(status, BorderLayout.SOUTH);
 		setSize(1200, 760);
@@ -125,6 +149,49 @@ public class EditorWindow extends JFrame
 		return bar;
 	}
 
+	private JPanel previewPanel()
+	{
+		JPanel panel = new JPanel(new BorderLayout());
+		panel.setBorder(BorderFactory.createEmptyBorder(4, 8, 8, 8));
+		preview.setEditable(false);
+		preview.setLineWrap(true);
+		preview.setWrapStyleWord(true);
+		previewOn.addActionListener(e ->
+		{
+			if (previewOn.isSelected())
+			{
+				previewTimer.start();
+				refreshPreview();
+			}
+			else
+			{
+				previewTimer.stop();
+				preview.setText("");
+			}
+		});
+		panel.add(previewOn, BorderLayout.NORTH);
+		panel.add(new JScrollPane(preview), BorderLayout.CENTER);
+		return panel;
+	}
+
+	private void refreshPreview()
+	{
+		if (!previewOn.isSelected())
+		{
+			return;
+		}
+		String json = graph.toJson(gson);
+		stacks.current(values ->
+		{
+			if (!previewOn.isSelected())
+			{
+				return;
+			}
+			List<String> lines = Preview.run(loader, engine, json, values);
+			preview.setText(lines.isEmpty() ? "No stacks on the ground." : String.join("\n", lines));
+		});
+	}
+
 	private JScrollPane palette()
 	{
 		JList<String> types = new JList<>(NodeCatalog.types().toArray(new String[0]));
@@ -159,6 +226,7 @@ public class EditorWindow extends JFrame
 
 	private void changed()
 	{
+		refreshPreview();
 		canvas.revalidate();
 		canvas.repaint();
 		showSettings(canvas.getSelection());

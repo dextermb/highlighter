@@ -189,4 +189,19 @@ public class StackTrackerTest
 
 		assertEquals(java.util.Arrays.asList("sound 3925", "notify Loot", "sound 3925", "notify Loot"), alerts);
 	}
+
+	@Test
+	public void theCurrentValuesOfEachStackIncludeTheTicksLeft()
+	{
+		tracker.spawned("a", 0, "tile-a", item("Bones", 1), 100, 0);
+		tracker.spawned("b", 0, "tile-b", item("Coins", 50), Despawn.NO_TIMER, 0);
+		tracker.tick(40);
+
+		java.util.List<ItemValues> values = tracker.currentValues();
+
+		assertEquals(2, values.size());
+		assertEquals("Bones", values.get(0).getName());
+		assertEquals(Integer.valueOf(60), values.get(0).getTicksToDespawn());
+		assertEquals(null, values.get(1).getTicksToDespawn());
+	}
 }
