@@ -150,6 +150,34 @@ public class FilterEngineTest
 		assertEquals("clue", display.getLabel());
 	}
 
+	@Test(timeout = 2000)
+	public void aRegexThatTakesTooMuchWorkGivesFalseAndAnErrorThatNamesTheNode()
+	{
+		StringBuilder as = new StringBuilder();
+		for (int i = 0; i < 30; i++)
+		{
+			as.append('a');
+		}
+		as.append('!');
+		List<Filter> filters = load("{"
+			+ "\"format\": 1, \"name\": \"Slow\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+			+ "  {\"id\": \"slow\",  \"type\": \"text.regex\", \"pattern\": \"^(a|a)+\\\\1x\"},"
+			+ "  {\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"name.out\", \"to\": \"slow.text\"},"
+			+ "  {\"from\": \"slow.out\", \"to\": \"style.when\"}"
+			+ "]}");
+
+		Display display = engine.apply(filters, ItemValues.builder().name(as.toString()).quantity(1).build());
+
+		assertNull(display.getTextColour());
+		String errors = String.join("\n", filters.get(0).getRuntimeErrors());
+		assertTrue(errors, errors.contains("'slow'"));
+	}
+
 	@Test
 	public void wildcardFilterColoursAnItemWhoseNameMatches()
 	{

@@ -28,6 +28,11 @@ class Evaluation
 		return filter.node(source).output(new Evaluation(filter, source, item));
 	}
 
+	void error(String message)
+	{
+		filter.addRuntimeError("Node '" + nodeId + "' " + message);
+	}
+
 	boolean isTrue(String port)
 	{
 		return Boolean.TRUE.equals(input(port));

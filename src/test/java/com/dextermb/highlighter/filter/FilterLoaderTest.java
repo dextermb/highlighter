@@ -270,6 +270,20 @@ public class FilterLoaderTest
 	}
 
 	@Test
+	public void aRegexThatDoesNotCompileGivesAnErrorThatNamesTheNode()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad regex\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"re\", \"type\": \"text.regex\", \"pattern\": \"(rune\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'re'"));
+		assertTrue(error, error.contains("'pattern'"));
+	}
+
+	@Test
 	public void anUnknownNodeTypeGivesAnErrorThatNamesTheNode()
 	{
 		LoadResult result = loader.load("{"
