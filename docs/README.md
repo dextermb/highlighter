@@ -26,7 +26,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
-| Menu priority, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
+| Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
 | `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |
 | `TileItem`, `ItemSpawned`, `ItemDespawned`, `ItemQuantityChanged` | [ground-items/api.md](./ground-items/api.md) |
@@ -37,7 +37,8 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Who dropped a stack, group member names | [ground-items/ownership.md](./ground-items/ownership.md#who-dropped-a-stack) |
 | Despawn times of loot, drops, and world spawns | [ground-items/measurements.md](./ground-items/measurements.md) |
 | The core Ground Items plugin, `loot-filters`, Watchdog | [ground-items/existing-plugins.md](./ground-items/existing-plugins.md) |
-| Menu entries: move down, never remove | [ground-items/existing-plugins.md](./ground-items/existing-plugins.md#how-it-changes-the-menu) |
+| Menu entries: move down, sort, never remove | [ground-items/menu.md](./ground-items/menu.md) |
+| `setDeprioritized`, `PostMenuSort`, the order of the menu array | [ground-items/menu.md](./ground-items/menu.md#the-api) |
 | `GameStateChanged`, `getTickCount()` | [client-signals.md](./client-signals.md) |
 | `RuneScapeProfileChanged`, `getRSProfileKey()` | [client-signals.md](./client-signals.md#the-account) |
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |

@@ -58,6 +58,14 @@ public class NodeLabelsTest
 	}
 
 	@Test
+	public void theTwoMenuOrderNodesSayWhichWayTheyMoveTheItem()
+	{
+		assertEquals("Move down in menu", NodeLabels.name("menu.deprioritise"));
+		assertEquals("Move up in menu", NodeLabels.name("menu.prioritise"));
+		assertEquals("Style and menu", NodeLabels.heading("menu.prioritise"));
+	}
+
+	@Test
 	public void thePaletteGroupsTheTypesUnderHeadingsInAFixedOrder()
 	{
 		Map<String, List<String>> expected = new LinkedHashMap<>();

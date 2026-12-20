@@ -28,14 +28,15 @@ option that was rejected when the choice was close.
    for one named player is not possible, because a stack does not say who
    dropped it.
 9. **Hide from the menu means move down.** The hub rules forbid the
-   removal of menu entries, so the menu priority node moves them below
-   "Walk here".
+   removal of menu entries, so "Move down in menu" moves them below "Walk
+   here". "Move up in menu" is the opposite, inside the item entries (see
+   decision 39).
 10. **No import from the core Ground Items plugin.** The plugin does not
     make a first filter from the lists of the core plugin.
 11. **Few settings on the alert and menu nodes.** The loot beam has a
     colour only, the icon shows the item image, a sound has an ID, a
-    notification has a message, and a menu node has a colour at most. Each
-    is the smallest setting that does the job.
+    notification has a message, and a menu node has a colour or a number at
+    most. Each is the smallest setting that does the job.
 12. **An opacity is a percent.** A user who edits the file reads a percent
     more easily than a value from 0 to 255.
 13. **No colour constant.** No input takes a colour, so the node would have
@@ -133,3 +134,20 @@ option that was rejected when the choice was close.
     hover colour of the game, so the user can see which entry a click
     takes. The top-left text with the menu closed is the entry under the
     mouse, so it keeps its usual colours too.
+39. **Move up only among the item entries.** The sort never moves an item
+    across an entry of another type, so an item never goes above an NPC, an
+    object, a player, or "Walk here". `loot-filters` does the same, and the
+    hub accepts it (see [menu.md](./ground-items/menu.md)). A move above an
+    NPC or an object has no precedent for ground items.
+40. **A new node for move up.** `menu.prioritise` is a new type, so each
+    saved filter with `menu.deprioritise` still loads. Rejected: one node
+    with an "up" or "down" setting, which needs a migration of each saved
+    file.
+41. **A priority from 1 to 100, with no wire.** A higher number goes higher.
+    No negative number, because "Move down in menu" already moves an item
+    down. A wired number, for example the stack value, can come later
+    without a break of a saved file.
+42. **Move down wins, and two stacks take the highest priority.** A
+    deprioritised entry is not sorted. An entry cannot tell which of two
+    stacks of one item on one tile it takes, so it gets the highest
+    priority of the two.

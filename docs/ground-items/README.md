@@ -13,6 +13,7 @@ ground. The labels (API, Source, Measured, Not verified) are defined in
 | [ownership.md](./ownership.md) | Who owns a stack, who can see it, and what a plugin can know about the player who dropped it. |
 | [measurements.md](./measurements.md) | The measured times of loot, drops, and world spawns, the despawn tick, and the cases that are not tested. |
 | [existing-plugins.md](./existing-plugins.md) | How the core plugin, `loot-filters`, Watchdog, `who-dropped-it`, and other hub plugins work. |
+| [menu.md](./menu.md) | What a plugin can change in the menu of a ground item, what the hub accepts, and what other plugins do. |
 
 Related pages outside this folder:
 

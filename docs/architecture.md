@@ -58,7 +58,8 @@ GameTick             ──▶ tracker.tick(tickCount)
 GameStateChanged     ──▶ LOGIN_SCREEN: clear logout state, run the filters again
 WidgetLoaded         ──▶ a bank group: clear bank state, run the filters again
 RuneScapeProfileChanged ──▶ save the old account, load the new one
-MenuEntryAdded       ──▶ a ground item entry of a stack with the menu priority style: move it down
+MenuEntryAdded       ──▶ a ground item entry of a stack with "move down": move it down
+PostMenuSort         ──▶ menu closed: sort each run of item entries by the priority of its stack
 MenuOpened           ──▶ keep each ground item entry of a stack with a menu text colour
 BeforeRender         ──▶ menu open: colour each kept entry that the mouse does not hover
 ```

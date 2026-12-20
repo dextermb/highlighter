@@ -228,6 +228,14 @@ public class FilterEngineTest
 	}
 
 	@Test
+	public void aMoveUpNodeSetsItsPriority()
+	{
+		Display display = styleEveryItem("\"type\": \"menu.prioritise\", \"priority\": 7");
+
+		assertEquals(Integer.valueOf(7), display.getMenuPriority());
+	}
+
+	@Test
 	public void aMuteMenuNodeMakesTheMenuTextGrey()
 	{
 		Display display = styleEveryItem("\"type\": \"menu.mute\"");

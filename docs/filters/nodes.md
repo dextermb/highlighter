@@ -27,7 +27,7 @@ editor uses for a new node.
 | state | `state.variable` | `set`: boolean, `value`: number | number |
 | style | `style.label`, `style.notification` | `when`: boolean, `text`: text | none |
 | style | the other `style.*` nodes | `when`: boolean | none |
-| menu | `menu.deprioritise`, `menu.mute`, `menu.textColour` | `when`: boolean | none |
+| menu | `menu.deprioritise`, `menu.prioritise`, `menu.mute`, `menu.textColour` | `when`: boolean | none |
 
 There is no colour constant, because no input takes a colour.
 
@@ -188,5 +188,5 @@ the setting `colour`.
 
 ## The menu nodes
 
-`menu.deprioritise`, `menu.mute`, and `menu.textColour` change the
-right-click menu of a stack. [menu.md](./menu.md) tells what each one does.
+`menu.deprioritise`, `menu.prioritise`, `menu.mute`, and `menu.textColour`
+change the right-click menu of a stack. [menu.md](./menu.md) tells what each one does.

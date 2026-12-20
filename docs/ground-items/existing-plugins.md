@@ -49,11 +49,10 @@ with the name, the prices, and the config results added.
 
 ### How it changes the menu
 
-For hidden items, it calls `MenuEntry.setDeprioritized(true)`, and it sorts
-the menu entries again in `onClientTick`. It moves entries down. It does
-not remove them. (Source) The hub rules in `AGENTS.md` forbid "conditional
-menu entry removal", so a hub plugin that wants to hide an item from the
-menu can only move its entries down.
+For hidden items, it calls `MenuEntry.setDeprioritized(true)`. It moves
+entries down. It does not remove them. (Source) The menu changes of this
+plugin, of `loot-filters`, and of other hub plugins are in
+[menu.md](./menu.md).
 
 ## `loot-filters`
 
@@ -86,6 +85,11 @@ overlay only draws results.
 
 The cost: `findItem(TileItem)` reads every stack in the scene to find one
 match, so each despawn takes time in proportion to the number of stacks.
+
+### How it changes the menu
+
+It moves hidden items down, and it sorts the entries of the items by a
+number that a rule sets. See [menu.md](./menu.md#loot-filters).
 
 ### How it runs a filter
 

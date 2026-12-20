@@ -184,7 +184,7 @@ their labels.
 ```
 [name]  Item name ──▶ Text [junk] Regex match ──▶ a ┐
 [noted] Noted ──▶ In [loose] Not ──────────────▶ b ┴─ [both] And ──┬──▶ When  Hide label     Label and beam
-                                                                     └──▶ When  Menu priority
+                                                                     └──▶ When  Move down in menu
 
 pattern  ^(bones|big bones|ashes|vial|jug|bucket)$
 
