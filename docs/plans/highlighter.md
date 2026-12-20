@@ -26,11 +26,13 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
 - A graph with a cycle gives a load error that names a node in the cycle.
 - Each node names its outputs. A wire from an output that its node does
   not have, or from a node that does not exist, gives a load error.
+- Each input has a type. A wire whose output type does not fit the input,
+  or a wire into an input or a node that does not exist, gives a load
+  error. The types are in `Nodes`, next to the factories.
 
 Next, one test at a time:
 
-1. Loader errors for a wrong wire type, a wire into a missing node or
-   input, and a bad JSON file.
+1. A load error for a bad JSON file, and for a missing field.
 2. The engine reads a wire by the node ID only. This is enough while each
    node has one output. A node with two outputs needs the port too.
 3. The other style nodes, then the rest of the node table.
