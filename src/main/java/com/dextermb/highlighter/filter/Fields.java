@@ -3,6 +3,8 @@ package com.dextermb.highlighter.filter;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.awt.Color;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 final class Fields
 {
@@ -54,6 +56,19 @@ final class Fields
 			throw new BadField("has a '" + field + "' that is not true or false: " + value);
 		}
 		return value.getAsBoolean();
+	}
+
+	static Pattern pattern(JsonObject json, String field)
+	{
+		String value = text(json, field);
+		try
+		{
+			return Pattern.compile(value, Pattern.CASE_INSENSITIVE);
+		}
+		catch (PatternSyntaxException e)
+		{
+			throw new BadField("has a '" + field + "' that is not a regular expression: " + e.getDescription());
+		}
 	}
 
 	static Color colour(JsonObject json, String field)

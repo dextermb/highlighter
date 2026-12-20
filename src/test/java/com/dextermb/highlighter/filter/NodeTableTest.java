@@ -299,6 +299,23 @@ public class NodeTableTest
 				+ "{'from': 'test.out', 'to': 'hit.when'}"));
 	}
 
+	private boolean regex(String text, String pattern)
+	{
+		return matches(COINS,
+			"{'id': 'c', 'type': 'text', 'value': '" + text + "'},"
+				+ "{'id': 'test', 'type': 'text.regex', 'pattern': '" + pattern + "'}",
+			"{'from': 'c.out', 'to': 'test.text'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void regexMatchesAPatternAnywhereInTheTextWithNoCase()
+	{
+		assertTrue(regex("Nature rune", "^nat.*RUNE$"));
+		assertTrue(regex("Nature rune", "ture"));
+		assertFalse(regex("Bones", "^nat"));
+	}
+
 	@Test
 	public void equalsMatchesTwoEqualNumbersOnly()
 	{

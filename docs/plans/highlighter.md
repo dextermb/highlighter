@@ -50,18 +50,35 @@ Done, with a test for each item (package `com.dextermb.highlighter.filter`):
   in `NodeTableTest`. These nodes wait for a later step:
   - ticks to despawn, the counter, and the variable need the tick and the
     state (step 2),
-  - regex match needs the work limit (step 2),
   - the colour constant has no colour input to feed yet,
   - the menu node and four style nodes have no settings yet (open question
     10).
 
-Next, one test at a time:
+- `text.regex`, with the setting `pattern`. The loader compiles the
+  pattern, with no case. A pattern that does not compile is a load error.
+  The matcher reads the text through `LimitedText`, which throws after
+  100,000 `charAt` calls (open question 7). The node then gives `false`,
+  and `Filter.getRuntimeErrors()` names the node. JDK 17 runs `(a+)+b`
+  fast, so the test uses `^(a|a)+\1x`: a back-reference stops the
+  optimisation of the JDK. There is no cache of results for each text,
+  because the limit bounds each run, and such a cache has no size limit.
 
-1. The engine reads a wire by the node ID only. This is enough while each
-   node has one output. A node with two outputs needs the port too. No
-   node has two outputs yet, so no test can fail for this reason. Do this
-   step when the first such node comes.
-2. State, the regex limit, and the tracker, each at its own seam.
+Next, one slice at a time, each in its own worktree:
+
+1. State: the counter and variable nodes, the scopes, and the saved state
+   for each account.
+2. The tracker: one record for each stack, and the ticks-to-despawn node.
+3. The filter library: `order.json`, the load of the files, and the poll
+   of the file watcher.
+4. The plugin wiring: the events, the overlay, the menu, the other style
+   nodes, and the state signals.
+5. The sidebar panel.
+6. The graph editor: a model with tests, then the Swing window.
+7. The preview.
+8. The release tasks. Then the plan moves into `docs/`.
+
+The engine reads a wire by the node ID only. This is correct while each
+node has one output, `out`. No node has two outputs.
 
 The facts that this plan uses are in [ground-items/README.md](../ground-items/README.md),
 [client-signals.md](../client-signals.md), and

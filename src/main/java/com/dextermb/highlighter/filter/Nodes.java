@@ -11,6 +11,7 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 final class Nodes
 {
@@ -76,6 +77,33 @@ final class Nodes
 		putTextTest("text.startsWith", "text", "part", String::startsWith);
 		putTextTest("text.endsWith", "text", "part", String::endsWith);
 		putTextTest("text.equals", "left", "right", String::equals);
+		OUTPUT_TYPES.put("text.regex", "boolean");
+		INPUT_TYPES.put("text.regex.text", "text");
+		FACTORIES.put("text.regex", json ->
+		{
+			Pattern pattern = Fields.pattern(json, "pattern");
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					Object text = evaluation.input("text");
+					if (!(text instanceof String))
+					{
+						return false;
+					}
+					try
+					{
+						return pattern.matcher(new LimitedText((String) text)).find();
+					}
+					catch (LimitedText.TooMuchWork e)
+					{
+						evaluation.error("stopped its regular expression after " + LimitedText.WORK_LIMIT + " steps");
+						return false;
+					}
+				}
+			};
+		});
 		OUTPUT_TYPES.put("text.wildcard", "boolean");
 		INPUT_TYPES.put("text.wildcard.text", "text");
 		FACTORIES.put("text.wildcard", json ->
