@@ -36,6 +36,16 @@ final class Fields
 		throw new BadField("has a '" + field + "' that is not a number: " + value);
 	}
 
+	static int range(JsonObject json, String field, int min, int max)
+	{
+		long value = number(json, field);
+		if (value < min || value > max)
+		{
+			throw new BadField("has a '" + field + "' that is not from " + min + " to " + max + ": " + value);
+		}
+		return (int) value;
+	}
+
 	static Color colour(JsonObject json, String field)
 	{
 		String value = text(json, field);

@@ -229,6 +229,47 @@ public class FilterLoaderTest
 	}
 
 	@Test
+	public void anUnknownHideValueGivesAnErrorThatNamesTheValue()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad hide\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"hide\", \"type\": \"style.hideLabel\", \"hide\": \"everything\"}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'hide'"));
+		assertTrue(error, error.contains("everything"));
+	}
+
+	@Test
+	public void anOpacityAbove100GivesAnErrorThatNamesTheField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad opacity\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"back\", \"type\": \"style.textBackground\", \"colour\": \"#000000\", \"opacity\": 150}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'opacity'"));
+		assertTrue(error, error.contains("150"));
+	}
+
+	@Test
+	public void aBorderWidthBelowOneGivesAnErrorThatNamesTheField()
+	{
+		LoadResult result = loader.load("{"
+			+ "\"format\": 1, \"name\": \"Bad width\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"edge\", \"type\": \"style.border\", \"colour\": \"#000000\", \"width\": 0}],"
+			+ "\"connections\": []}");
+
+		assertEquals(1, result.getErrors().size());
+		String error = result.getErrors().get(0);
+		assertTrue(error, error.contains("'width'"));
+	}
+
+	@Test
 	public void anUnknownNodeTypeGivesAnErrorThatNamesTheNode()
 	{
 		LoadResult result = loader.load("{"
