@@ -1,0 +1,66 @@
+package com.dextermb.highlighter.editor;
+
+import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.ItemValues;
+import com.google.gson.Gson;
+import java.util.Arrays;
+import java.util.List;
+import static org.junit.Assert.assertEquals;
+import org.junit.Test;
+
+public class PreviewTest
+{
+	private final FilterLoader loader = new FilterLoader(new Gson());
+	private final FilterEngine engine = new FilterEngine();
+
+	private static final String RUNES = ("{'format': 1, 'name': 'Runes', 'flow': 'pass', 'stateScope': 'session',"
+		+ "'nodes': [{'id': 'name', 'type': 'item.name'}, {'id': 'rune', 'type': 'text.wildcard', 'pattern': '*rune*'},"
+		+ "{'id': 'colour', 'type': 'style.textColour', 'colour': '#FF00FF'}, {'id': 'label', 'type': 'style.label', 'text': 'rune!'}],"
+		+ "'connections': [{'from': 'name.out', 'to': 'rune.text'}, {'from': 'rune.out', 'to': 'colour.when'},"
+		+ "{'from': 'rune.out', 'to': 'label.when'}]}").replace('\'', '"');
+
+	@Test
+	public void eachStackGetsOneLineWithTheStylesThatTheGraphSets()
+	{
+		List<ItemValues> stacks = Arrays.asList(
+			ItemValues.builder().name("Nature rune").quantity(10).build(),
+			ItemValues.builder().name("Bones").quantity(1).build());
+
+		List<String> lines = Preview.run(loader, engine, RUNES, stacks);
+
+		assertEquals(Arrays.asList(
+			"Nature rune x10: text colour #FF00FF, label 'rune!'",
+			"Bones: no style"), lines);
+	}
+
+	@Test
+	public void aGraphThatDoesNotLoadGivesItsErrors()
+	{
+		List<String> lines = Preview.run(loader, engine, "{\"format\": 1, \"name\": \"Empty\"}",
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
+
+		assertEquals(4, lines.size());
+		assertEquals(true, lines.get(0).startsWith("Error: The file has no"));
+	}
+
+	@Test
+	public void everyStyleHasItsWordsInThePreview()
+	{
+		Gson gson = new Gson();
+		Graph graph = Graph.parse(gson, com.dextermb.highlighter.library.NewFilter.json(gson, "All"));
+		graph.addNode("boolean", 0, 0);
+		for (String type : Arrays.asList("style.textBackground", "style.border", "style.groundMarker", "style.hideLabel",
+			"style.lootBeam", "style.icon", "style.sound", "style.notification", "menu.deprioritise"))
+		{
+			String id = graph.addNode(type, 200, 0);
+			graph.connect("boolean", id, "when");
+		}
+
+		List<String> lines = Preview.run(loader, engine, graph.toJson(gson),
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
+
+		assertEquals(Arrays.asList("Bones: background #000000, border #FFFF00 1px, ground marker, hide label,"
+			+ " loot beam #FFFF00, icon, sound 3925, notification 'A highlighted item appeared', menu down"), lines);
+	}
+}

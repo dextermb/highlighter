@@ -358,7 +358,11 @@ public class HighlighterPlugin extends Plugin
 			open.toFront();
 			return;
 		}
-		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, () -> editors.remove(file));
+		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, done -> clientThread.invoke(() ->
+		{
+			List<ItemValues> values = tracker.currentValues();
+			SwingUtilities.invokeLater(() -> done.accept(values));
+		}), () -> editors.remove(file));
 		editors.put(file, window);
 		window.setVisible(true);
 	}
