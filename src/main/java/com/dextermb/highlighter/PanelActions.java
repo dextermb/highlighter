@@ -6,8 +6,6 @@ interface PanelActions
 
 	void importFilter();
 
-	void openFolder();
-
 	void setEnabled(String file, boolean on);
 
 	void move(String file, int places);

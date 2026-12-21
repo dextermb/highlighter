@@ -60,14 +60,13 @@ class HighlighterPanel extends PluginPanel
 		top.add(Box.createVerticalStrut(2));
 		top.add(Theme.left(small("Filters run from top to bottom.", Theme.MUTED)));
 		top.add(Box.createVerticalStrut(12));
-		JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
+		JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
 		buttons.setOpaque(false);
 		JButton create = button("New", "Make an empty filter", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT, this::askForName);
 		create.setIcon(Icons.plus(Theme.ON_ACCENT));
 		create.setIconTextGap(4);
 		buttons.add(create);
 		buttons.add(button("Import", "Copy a filter file into the filters folder", Theme.WINDOW, Theme.BODY, Theme.LINE, actions::importFilter));
-		buttons.add(button("Folder", "Open the filters folder", Theme.WINDOW, Theme.BODY, Theme.LINE, actions::openFolder));
 		buttons.setPreferredSize(new Dimension(0, 32));
 		buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 		top.add(Theme.left(buttons));
