@@ -9,7 +9,7 @@ is in `HighlighterPanel` and the package `editor`.
 ┌───────────────────────────────┐
 │ Highlighter                   │
 │ Filters run from top to bottom│
-│ [+ New]  [Import]  [Folder]   │
+│ [+ New]  [Import]            │
 ├───────────────────────────────┤
 │ ⠿ ☑ Clues                 [✎] │
 │     Stop                      │
@@ -31,7 +31,6 @@ is in `HighlighterPanel` and the package `editor`.
 | --- | --- |
 | + New | Asks for a name, then saves an empty filter with a free file name. |
 | Import | Opens `Filepath.Chooser`, then copies the chosen file into `filters/` with a free file name. |
-| Folder | Opens `filters/` with `LinkBrowser.open`. |
 | ⠿ (handle) | Drag it up or down. An orange line shows the new place. Release to move the filter, and write `order.json`. |
 | ☑ | Turns the filter on or off, and writes `order.json`. |
 | ✎ | Opens the filter in the editor. |

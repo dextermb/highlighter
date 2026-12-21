@@ -74,7 +74,6 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.GameEventManager;
 import net.runelite.client.util.ImageUtil;
-import net.runelite.client.util.LinkBrowser;
 
 @Slf4j
 @PluginDescriptor(
@@ -293,24 +292,6 @@ public class HighlighterPlugin extends Plugin
 				library.entries().forEach(entry -> taken.add(entry.getFile()));
 				String name = source.getFileName().replaceAll("(?i)\\.json$", "");
 				library.save(FileNames.free(name, taken), json);
-			});
-		}
-
-		@Override
-		public void openFolder()
-		{
-			executor.execute(() ->
-			{
-				try
-				{
-					Filepath filters = directory.joinSegment("filters");
-					filters.createDirectories();
-					LinkBrowser.open(filters.toString());
-				}
-				catch (IOException e)
-				{
-					log.warn("Highlighter cannot open the filters folder", e);
-				}
 			});
 		}
 
