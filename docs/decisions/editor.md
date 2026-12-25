@@ -24,21 +24,21 @@ pages of [decisions.md](../decisions.md).
     breaks each saved filter. The names tell the two nodes apart, and the
     palette shows them side by side. The name "Owner" was rejected, because
     it reads as the name of a player.
-99. **Only the - and + buttons zoom.** Rejected after a test in the
+100. **Only the - and + buttons zoom.** Rejected after a test in the
     client: a scroll zooms at the mouse pointer. It did not work well.
     Java gives a mouse wheel and a two-finger trackpad swipe as the same
     `MouseWheelEvent`, so a swipe zoomed too. Also rejected: a pinch zooms.
     AWT sends a pinch on macOS to `com.apple.eawt.event`. The module
     `java.desktop` contains that package but does not export it, and the
     hub forbids reflection.
-100. **Only Space + left drag pans.** A left drag on the empty canvas
+101. **Only Space + left drag pans.** A left drag on the empty canvas
     still draws a selection box. Rejected after a test in the client: a
     middle-button drag pans, and Shift + scroll pans sideways. They did
     not work well. Rejected: a left drag pans and Shift + drag draws the
     box, because it changes an action that users know. Rejected: a right
     drag pans, because the menu then opens at the release and not at the
     press.
-101. **One more view of room past the nodes.** Without it, a graph that
+102. **One more view of room past the nodes.** Without it, a graph that
     fits in the view cannot pan. A node position stays at 0 or more, so no
     saved file changes. Rejected: a canvas with no edge, because each node
     position can then be negative.
