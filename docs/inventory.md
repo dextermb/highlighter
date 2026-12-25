@@ -12,6 +12,9 @@ that styles a ground stack styles an inventory item.
 | Inventory outline | `inventory.outline` | `when`: boolean | `colour` |
 | Inventory label | `inventory.label` | `when`: boolean, `text`: text | `text`, `colour`, `position`: `bottomLeft`, `bottomRight`, or `topRight` |
 | On ground | `item.onGround` | none | none. Output: boolean |
+| In bank | `item.inBank` | none | none. Output: boolean |
+| In inventory | `item.inInventory` | none | none. Output: boolean |
+| Equipped | `item.equipped` | none | none. Output: boolean |
 
 ```json
 { "id": "outline", "type": "inventory.outline", "colour": "#AA00FF" }
@@ -23,8 +26,10 @@ that styles a ground stack styles an inventory item.
 - A text wired into `text` replaces the setting, as for `style.label`.
 - `topLeft` is not a choice, because the game draws the quantity there.
   Any other `position` is a load error that names the node.
-- The palette shows the two style nodes under the heading "Inventory", and
-  "On ground" under the heading Item.
+- The palette shows the two style nodes under the heading "Inventory".
+  It shows the four place nodes under the heading "Place", above Item.
+- Each item is in one place only, so one place node only is `true` for
+  it. The place of an item is in "The place of an item" below.
 - The ground nodes do not draw in the inventory, and the inventory nodes
   do not draw on the ground.
 
@@ -38,15 +43,17 @@ differences:
   `item.ownershipText` gives no value (see
   [filters/nodes.md](./filters/nodes.md#a-missing-value)).
 - It has no despawn time, so `item.ticksToDespawn` gives no value.
-- `item.onGround` is `false`. For a ground stack it is `true`. A value
-  that the code builds with no `onGround` is a ground stack.
+- Its place is the bank, the inventory, or the equipment, not the
+  ground. `ItemValues.place` holds it. A value that the code builds with
+  no `place` is a ground stack.
 
 ## The flow
 
 The flow does not change. A `stop` filter that matches an inventory item
 stops its group for that item, as on the ground. To keep a filter on the
-ground only, add `item.onGround` to its condition. `logic.not` gives the
-other meaning.
+ground only, add `item.onGround` to its condition. To keep it in one
+interface only, add `item.inBank`, `item.inInventory`, or
+`item.equipped`. `logic.not` gives the other meaning.
 
 An inventory item never calls `FilterEngine.appeared`. So no counter or
 variable changes, and no sound or notification comes from the inventory.
@@ -66,12 +73,27 @@ The inventory reads the state, as a normal run does.
 
 `WidgetItemOverlay.render` clips each item to its parent widget (Source).
 
+## The place of an item
+
+`Places.of` finds the place from the interface of
+`widgetItem.getWidget().getId()`:
+
+| Interface | Place | Node |
+| --- | --- | --- |
+| `InterfaceID.BANKMAIN`, `InterfaceID.SHARED_BANK` | `BANK` | In bank |
+| `InterfaceID.WORNITEMS` | `EQUIPMENT` | Equipped |
+| each other interface | `INVENTORY` | In inventory |
+
+So an item in a side panel of the inventory is in the inventory. The
+bank side, the deposit box, the shop, the GE, and trade are side panels.
+
 For each item, the overlay:
 
 1. Skips a bank placeholder, which is an item whose
    `getPlaceholderTemplateId()` is not `-1`. A placeholder is not an item
    that the player has.
-2. Asks `InventoryStyles` for the `Display` of the item ID and quantity.
+2. Asks `InventoryStyles` for the `Display` of the item ID, the
+   quantity, and the place.
 3. Draws the outline image at `widgetItem.getCanvasBounds()`.
 4. Draws the label with `FontManager.getRunescapeSmallFont()` and a
    `TextComponent`, which gives a shadow. Bottom left is at
@@ -82,7 +104,10 @@ For each item, the overlay:
 ## The two caches
 
 **`InventoryStyles`** (package `tracker`) keeps one `Display` for each
-item ID and quantity. It runs the filters on a miss only. It clears:
+item ID, quantity, and place. So one item can show one style in the bank
+and a different style in the inventory. It keeps one map for each place,
+so a lookup in each frame makes no new key object. It runs the filters
+on a miss only. It clears:
 
 - at each `GameTick`, because a tick can change a counter,
 - at each change of the filters (`setGroups`),
@@ -110,8 +135,10 @@ client thread (Source).
 ## The preview
 
 With the preview on, the editor lists each item of the inventory after the
-ground stacks, with "(inventory)" after its name. The text tells
-"inventory outline #AA00FF" or "inventory label 'Rune'".
+ground stacks, with "(inventory)" after its name. The place of each of
+these items is `INVENTORY`. The preview does not list the bank or the
+equipment. The text tells "inventory outline #AA00FF" or "inventory
+label 'Rune'".
 
 ## What other plugins do
 
@@ -127,3 +154,8 @@ ground stacks, with "(inventory)" after its name. The text tells
 - The client gives only the bank items that the bank view shows, not the
   items that are scrolled out of view.
 - `getCanvasBounds()` follows an item that the user drags.
+- An item in the bank is a dynamic child of `Bankmain.ITEMS`, and
+  `getWidget().getId()` gives the ID of that component.
+- The worn equipment view inside the bank interface does not draw,
+  because the overlay draws after `Bankmain.ITEMS` only. If it draws, its
+  items are "In bank", because the interface is `BANKMAIN`.

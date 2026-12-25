@@ -63,6 +63,7 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	static
 	{
+		HEADINGS.put("Place", Theme.GOOD);
 		HEADINGS.put("Item", Theme.NUMBER_TYPE);
 		HEADINGS.put("Constant", Theme.MUTED);
 		HEADINGS.put("Compare", Theme.WARNING);
@@ -71,6 +72,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		HEADINGS.put("Math", new Color(0xf0a060));
 		HEADINGS.put("State", new Color(0x7fd1e0));
 		HEADINGS.put("Style and menu", new Color(0xe879b9));
+		HEADINGS.put("Inventory", new Color(0xd8a657));
 	}
 
 	private final Graph graph;

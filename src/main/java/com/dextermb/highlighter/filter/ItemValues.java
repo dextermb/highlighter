@@ -19,5 +19,5 @@ public class ItemValues
 	Integer charges;
 	boolean unlimitedCharges;
 	@Builder.Default
-	boolean onGround = true;
+	Place place = Place.GROUND;
 }

@@ -41,7 +41,10 @@ final class Nodes
 		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
 		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
 		putItem("item.ownershipText", "text", item -> ownershipWord(item.getOwnership()));
-		putItem("item.onGround", "boolean", ItemValues::isOnGround);
+		putItem("item.onGround", "boolean", item -> item.getPlace() == Place.GROUND);
+		putItem("item.inBank", "boolean", item -> item.getPlace() == Place.BANK);
+		putItem("item.inInventory", "boolean", item -> item.getPlace() == Place.INVENTORY);
+		putItem("item.equipped", "boolean", item -> item.getPlace() == Place.EQUIPMENT);
 		putItem("item.charges", "number", item -> item.getCharges() == null ? null : (long) item.getCharges());
 		putItem("item.chargesText", "text", Nodes::chargesText);
 		OUTPUT_TYPES.put("item.ownership", "boolean");

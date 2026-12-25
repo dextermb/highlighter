@@ -7,6 +7,7 @@ import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.Hide;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.LoadResult;
+import com.dextermb.highlighter.filter.Place;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,7 +46,7 @@ public final class Preview
 		{
 			Display display = engine.apply(Collections.singletonList(result.getFilter()), stack);
 			String name = stack.getQuantity() > 1 ? stack.getName() + " x" + stack.getQuantity() : stack.getName();
-			if (!stack.isOnGround())
+			if (stack.getPlace() == Place.INVENTORY)
 			{
 				name += " (inventory)";
 			}

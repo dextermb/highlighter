@@ -12,7 +12,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
-| [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, `item.onGround`, and the two caches. |
+| [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
 | [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, "Infinity", what the charge plugins do, the measurement, how to add a missing item, and how to make the wiki list again. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
@@ -32,7 +32,8 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
-| `inventory.outline`, `inventory.label`, `item.onGround`, `WidgetItemOverlay`, bank placeholders | [inventory.md](./inventory.md) |
+| `inventory.outline`, `inventory.label`, `WidgetItemOverlay`, bank placeholders | [inventory.md](./inventory.md) |
+| `item.onGround`, `item.inBank`, `item.inInventory`, `item.equipped`, `Places`, `Place` | [inventory.md](./inventory.md#the-place-of-an-item) |
 | Filter groups, a stop in a group | [filters/README.md](./filters/README.md#groups) |
 | The group header, the group menu, rename, delete a group | [editor/sidebar.md](./editor/sidebar.md) |
 | `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |

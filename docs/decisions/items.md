@@ -13,11 +13,14 @@ pages of [decisions.md](../decisions.md).
     the inventory only, and the ground nodes on the ground only. A slot is
     36 × 32 pixels, so a ground label does not fit. Rejected: the ground
     nodes also draw in the inventory.
-58. **`item.onGround`, not a place value.** It keeps a filter on the
-    ground only, or in the interfaces only. Rejected: "In inventory",
-    because the bank and the equipment are also not the ground. Rejected:
-    a "Place" value from the group names, because a group name is free
-    text (decision 47).
+58. **A node for each place.** "On ground", "In bank", "In inventory",
+    and "Equipped" are under the heading "Place", above Item. Each item is
+    in one place, so a filter can keep to one interface. This replaces
+    the first choice, `item.onGround` only, because a user asked for a
+    bank-only and an inventory-only filter. Rejected: no node for the
+    equipment, and the equipment as "In inventory". Rejected: a "Place"
+    value from the group names, because a group name is free text
+    (decision 47).
 59. **The flow does not change.** A `stop` filter that matches an
     inventory item stops its group for that item. A user who wants a
     ground-only stop adds `item.onGround`.
@@ -37,10 +40,10 @@ pages of [decisions.md](../decisions.md).
 64. **Three label corners.** `bottomLeft` (the default, as Item
     Identification), `bottomRight`, and `topRight`. The game draws the
     quantity in the top-left corner. The label is not cut.
-65. **A value is a ground stack by default.** `ItemValues.onGround` is
-    `true` unless the code sets it. Only the inventory sets `false`, so a
-    test or a call site that does not know about the inventory stays
-    correct.
+65. **A value is a ground stack by default.** `ItemValues.place` is
+    `GROUND` unless the code sets it. Only the inventory overlay and the
+    preview set another place, so a test or a call site that does not
+    know about the inventory stays correct.
 
 ## Charges
 
@@ -109,3 +112,17 @@ pages of [decisions.md](../decisions.md).
 83. **The script waits between requests.** At least 1 second, and the
     `Retry-After` time on a 429, so that a run does not use up the quota
     of the wiki.
+
+## The place nodes
+
+84. **One `Place` value, not a flag for each place.** `ItemValues.place`
+    is `GROUND`, `INVENTORY`, `BANK`, or `EQUIPMENT`, and each place node
+    compares it with one value. So two place nodes cannot both be true.
+85. **The type id `item.onGround` stays.** Saved filters use it, and a
+    rename needs a migration. The new nodes also take the `item.` prefix,
+    and `NodeLabels.heading` sends the four types to "Place". Rejected: a
+    `place.` prefix, because the four nodes then have two prefixes.
+86. **The place comes from the interface of the widget.** The bank and
+    the shared bank are `BANK`, the equipment is `EQUIPMENT`, and each
+    other interface is `INVENTORY`. A side panel, such as the bank side
+    or the deposit box, shows the items of the inventory.

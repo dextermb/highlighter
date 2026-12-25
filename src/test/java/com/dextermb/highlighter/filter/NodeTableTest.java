@@ -399,18 +399,47 @@ public class NodeTableTest
 		assertFalse(matches(COINS, "{'id': 'c', 'type': 'boolean', 'value': false}", "{'from': 'c.out', 'to': 'hit.when'}"));
 	}
 
-	private boolean onGround(boolean onGround)
+	private boolean placeMatches(String type, Place place)
 	{
-		return matches(ItemValues.builder().name("Bones").quantity(1).onGround(onGround).build(),
-			"{'id': 'test', 'type': 'item.onGround'}",
+		return matches(ItemValues.builder().name("Bones").quantity(1).place(place).build(),
+			"{'id': 'test', 'type': '" + type + "'}",
 			"{'from': 'test.out', 'to': 'hit.when'}");
 	}
 
 	@Test
-	public void onGroundIsTrueForAGroundStackAndFalseForAnInventoryItem()
+	public void inBankIsTrueForAnItemInTheBankOnly()
 	{
-		assertTrue(onGround(true));
-		assertFalse(onGround(false));
+		assertTrue(placeMatches("item.inBank", Place.BANK));
+		assertFalse(placeMatches("item.inBank", Place.INVENTORY));
+		assertFalse(placeMatches("item.inBank", Place.EQUIPMENT));
+		assertFalse(placeMatches("item.inBank", Place.GROUND));
+	}
+
+	@Test
+	public void inInventoryIsTrueForAnItemInTheInventoryOnly()
+	{
+		assertTrue(placeMatches("item.inInventory", Place.INVENTORY));
+		assertFalse(placeMatches("item.inInventory", Place.BANK));
+		assertFalse(placeMatches("item.inInventory", Place.EQUIPMENT));
+		assertFalse(placeMatches("item.inInventory", Place.GROUND));
+	}
+
+	@Test
+	public void equippedIsTrueForAnItemInTheEquipmentOnly()
+	{
+		assertTrue(placeMatches("item.equipped", Place.EQUIPMENT));
+		assertFalse(placeMatches("item.equipped", Place.INVENTORY));
+		assertFalse(placeMatches("item.equipped", Place.BANK));
+		assertFalse(placeMatches("item.equipped", Place.GROUND));
+	}
+
+	@Test
+	public void onGroundIsTrueForAGroundStackOnly()
+	{
+		assertTrue(placeMatches("item.onGround", Place.GROUND));
+		assertFalse(placeMatches("item.onGround", Place.INVENTORY));
+		assertFalse(placeMatches("item.onGround", Place.BANK));
+		assertFalse(placeMatches("item.onGround", Place.EQUIPMENT));
 	}
 
 	private LoadResult loadRegexGroup(String pattern, int group, String textNode)
