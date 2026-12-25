@@ -300,6 +300,18 @@ public class FilterEngineTest
 	}
 
 	@Test
+	public void aMatchingStopFilterLetsTheNextGroupRun()
+	{
+		List<FilterGroup> groups = Arrays.asList(
+			new FilterGroup("foo bar", Collections.singletonList(colourFilter("stop", "*rune*", "#FFD700"))),
+			new FilterGroup("Rares", Collections.singletonList(colourFilter("pass", "*", "#FF0000"))));
+
+		Display display = engine.applyGroups(groups, ItemValues.builder().name("Nature rune").quantity(1).build());
+
+		assertEquals(new Color(0xFF, 0x00, 0x00), display.getTextColour());
+	}
+
+	@Test
 	public void theLowerOfTwoMatchingPassFiltersSetsTheColour()
 	{
 		List<Filter> filters = Arrays.asList(colourFilter("pass", "*rune*", "#FFD700"), colourFilter("pass", "*", "#FF0000"));

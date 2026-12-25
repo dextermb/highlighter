@@ -10,6 +10,8 @@ import java.util.List;
 
 final class OrderFile
 {
+	static final String DEFAULT_GROUP = "Filters";
+
 	private OrderFile()
 	{
 	}
@@ -17,50 +19,104 @@ final class OrderFile
 	static List<OrderEntry> read(Gson gson, String json)
 	{
 		List<OrderEntry> entries = new ArrayList<>();
-		try
+		for (OrderGroup group : readGroups(gson, json))
 		{
-			JsonElement parsed = gson.fromJson(json, JsonElement.class);
-			if (parsed == null || !parsed.isJsonObject() || !parsed.getAsJsonObject().has("filters")
-				|| !parsed.getAsJsonObject().get("filters").isJsonArray())
-			{
-				return entries;
-			}
-			for (JsonElement element : parsed.getAsJsonObject().getAsJsonArray("filters"))
-			{
-				if (!element.isJsonObject())
-				{
-					continue;
-				}
-				JsonObject entry = element.getAsJsonObject();
-				JsonElement file = entry.get("file");
-				JsonElement enabled = entry.get("enabled");
-				if (file != null && file.isJsonPrimitive())
-				{
-					boolean on = enabled == null || !enabled.isJsonPrimitive() || enabled.getAsBoolean();
-					entries.add(new OrderEntry(file.getAsString(), on));
-				}
-			}
-		}
-		catch (JsonParseException e)
-		{
-			return entries;
+			entries.addAll(group.getFilters());
 		}
 		return entries;
 	}
 
-	static String write(Gson gson, List<OrderEntry> entries)
+	static List<OrderGroup> readGroups(Gson gson, String json)
 	{
-		JsonArray filters = new JsonArray();
-		for (OrderEntry entry : entries)
+		List<OrderGroup> groups = new ArrayList<>();
+		try
 		{
+			JsonElement parsed = gson.fromJson(json, JsonElement.class);
+			if (parsed == null || !parsed.isJsonObject())
+			{
+				return groups;
+			}
+			JsonObject file = parsed.getAsJsonObject();
+			JsonElement listed = file.get("groups");
+			if (listed != null && listed.isJsonArray())
+			{
+				for (JsonElement element : listed.getAsJsonArray())
+				{
+					if (element.isJsonObject())
+					{
+						JsonObject group = element.getAsJsonObject();
+						groups.add(new OrderGroup(text(group.get("name")), flag(group.get("collapsed"), false), entries(group.get("filters"))));
+					}
+				}
+				return groups;
+			}
+			if (file.has("filters"))
+			{
+				groups.add(new OrderGroup(DEFAULT_GROUP, false, entries(file.get("filters"))));
+			}
+		}
+		catch (JsonParseException | IllegalStateException | UnsupportedOperationException e)
+		{
+			return new ArrayList<>();
+		}
+		return groups;
+	}
+
+	private static List<OrderEntry> entries(JsonElement filters)
+	{
+		List<OrderEntry> entries = new ArrayList<>();
+		if (filters == null || !filters.isJsonArray())
+		{
+			return entries;
+		}
+		for (JsonElement element : filters.getAsJsonArray())
+		{
+			if (!element.isJsonObject())
+			{
+				continue;
+			}
+			JsonObject entry = element.getAsJsonObject();
+			JsonElement file = entry.get("file");
+			if (file != null && file.isJsonPrimitive())
+			{
+				entries.add(new OrderEntry(file.getAsString(), flag(entry.get("enabled"), true)));
+			}
+		}
+		return entries;
+	}
+
+	private static String text(JsonElement value)
+	{
+		return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+	}
+
+	private static boolean flag(JsonElement value, boolean missing)
+	{
+		return value == null || !value.isJsonPrimitive() ? missing : value.getAsBoolean();
+	}
+
+	static String write(Gson gson, List<OrderGroup> groups)
+	{
+		JsonArray listed = new JsonArray();
+		for (OrderGroup group : groups)
+		{
+			JsonArray filters = new JsonArray();
+			for (OrderEntry entry : group.getFilters())
+			{
+				JsonObject object = new JsonObject();
+				object.addProperty("file", entry.getFile());
+				object.addProperty("enabled", entry.isEnabled());
+				filters.add(object);
+			}
 			JsonObject object = new JsonObject();
-			object.addProperty("file", entry.getFile());
-			object.addProperty("enabled", entry.isEnabled());
-			filters.add(object);
+			object.addProperty("name", group.getName());
+			object.addProperty("collapsed", group.isCollapsed());
+			object.add("filters", filters);
+			listed.add(object);
 		}
 		JsonObject file = new JsonObject();
-		file.addProperty("format", 1);
-		file.add("filters", filters);
+		file.addProperty("format", 2);
+		file.add("groups", listed);
 		return gson.toJson(file);
 	}
 }

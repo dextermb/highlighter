@@ -37,11 +37,12 @@ The plugin runs the filters again for a stack when:
 
 ## The order of filters
 
-The plugin runs the enabled filters from the top of the sidebar list to the
-bottom. Each filter has a `flow`:
+The plugin runs the enabled filters from the top of the sidebar to the
+bottom, group by group (see [Groups](#groups)). Each filter has a `flow`:
 
 - `pass`: the next filter runs.
-- `stop`: if this filter matches, no more filters run for that stack. A
+- `stop`: if this filter matches, no more filters of its group run for
+  that stack. The run goes on with the first filter of the next group. A
   filter that does not match never stops the run.
 
 When two filters set the same property, the lower filter wins.
@@ -55,6 +56,27 @@ Last    pass   colour = red          never runs when Junk matches
 
 a stack that matches all four ──▶ colour = gold, label = "clue", hide label
 ```
+
+## Groups
+
+Each filter is in exactly one group. A group has a name and a collapsed
+state only. The name is free text, such as "foo bar", and has no meaning
+to the plugin. A group does not limit where its filters run.
+
+```
+foo bar   Clues    stop   matches ──▶ the run of foo bar ends here
+          Runes    pass   does not run
+Rares     Outline  pass   runs
+          Herbs    stop   matches ──▶ the run of Rares ends here
+Last      Labels   pass   runs
+```
+
+- The lower filter wins across all groups. So a style from "Last"
+  overrides the same style from "foo bar".
+- A collapsed group still runs. Collapse changes the sidebar only.
+- `FilterEngine.appeared` gives the new stack to each enabled filter of
+  each group, because a stop does not limit state (see
+  [state.md](./state.md)).
 
 In one graph, two style nodes can set the same property. The later node in
 the file wins. The style nodes add up: one condition can feed many style
@@ -81,6 +103,9 @@ shows nothing, so the core Ground Items plugin can still show it.
 
 The filters are in the package `com.dextermb.highlighter.filter`. The tests
 go through two seams: `FilterLoader.load(json)` gives a `LoadResult`, and
-`FilterEngine.apply(filters, itemValues)` gives a `Display`.
+`FilterEngine.applyGroups(groups, itemValues)` gives a `Display`. A
+`FilterGroup` is a name and a list of filters.
+`FilterEngine.apply(filters, itemValues)` runs one list as one group, for
+the editor preview and the tests.
 `FilterEngine.appeared(filters, itemValues)` is the only call that changes
 state (see [state.md](./state.md)).

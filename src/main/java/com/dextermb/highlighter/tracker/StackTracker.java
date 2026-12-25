@@ -2,7 +2,9 @@ package com.dextermb.highlighter.tracker;
 
 import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.ItemValues;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -13,6 +15,7 @@ public class StackTracker<K, L>
 {
 	private final FilterEngine engine;
 	private final Map<K, TrackedStack<K, L>> stacks = new LinkedHashMap<>();
+	private List<FilterGroup> groups = Collections.emptyList();
 	private List<Filter> filters = Collections.emptyList();
 	private int tick;
 	private Alerts alerts = new Alerts()
@@ -40,7 +43,18 @@ public class StackTracker<K, L>
 
 	public void filtersChanged(List<Filter> filters)
 	{
-		this.filters = filters;
+		groupsChanged(Collections.singletonList(new FilterGroup("", filters)));
+	}
+
+	public void groupsChanged(List<FilterGroup> groups)
+	{
+		this.groups = groups;
+		List<Filter> all = new ArrayList<>();
+		for (FilterGroup group : groups)
+		{
+			all.addAll(group.getFilters());
+		}
+		filters = all;
 		runAll();
 	}
 
@@ -90,7 +104,7 @@ public class StackTracker<K, L>
 
 	private void run(TrackedStack<K, L> stack)
 	{
-		stack.setDisplay(engine.apply(filters, now(stack)), alerts);
+		stack.setDisplay(engine.applyGroups(groups, now(stack)), alerts);
 	}
 
 	private ItemValues now(TrackedStack<K, L> stack)

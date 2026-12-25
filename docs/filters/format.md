@@ -6,7 +6,7 @@ This page tells where the plugin keeps its files, and what each file holds.
 
 ```
 ~/.runelite/plugin-data/highlighter/
-  order.json            the order of the filters, and which are on
+  order.json            the groups, the order of the filters, and which are on
   filters/
     runes.json          one file for each filter
   state/
@@ -106,32 +106,53 @@ every 1 s:
   list filters/*.json
   a new or changed file ──▶ load it
   a missing file        ──▶ remove its filter
-  something changed     ──▶ publish the rows to the sidebar and the filters to the tracker
+  something changed     ──▶ publish the groups to the sidebar and to the tracker
 ```
 
 - A file that does not load keeps its last good version, which still runs.
   The sidebar shows the error.
-- A file with no entry in `order.json` goes to the bottom of the list,
-  turned on. An entry for a missing file goes away.
+- A file with no entry in `order.json` goes to the bottom of the last
+  group, turned on. An entry for a missing file goes away.
 - When the plugin writes a file, it keeps the new stamp. So the next poll
   does not load that file again.
-- A bad `order.json` reads as an empty order, so each filter is on, in the
-  order of the file names.
+- A bad or missing `order.json` reads as one empty group, "Filters". So
+  each filter goes into it, turned on, in the order of the file names.
 
 ## order.json
 
+The plugin writes `format` 2. Each group has a name, a collapsed state,
+and its filters in order (see [README.md](./README.md#groups)).
+
 ```json
 {
-  "format": 1,
-  "filters": [
-    { "file": "clues.json", "enabled": true },
-    { "file": "runes.json", "enabled": true },
-    { "file": "junk.json",  "enabled": false }
+  "format": 2,
+  "groups": [
+    {
+      "name": "foo bar",
+      "collapsed": false,
+      "filters": [
+        { "file": "clues.json", "enabled": true },
+        { "file": "junk.json",  "enabled": false }
+      ]
+    },
+    { "name": "Rares", "collapsed": true, "filters": [ { "file": "runes.json", "enabled": true } ] }
   ]
 }
 ```
 
-An entry with no `enabled` is on.
+- An entry with no `enabled` is on. A group with no `collapsed` is open.
+- A group name is free text: 1 to 40 characters, with the spaces at each
+  end removed, and unique with no case. `GroupNames.problem` checks it.
+- A group with a bad or taken name gets a free name: `Group`, `Group 2`,
+  and so on.
+- A file in two groups stays in the first group only.
+- A file of `format` 1 has a `filters` list and no groups. It reads as one
+  group, "Filters", so a `stop` works as it did before groups. The next
+  write is `format` 2:
+
+```json
+{ "format": 1, "filters": [ { "file": "clues.json", "enabled": true } ] }
+```
 
 ## A state file
 

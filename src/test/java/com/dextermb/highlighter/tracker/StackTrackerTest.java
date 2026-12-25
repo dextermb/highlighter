@@ -3,6 +3,7 @@ package com.dextermb.highlighter.tracker;
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.LoadResult;
@@ -56,6 +57,25 @@ public class StackTrackerTest
 		tracker.spawned("a", 0, "tile-a", item("Nature rune", 10), Despawn.NO_TIMER, 5);
 
 		assertEquals("hit", display("a").getLabel());
+	}
+
+	@Test
+	public void aStopInOneGroupLetsTheNextGroupStyleTheStack()
+	{
+		Filter stopRunes = load("{'format': 1, 'name': 'Stop', 'flow': 'stop', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'name', 'type': 'item.name'}, {'id': 'rune', 'type': 'text.wildcard', 'pattern': '*rune*'},"
+			+ "{'id': 'hit', 'type': 'style.label', 'text': 'first'}],"
+			+ "'connections': [{'from': 'name.out', 'to': 'rune.text'}, {'from': 'rune.out', 'to': 'hit.when'}]}");
+		Filter always = load("{'format': 1, 'name': 'Always', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true}, {'id': 'hit', 'type': 'style.label', 'text': 'second'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'hit.when'}]}");
+		tracker.groupsChanged(java.util.Arrays.asList(
+			new FilterGroup("foo bar", Collections.singletonList(stopRunes)),
+			new FilterGroup("Rares", Collections.singletonList(always))));
+
+		tracker.spawned("a", 0, "tile-a", item("Nature rune", 10), Despawn.NO_TIMER, 5);
+
+		assertEquals("second", display("a").getLabel());
 	}
 
 	private Filter runesSeenAtLeast(int count)

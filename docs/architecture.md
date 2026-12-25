@@ -39,9 +39,10 @@ game can check them.
 - A filter delete goes to the client thread first, to remove the state
   from memory, then to the executor, to delete the files (see
   [editor/file-actions.md](./editor/file-actions.md#delete-filter)).
-- After each change of the library, `publish()` sends the rows to the
-  panel on the Swing thread, and the filters to the tracker on the client
-  thread.
+- After each change of the library, `publish()` sends a `GroupRow` for
+  each group to the panel on the Swing thread, and the enabled filters of
+  each group (`FilterLibrary.enabledGroups()`) to the tracker on the
+  client thread, through `StackTracker.groupsChanged`.
 - The first editor window reads `sounds.tsv` from the plugin jar, on the
   Swing thread. The plugin keeps the names after that. The file is in the
   jar, not on the disk, so the read does not go through `Filepath`.

@@ -127,6 +127,38 @@ public final class Icons
 		});
 	}
 
+	public static Icon chevron(Color colour, boolean open)
+	{
+		return icon(12, 12, colour, g ->
+		{
+			Path2D path = new Path2D.Double();
+			if (open)
+			{
+				path.moveTo(3, 4.5);
+				path.lineTo(6, 7.5);
+				path.lineTo(9, 4.5);
+			}
+			else
+			{
+				path.moveTo(4.5, 3);
+				path.lineTo(7.5, 6);
+				path.lineTo(4.5, 9);
+			}
+			g.draw(path);
+		});
+	}
+
+	public static Icon more(Color colour)
+	{
+		return icon(14, 14, colour, g ->
+		{
+			for (int column = 0; column < 3; column++)
+			{
+				g.fill(new Ellipse2D.Double(1.5 + column * 4.5, 5.5, 2.5, 2.5));
+			}
+		});
+	}
+
 	public static Icon dot(Color colour, int size)
 	{
 		return icon(size, size, colour, g -> g.fill(new Ellipse2D.Double(0, 0, size, size)));
