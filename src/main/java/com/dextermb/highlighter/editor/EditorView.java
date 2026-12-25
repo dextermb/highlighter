@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.NodeCatalog;
+import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
@@ -55,11 +56,14 @@ class EditorView extends JPanel
 		void preview(boolean on);
 
 		void deleteFilter();
+
+		void play(int soundId);
 	}
 
 	private static final int TEXT_WIDTH = 280;
 
 	private final Listener listener;
+	private final SoundNames sounds;
 	private final Palette palette;
 	private final JScrollPane scroll = new JScrollPane();
 	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
@@ -81,10 +85,11 @@ class EditorView extends JPanel
 	private String message;
 	private String hint;
 
-	EditorView(String file, Listener listener)
+	EditorView(String file, SoundNames sounds, Listener listener)
 	{
 		super(new BorderLayout());
 		this.listener = listener;
+		this.sounds = sounds;
 		setBackground(Theme.WINDOW);
 		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
 		add(toolbar(), BorderLayout.NORTH);
@@ -494,6 +499,10 @@ class EditorView extends JPanel
 
 	private JComponent settingField(String id, String type, String key, JsonElement value)
 	{
+		if ("style.sound".equals(type) && "soundId".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		{
+			return soundField(id, key, value);
+		}
 		List<String> choices = NodeCatalog.choices(type, key);
 		if (!choices.isEmpty())
 		{
@@ -579,6 +588,15 @@ class EditorView extends JPanel
 		return field;
 	}
 
+	private JComponent soundField(String id, String key, JsonElement value)
+	{
+		JPanel field = column();
+		field.add(Theme.left(Theme.label("Sound", Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		field.add(Theme.left(new SoundField(sounds, listener::play, value.getAsInt(), text -> applySetting(id, key, value, text))));
+		return field;
+	}
+
 	private static void recolour(JLabel swatch, String text)
 	{
 		Color colour = GraphCanvas.colour(text);
@@ -630,6 +648,8 @@ class EditorView extends JPanel
 				return "Yes when one of the ticked owners owns the stack. Anyone's also matches a stack with no owner.";
 			case "item.ownershipText":
 				return "Gives Mine, My group, Other player or No owner. Wire it into Format text to show it in a label.";
+			case "style.sound":
+				return "Search by name, or type an ID. Play uses medium volume, so you hear the sound when game sounds are muted.";
 			case "style.despawnCountdown":
 				return "A stack with no timer shows no countdown.";
 			case "style.label":

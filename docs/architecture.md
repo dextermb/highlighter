@@ -12,9 +12,10 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
 | `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
+| `sound` | `SoundNames`: the name of each sound ID, and the search | none |
 | root | `HighlighterPlugin`, the overlay, the beams, the panel, `FilepathStore` | yes |
 
-The packages `filter`, `tracker`, and `library`, and the model classes of
+The packages `filter`, `tracker`, `library`, and `sound`, and the model classes of
 `editor`, have unit tests. Each takes its boundaries as parameters: the
 tracker gets the key and the location as type parameters, and the library
 gets a `FileStore`. The tests use `MemoryStore` for the files. The Swing
@@ -30,6 +31,7 @@ game can check them.
 | Give the filters to the tracker, and run them | the client thread, through `clientThread.invoke()` |
 | Each event, and each tick | the client thread |
 | The sidebar, the editor, and the preview | the Swing event dispatch thread |
+| Play in the editor | the client thread, through `clientThread.invoke()` |
 
 - `FilterLibrary` runs on the executor only, so it has no locks. Each
   sidebar action goes to the executor too.
@@ -40,6 +42,9 @@ game can check them.
 - After each change of the library, `publish()` sends the rows to the
   panel on the Swing thread, and the filters to the tracker on the client
   thread.
+- The first editor window reads `sounds.tsv` from the plugin jar, on the
+  Swing thread. The plugin keeps the names after that. The file is in the
+  jar, not on the disk, so the read does not go through `Filepath`.
 - `shutDown()` cancels the poll and the periodic save, sends a last save to
   the executor, then calls `shutdown()`. It does not call `shutdownNow()`,
   so that the last save ends. It does not wait.
