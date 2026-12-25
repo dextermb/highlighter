@@ -139,5 +139,5 @@ window is the rule of Charges Improved.
 Moon armour and the Serpentine helm also lose charges for time in combat,
 and other items lose charges for each attack or hit. The plugin does not
 count them, because no developer could measure their Check messages. To
-help, send the exact text of the Check message of such an item, with the
-item name, to the developers.
+help, use such an item in the development client, and send the log (see
+[measure.md](./measure.md)).

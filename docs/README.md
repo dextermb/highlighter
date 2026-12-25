@@ -15,6 +15,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
 | [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, "Infinity", what the charge plugins do, the measurement, how to add a missing item, and how to make the wiki list again. |
 | [charges/barrows.md](./charges/barrows.md) | The charges of a Barrows piece: the Check, the count down in combat, the degrade, the save, and the measurement. |
+| [charges/measure.md](./charges/measure.md) | How a tester measures an item that degrades with the `DEBUG` logs of Highlighter, and what to send. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
@@ -31,6 +32,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | A regex group, text to number, number to text | [filters/nodes.md](./filters/nodes.md#the-group-of-a-regex-group) |
 | `item.charges`, `item.chargesText`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
+| `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |

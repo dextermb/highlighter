@@ -80,7 +80,14 @@ file in public.
 
 ## The measurement build
 
-The plugin holds no measurement code. The class `GroundItemProbe` logs the
+Two probes log the events that the docs need, at `DEBUG` level:
+
+- `WearLog` logs the items that degrade. It is in the plugin, and logs
+  only at `DEBUG`, so only the development client shows its lines. See
+  [charges/measure.md](./charges/measure.md).
+- `GroundItemProbe` logs the ground items. It is only in a commit.
+
+The class `GroundItemProbe` logs the
 events that the docs need, at `DEBUG` level. It is in commit `d9b4010`:
 
 ```sh
