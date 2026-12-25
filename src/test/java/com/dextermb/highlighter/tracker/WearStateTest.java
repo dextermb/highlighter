@@ -1,13 +1,15 @@
 package com.dextermb.highlighter.tracker;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 
 import com.dextermb.highlighter.filter.BarrowsCheck;
 import com.dextermb.highlighter.filter.BarrowsPiece;
-import com.dextermb.highlighter.filter.CombatClock.Phase;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -28,24 +30,18 @@ public class WearStateTest
 	}
 
 	@Test
-	public void aWornPieceLosesOnePointAtTheStartOfCombatAndOneForEachNinetyTicks()
+	public void aLostPointComesOffEachWornPieceOnly()
 	{
 		WearState wear = new WearState();
 		wear.checked(new BarrowsCheck(BarrowsPiece.DHAROK_BODY, 17));
 		wear.checked(new BarrowsCheck(BarrowsPiece.VERAC_LEGS, 20));
-		Set<BarrowsPiece> worn = Collections.singleton(BarrowsPiece.DHAROK_BODY);
+		wear.checked(new BarrowsCheck(BarrowsPiece.KARIL_BODY, 30));
+		Set<BarrowsPiece> worn = EnumSet.of(BarrowsPiece.DHAROK_BODY, BarrowsPiece.VERAC_LEGS);
 
-		wear.tick(Phase.STARTED, worn);
+		assertTrue(wear.lose(worn));
 		assertEquals(Integer.valueOf(766), wear.charges(ItemID.BARROWS_DHAROK_BODY_100));
-		for (int i = 0; i < 88; i++)
-		{
-			wear.tick(Phase.IN, worn);
-		}
-		wear.tick(Phase.OUT, worn);
-		assertEquals(Integer.valueOf(766), wear.charges(ItemID.BARROWS_DHAROK_BODY_100));
-		wear.tick(Phase.IN, worn);
-		assertEquals(Integer.valueOf(765), wear.charges(ItemID.BARROWS_DHAROK_BODY_100));
-		assertEquals(Integer.valueOf(770), wear.charges(ItemID.BARROWS_VERAC_LEGS_100));
+		assertEquals(Integer.valueOf(769), wear.charges(ItemID.BARROWS_VERAC_LEGS_100));
+		assertEquals(Integer.valueOf(780), wear.charges(ItemID.BARROWS_KARIL_BODY_100));
 	}
 
 	@Test
@@ -53,7 +49,7 @@ public class WearStateTest
 	{
 		WearState wear = new WearState();
 		wear.checked(new BarrowsCheck(BarrowsPiece.DHAROK_BODY, 0));
-		wear.tick(Phase.STARTED, Collections.singleton(BarrowsPiece.DHAROK_BODY));
+		assertFalse(wear.lose(Collections.singleton(BarrowsPiece.DHAROK_BODY)));
 		assertEquals(Integer.valueOf(0), wear.charges(ItemID.BARROWS_DHAROK_BODY_25));
 	}
 

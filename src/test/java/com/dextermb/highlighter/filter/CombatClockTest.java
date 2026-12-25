@@ -1,34 +1,48 @@
 package com.dextermb.highlighter.filter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class CombatClockTest
 {
 	@Test
-	public void combatStartsWithAnAttackAndEndsAfterSixteenQuietTicks()
+	public void eachNinetiethTickInCombatIsDue()
 	{
 		CombatClock clock = new CombatClock();
-		assertEquals(CombatClock.Phase.OUT, clock.tick(10));
-		clock.attacked(11);
-		assertEquals(CombatClock.Phase.STARTED, clock.tick(11));
-		assertEquals(CombatClock.Phase.IN, clock.tick(12));
-		assertEquals(CombatClock.Phase.IN, clock.tick(27));
-		assertEquals(CombatClock.Phase.OUT, clock.tick(28));
+		int due = 0;
+		for (int tick = 1; tick <= 180; tick++)
+		{
+			if (tick % 5 == 1)
+			{
+				clock.attacked(tick);
+			}
+			if (clock.tick(tick))
+			{
+				due++;
+				assertTrue(tick == 90 || tick == 180);
+			}
+		}
+		assertEquals(2, due);
 	}
 
 	@Test
-	public void anotherAttackKeepsCombatGoing()
+	public void theCountStopsAfterEightQuietTicksAndGoesOnAtTheNextFight()
 	{
 		CombatClock clock = new CombatClock();
 		clock.attacked(1);
-		clock.tick(1);
-		clock.attacked(15);
-		assertEquals(CombatClock.Phase.IN, clock.tick(15));
-		assertEquals(CombatClock.Phase.IN, clock.tick(31));
-		assertEquals(CombatClock.Phase.OUT, clock.tick(32));
-		clock.attacked(40);
-		assertEquals(CombatClock.Phase.STARTED, clock.tick(40));
+		for (int tick = 1; tick < 100; tick++)
+		{
+			assertFalse(clock.tick(tick));
+		}
+		for (int tick = 100; tick < 181; tick++)
+		{
+			clock.attacked(tick);
+			assertFalse(clock.tick(tick));
+		}
+		clock.attacked(181);
+		assertTrue(clock.tick(181));
 	}
 }
