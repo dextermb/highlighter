@@ -96,9 +96,10 @@ pages of [decisions.md](../decisions.md).
 78. **A daily count gives no value.** "Ardougne cloak 2" and "3" have a
     daily count of farm teleports, which only the chat messages give, for
     the player's own cloak (decision 66).
-79. **The Barrows items give no value.** The wiki gives no count for
-    them, only the wear in the name. Rejected: the 1,000 of Charges
-    Improved, because it is the unit of that plugin.
+79. **A Barrows piece gives 1,000 when repaired and 0 when broken.**
+    The wiki states 1,000 points in 4 quarters of 250. At 100 to 25, the
+    count comes from the Check (decision 87). Rejected before: the 1,000
+    of Charges Improved, because it came from that plugin.
 80. **Credit to the wiki.** `WikiCharges` comes from the OSRS Wiki, and
     `KnownCharges` was checked on its pages. The lists hold item IDs and
     counts, which are facts, and no data from another plugin.
@@ -126,3 +127,36 @@ pages of [decisions.md](../decisions.md).
     the shared bank are `BANK`, the equipment is `EQUIPMENT`, and each
     other interface is `INVENTORY`. A side panel, such as the bank side
     or the deposit box, shows the items of the inventory.
+
+## Barrows wear
+
+See [charges/barrows.md](../charges/barrows.md).
+
+87. **The player clicks "Check", and the plugin reads the message.** The
+    plugin adds no menu entry and sends nothing to the server.
+88. **The click names the piece, and the message gives the percentage.**
+    The message names the slot, so it cannot tell an Echo piece from
+    Ahrim's, and a worn piece gives item ID -1 in the click.
+89. **One value for each piece: the points left in its quarter.** The
+    game shares the progress of all copies of a piece (the wiki), and the
+    tier of each copy comes from its item ID.
+90. **The count down: 1 point at the start of combat, and 1 for each 90
+    ticks in combat.** "In combat" is an own hitsplat on another actor in
+    the last 16 ticks. This is the only rule that fitted the measurement.
+    Rejected: the 8-tick window of Charges Improved, and `isMine()` alone,
+    which is also true for a hit on the player.
+91. **A degrade gives 250 points.** The new quarter starts full (the wiki,
+    and the measurement), so the count is exact at each degrade.
+92. **No value before a Check**, as for any item with no known count.
+    Rejected: "?", as Charges Improved shows.
+93. **The points go in `wear/<account>.json`,** with the plugin's own
+    files, not in the RuneLite config. `state/<account>/` holds only filter
+    state, so the file has its own folder.
+94. **Only Barrows.** Moon armour, the Serpentine helm, and the items that
+    lose a charge for each attack wait for a measurement of their Check
+    messages. Rejected: the message text of Charges Improved, because it
+    is data from another plugin.
+95. **A switch in the RuneLite settings turns the wear tracking off.** It
+    is on by default, because it sends nothing to a server. The config
+    group is `highlighter`, the `internalName` of the plugin, which the hub
+    keeps unique.

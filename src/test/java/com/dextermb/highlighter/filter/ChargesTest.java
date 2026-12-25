@@ -52,10 +52,11 @@ public class ChargesTest
 	}
 
 	@Test
-	public void aBarrowsItemHasNoCharges()
+	public void aRepairedBarrowsPieceHasAThousandAndABrokenPieceNone()
 	{
-		assertNull(Charges.of(ItemID.BARROWS_AHRIM_HEAD, "Ahrim's hood"));
-		assertNull(Charges.of(ItemID.BARROWS_AHRIM_HEAD_BROKEN, "Ahrim's hood 0"));
+		assertEquals(Integer.valueOf(1000), Charges.of(ItemID.BARROWS_AHRIM_HEAD, "Ahrim's hood"));
+		assertEquals(Integer.valueOf(1000), Charges.of(ItemID.BARROWS_AHRIM_LEGS_ORNAMENT, "Echo ahrim's robeskirt"));
+		assertEquals(Integer.valueOf(0), Charges.of(ItemID.BARROWS_AHRIM_HEAD_BROKEN, "Ahrim's hood 0"));
 		assertNull(Charges.of(ItemID.BARROWS_AHRIM_HEAD_100, "Ahrim's hood 100"));
 	}
 
