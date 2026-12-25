@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -204,5 +205,27 @@ public class FilterLibraryTest
 		assertFalse(store.get("order.json").contains("runes.json"));
 		assertFalse(library.poll());
 		assertEquals(java.util.Collections.singletonList("clues.json"), files());
+	}
+
+	@Test
+	public void aSaveThatCannotWriteTheFileFailsAndAddsNoFilter()
+	{
+		store.failWrites("Disk full");
+
+		SaveResult result = library.trySave("runes.json", filter("Runes"));
+
+		assertEquals("Not saved. The file cannot be written: Disk full. Your changes are still in the editor.", result.message());
+		assertTrue(library.entries().isEmpty());
+		assertNull(store.get("order.json"));
+	}
+
+	@Test
+	public void aSaveThatWritesTheFileAddsTheFilterWithNoMessage()
+	{
+		SaveResult result = library.trySave("runes.json", filter("Runes"));
+
+		assertNull(result.message());
+		assertEquals(filter("Runes"), store.get("filters/runes.json"));
+		assertEquals(1, library.enabledFilters().size());
 	}
 }

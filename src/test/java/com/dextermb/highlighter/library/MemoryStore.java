@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.library;
 
 import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,12 @@ class MemoryStore implements FileStore
 	private final Map<String, String> files = new TreeMap<>();
 	private final Map<String, Long> times = new TreeMap<>();
 	private long clock;
+	private String writeFailure;
+
+	void failWrites(String reason)
+	{
+		writeFailure = reason;
+	}
 
 	void put(String path, String content)
 	{
@@ -79,8 +86,12 @@ class MemoryStore implements FileStore
 	}
 
 	@Override
-	public void write(String path, String content)
+	public void write(String path, String content) throws IOException
 	{
+		if (writeFailure != null)
+		{
+			throw new IOException(writeFailure);
+		}
 		put(path, content);
 	}
 

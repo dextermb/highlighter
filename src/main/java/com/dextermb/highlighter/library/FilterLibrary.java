@@ -93,6 +93,18 @@ public class FilterLibrary
 		return errors.get(file);
 	}
 
+	public SaveResult trySave(String file, String json)
+	{
+		try
+		{
+			return SaveResult.written(save(file, json));
+		}
+		catch (IOException e)
+		{
+			return SaveResult.failed(e.getMessage());
+		}
+	}
+
 	public void delete(String file) throws IOException
 	{
 		store.delete(FILTERS + "/" + file);
