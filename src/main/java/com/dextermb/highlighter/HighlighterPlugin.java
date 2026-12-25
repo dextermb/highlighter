@@ -2,8 +2,8 @@ package com.dextermb.highlighter;
 
 import com.dextermb.highlighter.editor.EditorWindow;
 import com.dextermb.highlighter.filter.Display;
-import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
+import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.FilterState;
 import com.dextermb.highlighter.filter.FilterStates;
@@ -14,7 +14,8 @@ import com.dextermb.highlighter.filter.StateCodec;
 import com.dextermb.highlighter.filter.StateScope;
 import com.dextermb.highlighter.library.FileNames;
 import com.dextermb.highlighter.library.FilterLibrary;
-import com.dextermb.highlighter.library.LibraryRow;
+import com.dextermb.highlighter.library.GroupRow;
+import com.dextermb.highlighter.library.LibraryGroup;
 import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
 import com.dextermb.highlighter.library.SaveResult;
@@ -122,7 +123,7 @@ public class HighlighterPlugin extends Plugin
 	private StateFiles stateFiles;
 	private StackTracker<TileItem, Tile> tracker;
 	private FilterStates states;
-	private List<Filter> filters = Collections.emptyList();
+	private List<FilterGroup> groups = Collections.emptyList();
 	private Beams beams;
 	private HighlighterOverlay overlay;
 	private HighlighterPanel panel;
@@ -239,14 +240,14 @@ public class HighlighterPlugin extends Plugin
 	private void publish()
 	{
 		List<LibraryEntry> entries = library.entries();
-		List<LibraryRow> rows = new ArrayList<>();
-		for (LibraryEntry entry : entries)
+		List<GroupRow> rows = new ArrayList<>();
+		for (LibraryGroup group : library.groups())
 		{
-			rows.add(LibraryRow.of(entry));
+			rows.add(GroupRow.of(group));
 		}
 		HighlighterPanel shown = panel;
 		SwingUtilities.invokeLater(() -> shown.show(rows));
-		List<Filter> enabled = library.enabledFilters();
+		List<FilterGroup> enabled = library.enabledGroups();
 		clientThread.invoke(() ->
 		{
 			for (LibraryEntry entry : entries)
@@ -256,8 +257,8 @@ public class HighlighterPlugin extends Plugin
 					states.attach(entry.getFile(), entry.getFilter());
 				}
 			}
-			filters = enabled;
-			tracker.filtersChanged(enabled);
+			groups = enabled;
+			tracker.groupsChanged(enabled);
 			beams.update(tracker.stacks());
 		});
 	}
@@ -265,13 +266,15 @@ public class HighlighterPlugin extends Plugin
 	private class Actions implements PanelActions
 	{
 		@Override
-		public void newFilter(String name)
+		public void newFilter(String name, String group)
 		{
 			onLibrary(() ->
 			{
 				List<String> taken = new ArrayList<>();
 				library.entries().forEach(entry -> taken.add(entry.getFile()));
-				library.save(FileNames.free(name, taken), NewFilter.json(gson, name));
+				String file = FileNames.free(name, taken);
+				library.save(file, NewFilter.json(gson, name));
+				library.moveFilter(file, group, Integer.MAX_VALUE);
 			});
 		}
 
@@ -306,9 +309,44 @@ public class HighlighterPlugin extends Plugin
 		}
 
 		@Override
-		public void move(String file, int places)
+		public void moveFilter(String file, String group, int index)
 		{
-			onLibrary(() -> library.move(file, places));
+			onLibrary(() -> library.moveFilter(file, group, index));
+		}
+
+		@Override
+		public void newGroup()
+		{
+			onLibrary(() ->
+			{
+				String name = library.newGroup();
+				HighlighterPanel shown = panel;
+				SwingUtilities.invokeLater(() -> shown.startRename(name));
+			});
+		}
+
+		@Override
+		public void renameGroup(String name, String wanted)
+		{
+			onLibrary(() -> library.renameGroup(name, wanted));
+		}
+
+		@Override
+		public void moveGroup(String name, int places)
+		{
+			onLibrary(() -> library.moveGroup(name, places));
+		}
+
+		@Override
+		public void deleteGroup(String name)
+		{
+			onLibrary(() -> library.deleteGroup(name));
+		}
+
+		@Override
+		public void setCollapsed(String name, boolean collapsed)
+		{
+			onLibrary(() -> library.setCollapsed(name, collapsed));
 		}
 
 		@Override
@@ -476,7 +514,7 @@ public class HighlighterPlugin extends Plugin
 				clientThread.invoke(() ->
 				{
 					states.loaded(account, saved);
-					tracker.filtersChanged(filters);
+					tracker.groupsChanged(groups);
 					beams.update(tracker.stacks());
 				});
 			}
@@ -499,7 +537,7 @@ public class HighlighterPlugin extends Plugin
 		if (gameStateChanged.getGameState() == GameState.LOGIN_SCREEN)
 		{
 			states.clear(StateScope.LOGOUT);
-			tracker.filtersChanged(filters);
+			tracker.groupsChanged(groups);
 		}
 	}
 
@@ -510,7 +548,7 @@ public class HighlighterPlugin extends Plugin
 		if (group == InterfaceID.BANKMAIN || group == InterfaceID.BANK_DEPOSITBOX || group == InterfaceID.SHARED_BANK)
 		{
 			states.clear(StateScope.BANK);
-			tracker.filtersChanged(filters);
+			tracker.groupsChanged(groups);
 			beams.update(tracker.stacks());
 		}
 	}

@@ -61,6 +61,290 @@ public class FilterLibraryTest
 		assertEquals(2, library.enabledFilters().size());
 	}
 
+	private static List<String> files(LibraryGroup group)
+	{
+		List<String> files = new java.util.ArrayList<>();
+		group.getEntries().forEach(entry -> files.add(entry.getFile()));
+		return files;
+	}
+
+	@Test
+	public void anOrderFileWithNoGroupsLoadsAsOneGroupNamedFilters()
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("filters/c.json", filter("C"));
+		store.put("order.json", ("{'format': 1, 'filters': ["
+			+ "{'file': 'c.json', 'enabled': true}, {'file': 'a.json', 'enabled': false}"
+			+ "]}").replace('\'', '"'));
+
+		library.poll();
+
+		List<LibraryGroup> groups = library.groups();
+		assertEquals(1, groups.size());
+		assertEquals("Filters", groups.get(0).getName());
+		assertFalse(groups.get(0).isCollapsed());
+		assertEquals(java.util.Arrays.asList("c.json", "a.json", "b.json"), files(groups.get(0)));
+	}
+
+	@Test
+	public void anOrderFileWithGroupsLoadsEachGroupAndANewFileGoesToTheLastGroup()
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("filters/c.json", filter("C"));
+		store.put("order.json", ("{'format': 2, 'groups': ["
+			+ "{'name': 'foo bar', 'collapsed': true, 'filters': [{'file': 'b.json', 'enabled': false}]},"
+			+ "{'name': 'Rares', 'filters': [{'file': 'a.json', 'enabled': true}]}"
+			+ "]}").replace('\'', '"'));
+
+		library.poll();
+
+		List<LibraryGroup> groups = library.groups();
+		assertEquals(2, groups.size());
+		assertEquals("foo bar", groups.get(0).getName());
+		assertTrue(groups.get(0).isCollapsed());
+		assertEquals(java.util.Collections.singletonList("b.json"), files(groups.get(0)));
+		assertFalse(groups.get(0).getEntries().get(0).isEnabled());
+		assertEquals("Rares", groups.get(1).getName());
+		assertFalse(groups.get(1).isCollapsed());
+		assertEquals(java.util.Arrays.asList("a.json", "c.json"), files(groups.get(1)));
+	}
+
+	@Test
+	public void aWriteOfOrderJsonKeepsTheGroups() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("order.json", ("{'format': 2, 'groups': ["
+			+ "{'name': 'foo bar', 'collapsed': true, 'filters': [{'file': 'b.json', 'enabled': true}]},"
+			+ "{'name': 'Rares', 'filters': [{'file': 'a.json', 'enabled': true}]}"
+			+ "]}").replace('\'', '"'));
+		library.poll();
+
+		library.setEnabled("a.json", false);
+
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		List<LibraryGroup> groups = reread.groups();
+		assertEquals(2, groups.size());
+		assertEquals("foo bar", groups.get(0).getName());
+		assertTrue(groups.get(0).isCollapsed());
+		assertEquals(java.util.Collections.singletonList("b.json"), files(groups.get(0)));
+		assertEquals("Rares", groups.get(1).getName());
+		assertEquals(java.util.Collections.singletonList("a.json"), files(groups.get(1)));
+		assertFalse(groups.get(1).getEntries().get(0).isEnabled());
+	}
+
+	@Test
+	public void aGroupWithNoNameOrATakenNameGetsAFreeName()
+	{
+		store.put("order.json", ("{'format': 2, 'groups': ["
+			+ "{'name': 'Rares', 'filters': []}, {'filters': []}, {'name': 'rares', 'filters': []}, {'name': '  ', 'filters': []}"
+			+ "]}").replace('\'', '"'));
+
+		library.poll();
+
+		List<String> names = new java.util.ArrayList<>();
+		library.groups().forEach(group -> names.add(group.getName()));
+		assertEquals(java.util.Arrays.asList("Rares", "Group", "Group 2", "Group 3"), names);
+	}
+
+	@Test
+	public void aFileInTwoGroupsStaysInTheFirstGroupOnly()
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("order.json", ("{'format': 2, 'groups': ["
+			+ "{'name': 'One', 'filters': [{'file': 'a.json'}]},"
+			+ "{'name': 'Two', 'filters': [{'file': 'a.json'}, {'file': 'b.json'}]}"
+			+ "]}").replace('\'', '"'));
+
+		library.poll();
+
+		assertEquals(java.util.Collections.singletonList("a.json"), files(library.groups().get(0)));
+		assertEquals(java.util.Collections.singletonList("b.json"), files(library.groups().get(1)));
+	}
+
+	private List<String> groupNames(FilterLibrary from)
+	{
+		List<String> names = new java.util.ArrayList<>();
+		from.groups().forEach(group -> names.add(group.getName()));
+		return names;
+	}
+
+	@Test
+	public void aNewGroupGoesToTheBottomWithAFreeNameAndIsWritten() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		library.poll();
+
+		assertEquals("New group", library.newGroup());
+		assertEquals("New group 2", library.newGroup());
+
+		assertEquals(java.util.Arrays.asList("Filters", "New group", "New group 2"), groupNames(library));
+		assertTrue(library.groups().get(1).getEntries().isEmpty());
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertEquals(java.util.Arrays.asList("Filters", "New group", "New group 2"), groupNames(reread));
+	}
+
+	@Test
+	public void aRenameChangesTheNameAndIsWritten() throws Exception
+	{
+		library.poll();
+		library.newGroup();
+
+		assertNull(library.renameGroup("New group", "  foo bar "));
+
+		assertEquals(java.util.Arrays.asList("Filters", "foo bar"), groupNames(library));
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertEquals(java.util.Arrays.asList("Filters", "foo bar"), groupNames(reread));
+	}
+
+	@Test
+	public void aRenameToABadNameGivesTheReasonAndKeepsTheOldName() throws Exception
+	{
+		library.poll();
+		library.newGroup();
+
+		assertEquals("A group with this name exists.", library.renameGroup("New group", "FILTERS"));
+		assertEquals(java.util.Arrays.asList("Filters", "New group"), groupNames(library));
+
+		assertNull(library.renameGroup("New group", "NEW GROUP"));
+		assertEquals(java.util.Arrays.asList("Filters", "NEW GROUP"), groupNames(library));
+	}
+
+	@Test
+	public void aGroupMovesWithItsFiltersAndStaysInsideTheList() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		library.poll();
+		library.newGroup();
+		library.newGroup();
+
+		library.moveGroup("Filters", 1);
+		library.moveGroup("New group", -1);
+		library.moveGroup("New group 2", 1);
+
+		assertEquals(java.util.Arrays.asList("New group", "Filters", "New group 2"), groupNames(library));
+		assertEquals(java.util.Collections.singletonList("a.json"), files(library.groups().get(1)));
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertEquals(java.util.Arrays.asList("New group", "Filters", "New group 2"), groupNames(reread));
+	}
+
+	private void threeGroups()
+	{
+		store.put("filters/a.json", filter("A"));
+		store.put("filters/b.json", filter("B"));
+		store.put("filters/c.json", filter("C"));
+		store.put("filters/d.json", filter("D"));
+		store.put("order.json", ("{'format': 2, 'groups': ["
+			+ "{'name': 'One', 'filters': [{'file': 'a.json'}]},"
+			+ "{'name': 'Two', 'filters': [{'file': 'b.json'}, {'file': 'c.json'}]},"
+			+ "{'name': 'Three', 'filters': [{'file': 'd.json'}]}"
+			+ "]}").replace('\'', '"'));
+		library.poll();
+	}
+
+	@Test
+	public void aDeletedGroupMovesItsFiltersToTheBottomOfTheGroupAbove() throws Exception
+	{
+		threeGroups();
+
+		library.deleteGroup("Two");
+
+		assertEquals(java.util.Arrays.asList("One", "Three"), groupNames(library));
+		assertEquals(java.util.Arrays.asList("a.json", "b.json", "c.json"), files(library.groups().get(0)));
+		assertEquals("filters stay in the folder", filter("B"), store.get("filters/b.json"));
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertEquals(java.util.Arrays.asList("One", "Three"), groupNames(reread));
+	}
+
+	@Test
+	public void aDeletedFirstGroupMovesItsFiltersToTheTopOfTheGroupBelow() throws Exception
+	{
+		threeGroups();
+
+		library.deleteGroup("One");
+
+		assertEquals(java.util.Arrays.asList("Two", "Three"), groupNames(library));
+		assertEquals(java.util.Arrays.asList("a.json", "b.json", "c.json"), files(library.groups().get(0)));
+	}
+
+	@Test
+	public void theLastGroupCannotBeDeleted() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		library.poll();
+
+		library.deleteGroup("Filters");
+
+		assertEquals(java.util.Collections.singletonList("Filters"), groupNames(library));
+		assertEquals(java.util.Collections.singletonList("a.json"), files(library.groups().get(0)));
+	}
+
+	@Test
+	public void aCollapsedGroupIsWrittenAndItsFiltersStillRun() throws Exception
+	{
+		store.put("filters/a.json", filter("A"));
+		library.poll();
+
+		library.setCollapsed("Filters", true);
+
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertTrue(reread.groups().get(0).isCollapsed());
+		assertEquals(1, reread.enabledFilters().size());
+	}
+
+	@Test
+	public void aFilterMovesToAPlaceInAnotherGroup() throws Exception
+	{
+		threeGroups();
+
+		library.moveFilter("a.json", "Two", 1);
+		library.moveFilter("d.json", "One", 0);
+
+		assertEquals(java.util.Collections.singletonList("d.json"), files(library.groups().get(0)));
+		assertEquals(java.util.Arrays.asList("b.json", "a.json", "c.json"), files(library.groups().get(1)));
+		assertTrue(library.groups().get(2).getEntries().isEmpty());
+		FilterLibrary reread = new FilterLibrary(store, new FilterLoader(new Gson()), new Gson());
+		reread.poll();
+		assertEquals(java.util.Arrays.asList("b.json", "a.json", "c.json"), files(reread.groups().get(1)));
+	}
+
+	@Test
+	public void theEnabledGroupsHoldOnlyTheFiltersThatAreOn() throws Exception
+	{
+		threeGroups();
+		library.setEnabled("b.json", false);
+
+		List<com.dextermb.highlighter.filter.FilterGroup> groups = library.enabledGroups();
+
+		assertEquals(3, groups.size());
+		assertEquals("Two", groups.get(1).getName());
+		assertEquals(1, groups.get(1).getFilters().size());
+		assertEquals("C", groups.get(1).getFilters().get(0).getName());
+	}
+
+	@Test
+	public void eachGroupRowShowsTheNameTheCollapsedStateAndTheRows() throws Exception
+	{
+		threeGroups();
+		library.setCollapsed("Two", true);
+
+		GroupRow row = GroupRow.of(library.groups().get(1));
+
+		assertEquals("Two", row.getName());
+		assertTrue(row.isCollapsed());
+		assertEquals(java.util.Arrays.asList(new LibraryRow("b.json", "B", true, "pass", null), new LibraryRow("c.json", "C", true, "pass", null)),
+			row.getRows());
+	}
+
 	@Test
 	public void aChangedFileLoadsAgain()
 	{
@@ -172,22 +456,6 @@ public class FilterLibraryTest
 		assertEquals("c.json", rows.get(2).getTitle());
 		assertEquals("error", rows.get(2).getFlow());
 		assertTrue(rows.get(2).getError(), rows.get(2).getError().contains("JSON"));
-	}
-
-	@Test
-	public void aMoveChangesThePlaceOfOneFilterAndStaysInsideTheList() throws Exception
-	{
-		store.put("filters/a.json", filter("A"));
-		store.put("filters/b.json", filter("B"));
-		store.put("filters/c.json", filter("C"));
-		library.poll();
-
-		library.move("c.json", -1);
-		assertEquals(java.util.Arrays.asList("a.json", "c.json", "b.json"), files());
-
-		library.move("a.json", -1);
-		library.move("b.json", 1);
-		assertEquals(java.util.Arrays.asList("a.json", "c.json", "b.json"), files());
 	}
 
 	@Test

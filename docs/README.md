@@ -28,6 +28,8 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
+| Filter groups, a stop in a group | [filters/README.md](./filters/README.md#groups) |
+| The group header, the group menu, rename, delete a group | [editor/sidebar.md](./editor/sidebar.md) |
 | `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |
 | `TileItem`, `ItemSpawned`, `ItemDespawned`, `ItemQuantityChanged` | [ground-items/api.md](./ground-items/api.md) |
 | `WorldView`, boats, scene loads | [ground-items/api.md](./ground-items/api.md) |

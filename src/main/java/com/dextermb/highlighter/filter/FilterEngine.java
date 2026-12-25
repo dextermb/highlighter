@@ -12,9 +12,25 @@ public class FilterEngine
 		}
 	}
 
+	public Display applyGroups(List<FilterGroup> groups, ItemValues item)
+	{
+		Display display = new Display();
+		for (FilterGroup group : groups)
+		{
+			run(group.getFilters(), item, display);
+		}
+		return display;
+	}
+
 	public Display apply(List<Filter> filters, ItemValues item)
 	{
 		Display display = new Display();
+		run(filters, item, display);
+		return display;
+	}
+
+	private static void run(List<Filter> filters, ItemValues item, Display display)
+	{
 		for (Filter filter : filters)
 		{
 			if (filter.style(item, display) && filter.stops())
@@ -22,6 +38,5 @@ public class FilterEngine
 				break;
 			}
 		}
-		return display;
 	}
 }

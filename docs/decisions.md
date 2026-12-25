@@ -17,7 +17,7 @@ option that was rejected when the choice was close.
 4. **Many nodes of one type.** A graph can hold any number of nodes of one
    type. Each node has its own `id`.
 5. **Pass or stop.** Each filter is `pass` (the next filter runs) or `stop`
-   (no more filters run for that stack).
+   (no more filters of its group run for that stack, see decision 47).
 6. **The lower filter wins.** `loot-filters` uses the same rule, so its
    users know it. Rejected: "the higher filter wins".
 7. **Wildcards and regular expressions.** The text nodes include a regular
@@ -175,3 +175,34 @@ option that was rejected when the choice was close.
 46. **The file keeps the number.** The search only helps the user to find
     the ID. A filter file still holds `"soundId": 2114`, so no saved filter
     changes.
+
+## Groups
+
+47. **A group is a stop scope only.** A `stop` ends the run of its own
+    group, and the next group runs. A group does not limit where its
+    filters run, and its name is free text with no meaning to the plugin.
+    Rejected: a "Shows on" setting on each group, and a "Place" item
+    value from the group names.
+48. **Groups are sections of the sidebar.** Each group has a header, with
+    its filters under it. Rejected: a group tag on each row of one mixed
+    list, because the order of a run is then hard to see.
+49. **Each filter is in exactly one group.** There is no "no group" state,
+    so the rules have no special case.
+50. **The groups are in `order.json`.** The order and the on/off state are
+    there already. A filter file stays the same, so an imported filter
+    brings no group from another user. Rejected: a `group` field in each
+    filter file.
+51. **An old `order.json` reads as one group, "Filters".** So a `stop`
+    works as it did before groups, with no migration step.
+52. **A group has a name and a collapsed state only.** No on/off switch for
+    a group. The user turns each filter off.
+53. **A delete moves the filters.** They go to the group above, or below
+    for the first group. No filter file is deleted, and the last group
+    cannot be deleted.
+54. **Two ways to move a group.** A drag of the header, or "Move group up"
+    and "Move group down" in its menu, as decision 32 gives a second way
+    for the palette.
+55. **Two calls in the engine.** `applyGroups(groups, item)` runs the
+    groups, and `apply(filters, item)` runs one list as one group. Java
+    erases `List<Filter>` and `List<FilterGroup>` to one type, so the two
+    calls cannot share a name.
