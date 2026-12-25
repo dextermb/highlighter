@@ -13,7 +13,8 @@ editor uses for a new node.
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
 | item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText`, `item.charges`, `item.chargesText` | none | text or number |
-| item flags | `item.noted`, `item.ownership`, `item.onGround` | none | boolean |
+| item flags | `item.noted`, `item.ownership` | none | boolean |
+| place | `item.onGround`, `item.inBank`, `item.inInventory`, `item.equipped` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
 | logic | `logic.and`, `logic.or` | `a`, `b`: boolean | boolean |
@@ -34,7 +35,7 @@ editor uses for a new node.
 | inventory | `inventory.outline` | `when`: boolean | none |
 | inventory | `inventory.label` | `when`: boolean, `text`: text | none |
 
-The inventory nodes and `item.onGround` are in
+The inventory nodes and the place nodes are in
 [inventory.md](../inventory.md). `item.charges` and `item.chargesText`
 are in [charges.md](../charges.md).
 

@@ -11,6 +11,7 @@ import com.dextermb.highlighter.filter.FilterStates;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.tracker.InventoryStyles;
 import com.dextermb.highlighter.filter.Ownership;
+import com.dextermb.highlighter.filter.Place;
 import com.dextermb.highlighter.filter.SavedStates;
 import com.dextermb.highlighter.filter.StateCodec;
 import com.dextermb.highlighter.filter.StateScope;
@@ -794,9 +795,9 @@ public class HighlighterPlugin extends Plugin
 			.build();
 	}
 
-	private ItemValues inventoryValues(int id, int quantity)
+	private ItemValues inventoryValues(int id, int quantity, Place place)
 	{
-		return values(id, quantity).onGround(false).build();
+		return values(id, quantity).place(place).build();
 	}
 
 	private ItemValues.ItemValuesBuilder values(int id, int quantity)
@@ -829,7 +830,7 @@ public class HighlighterPlugin extends Plugin
 		{
 			if (item.getId() != -1 && item.getQuantity() > 0)
 			{
-				items.add(inventoryValues(item.getId(), item.getQuantity()));
+				items.add(inventoryValues(item.getId(), item.getQuantity(), Place.INVENTORY));
 			}
 		}
 		return items;

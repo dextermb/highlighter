@@ -3,6 +3,7 @@ package com.dextermb.highlighter.editor;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.Place;
 import com.google.gson.Gson;
 import java.awt.Color;
 import java.util.Arrays;
@@ -129,7 +130,7 @@ public class PreviewTest
 	{
 		List<String> lines = Preview.run(loader, engine, RUNES, Arrays.asList(
 			ItemValues.builder().name("Nature rune").quantity(10).build(),
-			ItemValues.builder().name("Nature rune").quantity(10).onGround(false).build()));
+			ItemValues.builder().name("Nature rune").quantity(10).place(Place.INVENTORY).build()));
 
 		assertEquals(Arrays.asList(
 			"Nature rune x10: text colour #FF00FF, label 'rune!'",

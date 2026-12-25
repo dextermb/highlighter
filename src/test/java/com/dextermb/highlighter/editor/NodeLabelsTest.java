@@ -126,16 +126,28 @@ public class NodeLabelsTest
 	}
 
 	@Test
-	public void theInventoryNodesHaveTheirOwnHeadingAndOnGroundIsAnItemValue()
+	public void theInventoryNodesHaveTheirOwnHeading()
 	{
 		assertEquals(Arrays.asList("inventory.label", "inventory.outline"),
 			NodeLabels.palette(NodeCatalog.types(), "inventory").get("Inventory"));
 		assertEquals("Inventory outline", NodeLabels.name("inventory.outline"));
 		assertEquals("Inventory label", NodeLabels.name("inventory.label"));
-		assertEquals("On ground", NodeLabels.name("item.onGround"));
-		assertEquals("Item", NodeLabels.heading("item.onGround"));
 		assertEquals("Bottom left", NodeLabels.choice("bottomLeft"));
 		assertEquals("Top right", NodeLabels.choice("topRight"));
+	}
+
+	@Test
+	public void thePlaceNodesHaveTheirOwnHeadingAboveItem()
+	{
+		Map<String, List<String>> palette = NodeLabels.palette(NodeCatalog.types(), "");
+		assertEquals(Arrays.asList("Place", "Item"), new ArrayList<>(palette.keySet()).subList(0, 2));
+		assertEquals(Arrays.asList("item.equipped", "item.inBank", "item.inInventory", "item.onGround"),
+			palette.get("Place"));
+		assertEquals("In bank", NodeLabels.name("item.inBank"));
+		assertEquals("In inventory", NodeLabels.name("item.inInventory"));
+		assertEquals("Equipped", NodeLabels.name("item.equipped"));
+		assertEquals("On ground", NodeLabels.name("item.onGround"));
+		assertEquals("Yes / no", NodeLabels.output("item.equipped"));
 	}
 
 	@Test

@@ -30,8 +30,9 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   name. It says "Unsaved changes" in amber when the graph is not the same
   as the last saved text, "Saved" when it is, and "Saving…" while the
   executor writes the file.
-- The palette on the left groups the node types under headings: Item,
-  Constant, Compare, Logic, Text, Math, State, and Style and menu. Each type
+- The palette on the left groups the node types under headings: Place,
+  Item, Constant, Compare, Logic, Text, Math, State, Style and menu, and
+  Inventory. Each type
   shows a name in words, for example "HA value" for `item.haPrice`. The
   search field keeps only the types whose name has the text. A type looks
   the same whether the graph uses it or not, because a graph can hold

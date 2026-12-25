@@ -13,9 +13,11 @@ import java.util.Map;
 final class NodeLabels
 {
 	private static final List<String> HEADINGS = Arrays.asList(
-		"Item", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
+		"Place", "Item", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
 	private static final Map<String, String> NAMES = new HashMap<>();
 	private static final Map<String, String> SYMBOLS = new HashMap<>();
+	private static final List<String> PLACES = Arrays.asList(
+		"item.onGround", "item.inBank", "item.inInventory", "item.equipped");
 
 	static
 	{
@@ -32,6 +34,9 @@ final class NodeLabels
 		name("item.ownership", "Owned by");
 		name("item.ownershipText", "Ownership text");
 		name("item.onGround", "On ground");
+		name("item.inBank", "In bank");
+		name("item.inInventory", "In inventory");
+		name("item.equipped", "Equipped");
 		name("item.charges", "Charges");
 		name("item.chargesText", "Charges text");
 		name("number", "Number");
@@ -109,6 +114,10 @@ final class NodeLabels
 
 	static String heading(String type)
 	{
+		if (PLACES.contains(type))
+		{
+			return "Place";
+		}
 		int dot = type.indexOf('.');
 		switch (dot < 0 ? "" : type.substring(0, dot))
 		{

@@ -6,6 +6,7 @@ import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.LoadResult;
+import com.dextermb.highlighter.filter.Place;
 import com.google.gson.Gson;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -19,10 +20,10 @@ public class InventoryStylesTest
 {
 	private final FilterLoader loader = new FilterLoader(new Gson());
 	private final List<Integer> loads = new ArrayList<>();
-	private final InventoryStyles styles = new InventoryStyles(new FilterEngine(), (id, quantity) ->
+	private final InventoryStyles styles = new InventoryStyles(new FilterEngine(), (id, quantity, place) ->
 	{
 		loads.add(id);
-		return ItemValues.builder().name(id == 561 ? "Nature rune" : "Bones").quantity(quantity).build();
+		return ItemValues.builder().name(id == 561 ? "Nature rune" : "Bones").quantity(quantity).place(place).build();
 	});
 
 	private Filter load(String json)
@@ -46,8 +47,21 @@ public class InventoryStylesTest
 	{
 		styles.setGroups(outlineRunes());
 
-		assertEquals(new Color(0xAA, 0x00, 0xFF), styles.display(561, 10).getInventoryOutline());
-		assertEquals(null, styles.display(526, 1).getInventoryOutline());
+		assertEquals(new Color(0xAA, 0x00, 0xFF), styles.display(561, 10, Place.INVENTORY).getInventoryOutline());
+		assertEquals(null, styles.display(526, 1, Place.INVENTORY).getInventoryOutline());
+	}
+
+	@Test
+	public void theSameItemAndQuantityInTwoPlacesGetsTheResultOfEachPlace()
+	{
+		Filter filter = load("{'format': 1, 'name': 'Bank', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'bank', 'type': 'item.inBank'},"
+			+ "{'id': 'outline', 'type': 'inventory.outline', 'colour': '#AA00FF'}],"
+			+ "'connections': [{'from': 'bank.out', 'to': 'outline.when'}]}");
+		styles.setGroups(Collections.singletonList(new FilterGroup("Filters", Collections.singletonList(filter))));
+
+		assertEquals(new Color(0xAA, 0x00, 0xFF), styles.display(561, 10, Place.BANK).getInventoryOutline());
+		assertEquals(null, styles.display(561, 10, Place.INVENTORY).getInventoryOutline());
 	}
 
 	@Test
@@ -55,9 +69,9 @@ public class InventoryStylesTest
 	{
 		styles.setGroups(outlineRunes());
 
-		styles.display(561, 10);
-		styles.display(561, 10);
-		styles.display(561, 11);
+		styles.display(561, 10, Place.INVENTORY);
+		styles.display(561, 10, Place.INVENTORY);
+		styles.display(561, 11, Place.INVENTORY);
 
 		assertEquals(2, loads.size());
 	}
@@ -66,13 +80,13 @@ public class InventoryStylesTest
 	public void aClearOrNewFiltersMakeTheNextLookupRunTheFiltersAgain()
 	{
 		styles.setGroups(Collections.emptyList());
-		assertEquals(null, styles.display(561, 10).getInventoryOutline());
+		assertEquals(null, styles.display(561, 10, Place.INVENTORY).getInventoryOutline());
 
 		styles.setGroups(outlineRunes());
-		assertEquals(new Color(0xAA, 0x00, 0xFF), styles.display(561, 10).getInventoryOutline());
+		assertEquals(new Color(0xAA, 0x00, 0xFF), styles.display(561, 10, Place.INVENTORY).getInventoryOutline());
 
 		styles.clear();
-		styles.display(561, 10);
+		styles.display(561, 10, Place.INVENTORY);
 
 		assertEquals(3, loads.size());
 	}
@@ -83,13 +97,13 @@ public class InventoryStylesTest
 		styles.setGroups(outlineRunes());
 		for (int id = 0; id < 2048; id++)
 		{
-			styles.display(id, 1);
+			styles.display(id, 1, Place.INVENTORY);
 		}
-		styles.display(0, 1);
+		styles.display(0, 1, Place.INVENTORY);
 		assertEquals(2048, loads.size());
 
-		styles.display(2048, 1);
-		styles.display(0, 1);
+		styles.display(2048, 1, Place.INVENTORY);
+		styles.display(0, 1, Place.INVENTORY);
 
 		assertEquals(2050, loads.size());
 	}
@@ -105,9 +119,9 @@ public class InventoryStylesTest
 			+ "{'from': 'count.out', 'to': 'format.a'}, {'from': 'format.out', 'to': 'tag.text'}]}");
 		styles.setGroups(Collections.singletonList(new FilterGroup("Filters", Collections.singletonList(counted))));
 
-		styles.display(561, 10);
+		styles.display(561, 10, Place.INVENTORY);
 		styles.clear();
 
-		assertEquals("0", styles.display(561, 10).getInventoryLabel().getText());
+		assertEquals("0", styles.display(561, 10, Place.INVENTORY).getInventoryLabel().getText());
 	}
 }

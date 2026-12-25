@@ -38,7 +38,7 @@ class InventoryOverlay extends WidgetItemOverlay
 		{
 			return;
 		}
-		Display display = styles.display(itemId, widgetItem.getQuantity());
+		Display display = styles.display(itemId, widgetItem.getQuantity(), Places.of(widgetItem.getWidget().getId()));
 		Rectangle bounds = widgetItem.getCanvasBounds();
 		if (display.getInventoryOutline() != null)
 		{
