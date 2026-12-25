@@ -114,13 +114,19 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | --- | --- |
 | Add a node | Drag a type from the palette to the canvas, or double-click a type, or right-click the canvas and choose a type. |
 | Move a node | Drag it. |
+| Select a group of nodes | Drag a box on the empty canvas. Each node that the box holds all of joins the group. |
+| Add more nodes to a group | Hold Shift and drag a box. |
+| Add one node to a group, or remove it | Hold Shift and click the node. |
+| Move a group | Drag one node of the group. |
+| Clear the selection | Click the empty canvas. |
 | Connect two nodes | Press on an output port, drag, and release on an input port that lights up. |
 | Move or remove a wire | Drag it off its input. Release it on another input, or on the canvas to remove it. |
 | Cancel a drag of a wire | Press Esc. |
-| Copy a node | Right-click it and choose "Duplicate", or select it and press Ctrl+D or Cmd+D. |
-| Remove the wires of a node | Right-click it and choose "Disconnect all". |
-| Delete a node | Right-click it and choose "Delete node", or select it and press Delete or Backspace, or click "Delete node" in the settings panel. |
+| Copy a node or a group | Right-click it and choose "Duplicate", or select it and press Ctrl+D or Cmd+D. |
+| Remove the wires of a node or a group | Right-click it and choose "Disconnect all". |
+| Delete a node or a group | Right-click it and choose "Delete node", or select it and press Delete or Backspace, or click "Delete node" in the settings panel. |
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
+| Cancel a selection box | Press Esc before you release the mouse button. The old selection stays. |
 | Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
 | Change a setting | Type in its field, then press Enter or leave the field. A tick box and a dropdown change at once. |
 
@@ -128,9 +134,24 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   The wire is dashed. Over an input that fits, a card says "Release to
   connect" and names the two ports. The status line says how to finish or
   cancel.
+- The selection box is orange. While the box shows, each node that will
+  be selected has the orange outline. A box starts only on the empty
+  canvas, so a press on a node or a port does the same as before.
+- A click on one node of a group, with no drag, selects that node only.
+- A group keeps its shape at the left and top edge of the canvas. The
+  node nearest the edge stops at 0, and the other nodes stop with it.
+- With two or more nodes selected, the settings panel says, for example,
+  "3 nodes selected. Drag one of them to move them all." and shows no
+  fields. The right-click menu of a node in the group acts on all of the
+  group, and says "Duplicate 3 nodes" and "Delete 3 nodes".
+- `Selection` holds the rules of a click, a Shift-click and a box.
+  `SelectionBox` finds the nodes in a box. The selection is not saved in
+  the file.
 - A new node gets the last part of its type as its `id`, for example
   `name` for `item.name`, then `name-2`, `name-3`. A copy gets the next
-  free `id` of its type, and the same settings.
+  free `id` of its type, and the same settings. A copy of a group also
+  gets the wires between the nodes of the group, but not the wires from
+  other nodes. The copies become the selection.
 - A new node gets the default settings of its type from `NodeCatalog`.
   So a new node never gives a load error.
 - A setting with a fixed list of values shows a dropdown, not a text
@@ -147,8 +168,8 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 - The editor refuses a wire whose type does not fit the input, and a wire
   that makes a cycle. An input takes one wire, so a new wire replaces the
   old one. An output can feed many inputs.
-- A delete takes the wires of the node. Undo puts back both. Only a delete
-  can be undone.
+- A delete takes the wires of the node. Undo puts back both. One undo puts
+  back all of a group delete. Only a delete can be undone.
 - A setting keeps the JSON type of its old value: `true` or `false` for a
   boolean, and a number when the text is a number.
 
