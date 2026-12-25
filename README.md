@@ -1,42 +1,66 @@
 # Highlighter
 
-Highlight ground items with filters that you build as node graphs.
+Highlight items with filters that you build as node graphs.
+
+One filter can style an item in each of these places:
+
+- **On the ground**: text colour, background, border, ground marker,
+  label, beam, icon, despawn countdown, sound, notification, and the order
+  and colour of its menu entries.
+- **In the inventory, the bank, and the equipment**: an outline, and a
+  short label on the item.
+
+The **Place** nodes keep a filter to one place: On ground, In bank, In
+inventory, or Equipped. The **Charges** nodes give the charges of an item,
+for example 4 for an Amulet of glory(4).
 
 Each filter is a JSON file in `~/.runelite/plugin-data/highlighter/filters/`.
 Build a filter in the graph editor, or edit the file in a text editor. The
-sidebar sets the order of the filters and turns each one on or off.
+sidebar puts the filters into groups, sets their order, and turns each one
+on or off.
 
 The documentation is in [docs/README.md](docs/README.md).
 
 ## Build a filter
 
-1. In the Highlighter sidebar, click **+ New**.
-2. Type a name for the filter, then click OK.
-3. Click **✎** on the new row to open the editor.
-4. Drag each node from the palette to the canvas.
-5. Drag from an output port to an input port to connect two nodes.
-6. Select a node, then change its settings in the panel on the right.
-7. Set **Flow** and **State resets** in the toolbar.
-8. Turn on **Preview** to see the result on the stacks near you.
-9. Click **Save**.
+1. If the Highlighter sidebar has no group, click **+ New group**.
+2. Click **+** on the header of a group.
+3. Type a name for the filter, then click OK.
+4. Click **✎** on the new row to open the editor.
+5. Drag each node from the palette to the canvas.
+6. Drag from an output port to an input port to connect two nodes.
+7. Select a node, then change its settings in the panel on the right.
+8. Set **Flow** and **State resets** in the toolbar.
+9. Turn on **Preview** to see the result on the stacks near you and on
+   the items in your inventory.
+10. Click **Save**.
 
 The diagrams below use the names from the palette. The word in brackets is
 the `id` of the node, for example `[name]`. A letter after an arrow is the
 input port: `A`, `B`, `a`, `b`, `When`, `Text`, or `Count`.
 
-## The sidebar order of the five examples
+## The sidebar order of the examples
 
 The filters run from the top of the sidebar to the bottom. When two filters
 set the same property, the lower filter wins. A filter with the flow
-**Stop** ends the run for each stack that it matches.
+**Stop** ends the run of its own group for each item that it matches. The
+filters in the next group still run.
 
 ```
-⠿ ☑ Clues            Stop   at the top: no filter below it changes a clue
-⠿ ☑ Valuable loot    Pass
-⠿ ☑ Alch profit      Pass
-⠿ ☑ Larran's keys    Pass
-⠿ ☑ Junk             Pass   at the bottom: it wins over the filters above
+▾ Ground
+  ⠿ ☑ Clues            Stop   at the top: no filter below it in Ground changes a clue
+  ⠿ ☑ Valuable loot    Pass
+  ⠿ ☑ Alch profit      Pass
+  ⠿ ☑ Larran's keys    Pass
+  ⠿ ☑ Junk             Pass   at the bottom of Ground: it wins over the filters above
+▾ Items you have
+  ⠿ ☑ Charges          Pass
+  ⠿ ☑ Bank valuables   Pass
 ```
+
+The ground style nodes draw only on the ground. The inventory nodes draw
+only in the inventory, the bank, and the equipment. So the two groups do
+not change the styles of the other group.
 
 The item values in the examples come from the OSRS Wiki on 2026-12-20.
 Grand Exchange prices change each day, but High Alchemy values do not.
@@ -199,10 +223,64 @@ The ground marker of a filter above stays, because **Hide label** does not
 hide a ground marker. The menu entries stay in the menu, but they move
 below "Walk here".
 
+## Example 6: The charges of the items that you carry
+
+Show the charges of each item in your inventory and your equipment. Show a
+red outline on an item with 1 charge or less. The bank shows no charges,
+because the filter asks for the inventory or the equipment.
+
+```
+[charges] Charges ──┬──▶ A [has] At least  ◀── B [zero] Number 0
+                    └──▶ A [low] At most   ◀── B [one]  Number 1
+
+[inv]  In inventory ──▶ a ┐
+[worn] Equipped     ──▶ b ┴─ [carried] Or
+
+[has]     ──▶ a ┐
+[carried] ──▶ b ┴─ [show] And ──▶ When  Inventory label  ◀── Text [text] Charges text
+                                        Top right, #FFFFFF
+
+[show] ──▶ a ┐
+[low]  ──▶ b ┴─ [warn] And ──▶ When  Inventory outline  #FF0000
+
+Flow: Pass          State resets: At logout
+```
+
+1. Set the **Position** of the Inventory label to **Top right**. The game
+   draws the quantity in the top-left corner.
+
+An item with no charges, such as Bones, gives no value. A compare with no
+value gives "no", so `[has]` stops a label on Bones. A real 0, such as an
+uncharged Amulet of glory, gives "0" and a red outline. An Amulet of
+glory(4) shows "4" with no outline.
+
+## Example 7: Valuable items in the bank
+
+Outline each stack in the bank that is worth 1,000,000 gp or more. The
+same items in your inventory have no outline.
+
+```
+[value] Stack GE value ──▶ A [big] At least  ◀── B [1m] Number 1000000
+
+[big]  ──▶ a ┐
+[bank] In bank ──▶ b ┴─ [both] And ──┬──▶ When  Inventory outline  #FF00FF
+                                      └──▶ When  Inventory label    "1m+", Bottom left, #FF00FF
+
+Flow: Pass          State resets: At logout
+```
+
+To show the outline in the inventory and the equipment too, remove
+`[bank]` and `[both]`. Then wire `[big]` into the two **When** inputs. Use **On ground** in the same
+way to keep a filter, and its **Stop**, to the ground only.
+
 ## Find more
 
 - [docs/filters/nodes.md](docs/filters/nodes.md) gives each node, its
   ports, and its settings.
+- [docs/inventory.md](docs/inventory.md) tells where the inventory nodes
+  draw, and how the plugin finds the place of an item.
+- [docs/charges.md](docs/charges.md) tells where the charges of an item
+  come from.
 - [docs/filters/state.md](docs/filters/state.md) tells how a counter and a
   variable change, and when they clear.
 - [docs/filters/format.md](docs/filters/format.md) gives the JSON of a
