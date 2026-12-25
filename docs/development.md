@@ -50,7 +50,7 @@ On macOS, the `run` task adds the JVM flag
 `src/main/resources/com/dextermb/highlighter/sound/sounds.tsv` holds one
 line for each sound: the ID, a tab, and the name of the constant in
 `net.runelite.api.gameval.SoundEffectID`. The editor shows these names
-(see [editor.md](./editor.md#the-sound-field)).
+(see [editor/sound-field.md](./editor/sound-field.md)).
 
 To make the file again for a new RuneLite version:
 

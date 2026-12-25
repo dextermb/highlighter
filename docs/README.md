@@ -12,7 +12,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
-| [editor.md](./editor.md) | The sidebar panel, the editor window, and the preview. |
+| [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
 | [client-signals.md](./client-signals.md) | Login, world hop, the tick counter, the account key, the account type, or the bank interfaces. |
@@ -44,7 +44,8 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
-| The sound field, `SoundNames`, Play in the editor | [editor.md](./editor.md#the-sound-field) |
+| The sound field, `SoundNames`, Play in the editor | [editor/sound-field.md](./editor/sound-field.md) |
+| Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |
 | `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
 | `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
 
