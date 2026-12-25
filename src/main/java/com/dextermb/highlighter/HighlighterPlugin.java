@@ -87,6 +87,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
@@ -121,6 +122,12 @@ public class HighlighterPlugin extends Plugin
 
 	@Inject
 	private HighlighterConfig config;
+
+	@Inject
+	private EventBus eventBus;
+
+	@Inject
+	private WearLog wearLog;
 
 	@Inject
 	private ItemManager itemManager;
@@ -179,6 +186,7 @@ public class HighlighterPlugin extends Plugin
 	protected void startUp() throws Exception
 	{
 		log.debug("Highlighter started!");
+		eventBus.register(wearLog);
 
 		states = new FilterStates();
 		wear = new WearState();
@@ -237,6 +245,7 @@ public class HighlighterPlugin extends Plugin
 			clientThread.invoke(() ->
 			{
 				gameEventManager.simulateGameEvents(this);
+				gameEventManager.simulateGameEvents(wearLog);
 				accountChanged();
 			});
 		});
@@ -245,6 +254,7 @@ public class HighlighterPlugin extends Plugin
 	@Override
 	protected void shutDown() throws Exception
 	{
+		eventBus.unregister(wearLog);
 		overlayManager.remove(overlay);
 		overlayManager.remove(inventoryOverlay);
 		clientToolbar.removeNavigation(navigationButton);
@@ -688,6 +698,17 @@ public class HighlighterPlugin extends Plugin
 		if (config.trackBarrowsWear() && wear.tick(phase, wornPieces()))
 		{
 			wearChanged = true;
+			if (log.isDebugEnabled())
+			{
+				for (int id : worn)
+				{
+					Integer counted = wear.charges(id);
+					if (counted != null)
+					{
+						log.debug("Barrows wear {} {} charges={} tick={}", phase, id, counted, client.getTickCount());
+					}
+				}
+			}
 		}
 		tracker.tick(client.getTickCount());
 		inventoryStyles.clear();
