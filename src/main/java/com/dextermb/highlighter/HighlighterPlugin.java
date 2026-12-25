@@ -17,6 +17,7 @@ import com.dextermb.highlighter.library.FilterLibrary;
 import com.dextermb.highlighter.library.LibraryRow;
 import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
+import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.library.StateFiles;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.tracker.Alerts;
@@ -366,21 +367,12 @@ public class HighlighterPlugin extends Plugin
 		window.setVisible(true);
 	}
 
-	private void saveFromEditor(String file, String json, java.util.function.Consumer<List<String>> done)
+	private void saveFromEditor(String file, String json, java.util.function.Consumer<SaveResult> done)
 	{
 		executor.execute(() ->
 		{
-			List<String> errors;
-			try
-			{
-				errors = library.save(file, json);
-			}
-			catch (IOException e)
-			{
-				errors = Collections.singletonList("The file cannot be written: " + e.getMessage());
-			}
+			SaveResult result = library.trySave(file, json);
 			publish();
-			List<String> result = errors;
 			SwingUtilities.invokeLater(() -> done.accept(result));
 		});
 	}

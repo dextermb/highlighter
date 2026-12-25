@@ -3,6 +3,7 @@ package com.dextermb.highlighter.editor;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -28,7 +29,7 @@ public class EditorWindow extends JFrame
 {
 	public interface Saver
 	{
-		void save(String file, String json, Consumer<List<String>> done);
+		void save(String file, String json, Consumer<SaveResult> done);
 	}
 
 	public interface Deleter
@@ -272,13 +273,14 @@ public class EditorWindow extends JFrame
 	{
 		String json = graph.toJson(gson);
 		view.saving();
-		saver.save(file, json, errors ->
+		saver.save(file, json, result ->
 		{
-			savedJson = json;
+			savedJson = result.savedJson(savedJson, json);
 			refresh();
-			if (errors != null && !errors.isEmpty())
+			String message = result.message();
+			if (message != null)
 			{
-				view.message("Saved, but the filter does not load: " + String.join(" | ", errors));
+				view.message(message);
 			}
 		});
 	}

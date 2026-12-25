@@ -230,9 +230,18 @@ in this view, so the user can fix it.
 ### Save
 
 Save sends the file to the background executor, which writes it and loads
-it. The save state then says "Saved". If the filter does not load, the
-status line gives the load errors. The file is saved also with errors, so
-no work is lost.
+it with `FilterLibrary.trySave`. That gives a `SaveResult` to the Swing
+thread:
+
+| Result | Save state | Status line |
+| --- | --- | --- |
+| The file is written and loads | "Saved" | The graph summary |
+| The file is written, but does not load | "Saved" | "Saved, but the filter does not load:" and the load errors |
+| The write fails with an `IOException` | "Unsaved changes" | "Not saved. The file cannot be written:" and the reason |
+
+The file is saved also with load errors, so no work is lost. After a
+failed write, the editor keeps the last saved text. So the changes stay
+unsaved, and the close warning still protects them.
 
 ### Close
 
