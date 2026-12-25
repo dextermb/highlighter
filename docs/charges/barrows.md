@@ -48,11 +48,14 @@ the player clicks Check on "Dharok's platebody 100"
   ──▶ BarrowsCheck.parse(target, message)   DHAROK_BODY, 17 points
   ──▶ WearState.checked
 
+HitsplatApplied with isMine(), or a splash on the player
+  ──▶ CombatClock.attacked
+
 each GameTick
-  ──▶ CombatClock: in combat while an own hitsplat came in the last 16 ticks
-  ──▶ WearState.tick: for each worn piece at 100, 75, 50, or 25
-        the start of combat      −1 point
-        each 90 ticks in combat  −1 point
+  ──▶ CombatClock.tick: in combat for 8 ticks after an attack
+        one shared counter of the ticks in combat
+        true at each 90th tick in combat
+  ──▶ WearState.lose: −1 point for each worn piece at 100, 75, 50, or 25
 
 ItemContainerChanged, the equipment
   ──▶ Wear.degraded: one slot changes to the next tier of the same piece
@@ -64,9 +67,12 @@ ItemContainerChanged, the equipment
   slot, such as "Dharok's body", so it cannot tell an Echo piece from
   Ahrim's. `BarrowsCheck` reads only the percentage from the message.
 - **A percentage is rounded down** to points: 7% gives 17 points.
-- **An own hitsplat** is `Hitsplat.isMine()` on an actor that is not the
-  local player. `isMine()` is also true for a hit on the player, so the
-  plugin tests the actor too.
+- **Combat** is any hitsplat with `Hitsplat.isMine()`, which is also true
+  for a hit on the player, or the splash `SpotanimID.FAILEDSPELL_IMPACT` on
+  the player. This is the strategy of the Charges Improved plugin.
+- **One counter for all pieces.** It keeps its value between fights, so
+  all worn pieces lose a point at the same tick. It is not saved, so it
+  starts at 0 at each start of the plugin.
 - **A degrade is exact.** The new quarter starts full, so the count is
   exact with no Check.
 - A piece that is repaired, or in the inventory, does not count down.
@@ -92,7 +98,7 @@ through `FileStore`:
 The file is in its own folder, because `StateFiles` reads each file in
 `state/<account>/` as the state of a filter. The plugin loads the file at
 each change of account, and saves it with the filter state when a value
-changed. The tick counters stay in memory. A damaged file gives no points.
+changed. The tick counter stays in memory. A damaged file gives no points.
 
 ## The measurement
 
@@ -119,18 +125,23 @@ the worn slots. The user wore Barrows pieces in two runs on 2026-12-25.
 | **Own hitsplat, 16 ticks, + 1 at each start** | **17.6** | **22.5** |
 | Own hitsplat, 8 ticks, + 1 at each start | 20.7 | 29.3 |
 
-The 1 point at each start of combat is the rule of the wiki. The 8-tick
-window is the rule of Charges Improved.
+The rule in bold was the first rule of the plugin. It fitted the two
+degrades, but not the Checks between them.
+
+- **The Checks.** Run 2 had 28 Checks and 2 degrades. The first rule fits
+  17 of these 30. The rule of Charges Improved (one shared counter, any
+  `isMine()` hitsplat, 8 ticks, no point at the start) fits 25. The plugin
+  uses it.
+- **Being attacked.** In run 2 the percentage went down in gaps of 240 to
+  300 ticks with only hits on the player. So being attacked counts.
 
 ## The limits
 
-- In the test in the game on 2026-12-25, the user saw the count change
-  only at a new Check. Not verified: whether the count down runs, or
-  whether 1 point for each 54 seconds was too small to see.
+- In run 3, the count went down in combat, but a new Check moved it up by
+  2 points. This was under the first rule. Not verified: the rule of
+  Charges Improved in the game.
 - The count down is an estimate between two exact points. It is correct to
   2.5 points after a Check, and exact after a degrade.
-- Not verified: whether being attacked alone wears a piece. The runs had
-  the player attacking for most of the time.
 - Not verified: the Check message of an Echo piece and of a repaired
   piece, and two copies of one piece at two tiers. The user had none.
 

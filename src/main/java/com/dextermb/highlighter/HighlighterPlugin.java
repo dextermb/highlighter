@@ -74,6 +74,7 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.events.ItemQuantityChanged;
 import net.runelite.api.events.ItemSpawned;
@@ -84,6 +85,7 @@ import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.SpotanimID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -694,8 +696,7 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		CombatClock.Phase phase = combat.tick(client.getTickCount());
-		if (config.trackBarrowsWear() && wear.tick(phase, wornPieces()))
+		if (combat.tick(client.getTickCount()) && config.trackBarrowsWear() && wear.lose(wornPieces()))
 		{
 			wearChanged = true;
 			if (log.isDebugEnabled())
@@ -705,7 +706,7 @@ public class HighlighterPlugin extends Plugin
 					Integer counted = wear.charges(id);
 					if (counted != null)
 					{
-						log.debug("Barrows wear {} {} charges={} tick={}", phase, id, counted, client.getTickCount());
+						log.debug("Barrows wear {} charges={} tick={}", id, counted, client.getTickCount());
 					}
 				}
 			}
@@ -745,7 +746,17 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
-		if (config.trackBarrowsWear() && event.getHitsplat().isMine() && event.getActor() != client.getLocalPlayer())
+		if (config.trackBarrowsWear() && event.getHitsplat().isMine())
+		{
+			combat.attacked(client.getTickCount());
+		}
+	}
+
+	@Subscribe
+	public void onGraphicChanged(GraphicChanged event)
+	{
+		if (config.trackBarrowsWear() && event.getActor() == client.getLocalPlayer()
+			&& event.getActor().hasSpotAnim(SpotanimID.FAILEDSPELL_IMPACT))
 		{
 			combat.attacked(client.getTickCount());
 		}

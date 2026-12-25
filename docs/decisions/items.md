@@ -140,11 +140,12 @@ See [charges/barrows.md](../charges/barrows.md).
 89. **One value for each piece: the points left in its quarter.** The
     game shares the progress of all copies of a piece (the wiki), and the
     tier of each copy comes from its item ID.
-90. **The count down: 1 point at the start of combat, and 1 for each 90
-    ticks in combat.** "In combat" is an own hitsplat on another actor in
-    the last 16 ticks. This is the only rule that fitted the measurement.
-    Rejected: the 8-tick window of Charges Improved, and `isMine()` alone,
-    which is also true for a hit on the player.
+90. **The count down: the strategy of Charges Improved.** One shared
+    counter of the ticks in combat, and 1 point from each worn piece at
+    each 90th tick. "In combat" is any `isMine()` hitsplat, or a splash on
+    the player, in the last 8 ticks. It fits 25 of the 30 Checks and
+    degrades of run 2. Rejected: a counter for each piece, own hits only,
+    and 1 point at each start of combat, which fits 17.
 91. **A degrade gives 250 points.** The new quarter starts full (the wiki,
     and the measurement), so the count is exact at each degrade.
 92. **No value before a Check**, as for any item with no known count.

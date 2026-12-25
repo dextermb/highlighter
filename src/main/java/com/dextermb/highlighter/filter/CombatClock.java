@@ -2,31 +2,24 @@ package com.dextermb.highlighter.filter;
 
 public class CombatClock
 {
-	public enum Phase
-	{
-		OUT,
-		STARTED,
-		IN
-	}
-
-	private static final int WINDOW = 16;
+	private static final int WINDOW = 8;
+	private static final int TICKS_PER_POINT = 90;
 
 	private int lastAttack = Integer.MIN_VALUE / 2;
-	private boolean in;
+	private int ticks;
 
 	public void attacked(int tick)
 	{
 		lastAttack = tick;
 	}
 
-	public Phase tick(int tick)
+	public boolean tick(int tick)
 	{
-		boolean was = in;
-		in = tick - lastAttack <= WINDOW;
-		if (!in)
+		if (tick - lastAttack >= WINDOW)
 		{
-			return Phase.OUT;
+			return false;
 		}
-		return was ? Phase.IN : Phase.STARTED;
+		ticks = (ticks + 1) % TICKS_PER_POINT;
+		return ticks == 0;
 	}
 }
