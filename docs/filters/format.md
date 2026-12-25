@@ -25,7 +25,7 @@ This page tells where the plugin keeps its files, and what each file holds.
   So a reader never sees half a file.
 - A delete in the editor removes the filter file, its entry in
   `order.json`, and its state file in each account folder (see
-  [editor.md](../editor.md#delete-filter)). A new filter with the same file
+  [editor/file-actions.md](../editor/file-actions.md#delete-filter)). A new filter with the same file
   name starts with an empty state.
 
 ## A filter file

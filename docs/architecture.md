@@ -38,7 +38,7 @@ game can check them.
 - `StackTracker` and `FilterStates` run on the client thread only.
 - A filter delete goes to the client thread first, to remove the state
   from memory, then to the executor, to delete the files (see
-  [editor.md](./editor.md#delete-filter)).
+  [editor/file-actions.md](./editor/file-actions.md#delete-filter)).
 - After each change of the library, `publish()` sends the rows to the
   panel on the Swing thread, and the filters to the tracker on the client
   thread.

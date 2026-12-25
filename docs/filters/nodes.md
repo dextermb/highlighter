@@ -153,7 +153,7 @@ format.out ──▶ label.text
 - A value out of its range is a load error.
 - The sound and the notification come once for each stack.
 - The editor shows `soundId` as a search field with a Play button (see
-  [editor.md](../editor.md#the-sound-field)). The file holds the number only.
+  [editor/sound-field.md](../editor/sound-field.md)). The file holds the number only.
 - The loot beam uses the model and the animation of the light beam of the
   core Ground Items plugin: model 5809 with colour 6371 changed, and
   `AnimationID.ENAKH_LIGHT_STREAMING`. The core `Lootbeam` class is not

@@ -1,7 +1,7 @@
 # Sound picker
 
 **Status:** the search field and the Play button are done, and a test in
-the game passed. `docs/editor.md` ("The sound field") and
+the game passed. `docs/editor/sound-field.md` and
 `docs/decisions.md` (43 to 46) hold what is true. This plan keeps only the
 open questions, which are possible later work.
 
