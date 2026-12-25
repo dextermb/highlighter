@@ -7,6 +7,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Container;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
@@ -17,6 +18,7 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
@@ -60,9 +62,19 @@ public class EditorWindow extends JFrame
 		this.deleter = deleter;
 		this.stacks = stacks;
 		this.loader = new FilterLoader(gson);
-		setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 		addWindowListener(new WindowAdapter()
 		{
+			@Override
+			public void windowClosing(WindowEvent e)
+			{
+				applyFocusedField();
+				if (EditorClose.closes(clean(), EditorWindow.this::confirmLoss))
+				{
+					dispose();
+				}
+			}
+
 			@Override
 			public void windowClosed(WindowEvent e)
 			{
@@ -191,6 +203,28 @@ public class EditorWindow extends JFrame
 			}
 		}
 		return new JsonPrimitive(text);
+	}
+
+	private boolean clean()
+	{
+		return graph.toJson(gson).equals(savedJson);
+	}
+
+	private void applyFocusedField()
+	{
+		Component focus = getMostRecentFocusOwner();
+		if (focus instanceof JTextField)
+		{
+			((JTextField) focus).postActionEvent();
+		}
+	}
+
+	private boolean confirmLoss()
+	{
+		String[] options = {"Close without saving", "Keep editing"};
+		int answer = JOptionPane.showOptionDialog(this, "This filter has unsaved changes. If you close the editor now, you lose them.",
+			"Unsaved changes", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]);
+		return answer == 0;
 	}
 
 	private void deleteFilter()

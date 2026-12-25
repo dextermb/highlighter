@@ -301,8 +301,6 @@ class EditorView extends JPanel
 		json.addActionListener(e -> listener.editAsJson());
 		bar.add(json);
 		bar.add(Box.createHorizontalStrut(12));
-		bar.add(savedLabel);
-		bar.add(Box.createHorizontalStrut(12));
 		JButton save = Theme.button("Save", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
 		save.setFont(Theme.font(Font.BOLD, 13));
 		save.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
@@ -650,7 +648,13 @@ class EditorView extends JPanel
 		bar.add(statusLabel, BorderLayout.CENTER);
 		JLabel where = Theme.label("filters/" + file, Theme.MUTED, Font.PLAIN, 11);
 		where.setFont(Theme.mono(11));
-		bar.add(where, BorderLayout.EAST);
+		JPanel right = new JPanel();
+		right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
+		right.setOpaque(false);
+		right.add(savedLabel);
+		right.add(Box.createHorizontalStrut(16));
+		right.add(where);
+		bar.add(right, BorderLayout.EAST);
 		return bar;
 	}
 

@@ -62,7 +62,7 @@ file brings its window to the front. `shutDown()` disposes of each window.
 The title is "Highlighter — Filter editor — " and the name of the filter.
 
 ```
-┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]   Delete filter  Edit as JSON  Saved  [Save] ┐
+┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]          Delete filter  Edit as JSON  [Save] ┐
 ├ palette ──┬ canvas ───────────────────────────────────────┬ settings ──────────────┤
 │ Search    │ hint                                          │ node name   TEXT NODE  │
 │ ITEM      │   ┌ ● Item name   name ┐   ┌ ● Wildcard  match┐ │ fields, help, warning  │
@@ -71,16 +71,18 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 │           │                            └──────────────────┘ │ switch, one row a stack│
 │           │                                   [− 100% +]    │                        │
 ├───────────┴───────────────────────────────────────────────┴────────────────────────┤
-│ ● Graph is valid · 9 nodes · 7 connections · 1 warning            filters/runes.json │
+│ ● Graph is valid · 9 nodes · 7 connections · 1 warning    Saved   filters/runes.json │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - The toolbar has the name, the flow as two buttons, the state scope,
-  "Delete filter", "Edit as JSON", the save state, and Save. "State resets" shows words:
+  "Delete filter", "Edit as JSON", and Save. "State resets" shows words:
   "At logout", "At the bank", "When RuneLite closes", and "Never (saved)"
   for `logout`, `bank`, `session`, and `persisted`.
-- The save state says "Unsaved changes" when the graph is not the same as
-  the last saved text, and "Saved" when it is.
+- The save state is at the right of the status line, before the file
+  name. It says "Unsaved changes" in amber when the graph is not the same
+  as the last saved text, "Saved" when it is, and "Saving…" while the
+  executor writes the file.
 - The palette on the left groups the node types under headings: Item,
   Constant, Compare, Logic, Text, Math, State, and Style and menu. Each type
   shows a name in words, for example "HA value" for `item.haPrice`. The
@@ -164,6 +166,25 @@ Save sends the file to the background executor, which writes it and loads
 it. The save state then says "Saved". If the filter does not load, the
 status line gives the load errors. The file is saved also with errors, so
 no work is lost.
+
+### Close
+
+The close button of the window checks the save state first:
+
+- If the graph has no unsaved changes, the window closes.
+- If it has unsaved changes, a warning asks "This filter has unsaved
+  changes. If you close the editor now, you lose them." The buttons are
+  "Close without saving" and "Keep editing". "Keep editing" is the
+  default. Esc, or the close button of the warning, also keeps the window
+  open.
+
+Before the check, the editor applies the text field that has the focus.
+So a setting that the user typed, but did not apply with Enter, counts as
+an unsaved change.
+
+`EditorClose.closes(clean, ask)` makes the decision, and
+`EditorCloseTest` tests it. "Delete filter" and `shutDown()` dispose of
+the window without the warning.
 
 ### Delete filter
 
