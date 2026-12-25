@@ -398,4 +398,18 @@ public class NodeTableTest
 		assertTrue(matches(COINS, "{'id': 'c', 'type': 'boolean', 'value': true}", "{'from': 'c.out', 'to': 'hit.when'}"));
 		assertFalse(matches(COINS, "{'id': 'c', 'type': 'boolean', 'value': false}", "{'from': 'c.out', 'to': 'hit.when'}"));
 	}
+
+	private boolean onGround(boolean onGround)
+	{
+		return matches(ItemValues.builder().name("Bones").quantity(1).onGround(onGround).build(),
+			"{'id': 'test', 'type': 'item.onGround'}",
+			"{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void onGroundIsTrueForAGroundStackAndFalseForAnInventoryItem()
+	{
+		assertTrue(onGround(true));
+		assertFalse(onGround(false));
+	}
 }

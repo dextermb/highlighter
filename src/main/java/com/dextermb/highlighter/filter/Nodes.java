@@ -39,6 +39,7 @@ final class Nodes
 		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
 		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
 		putItem("item.ownershipText", "text", item -> ownershipWord(item.getOwnership()));
+		putItem("item.onGround", "boolean", ItemValues::isOnGround);
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{
@@ -247,6 +248,17 @@ final class Nodes
 			int priority = Fields.range(json, "priority", 1, 100);
 			return display -> display.setMenuPriority(priority);
 		});
+		putStyle("inventory.outline", json ->
+		{
+			Color colour = Fields.colour(json, "colour");
+			return display -> display.setInventoryOutline(colour);
+		});
+		putWiredTextStyle("inventory.label", "text", json ->
+		{
+			Color colour = Fields.colour(json, "colour");
+			LabelPosition position = labelPosition(json);
+			return (display, text) -> display.setInventoryLabel(new InventoryLabel(text, colour, position));
+		});
 		putStyle("menu.mute", json -> display -> display.setMenuTextColour(MUTED_MENU_TEXT));
 		putStyle("menu.textColour", json ->
 		{
@@ -387,11 +399,17 @@ final class Nodes
 
 	private static void putTextStyle(String type, String setting, BiConsumer<Display, String> set)
 	{
+		putWiredTextStyle(type, setting, json -> set);
+	}
+
+	private static void putWiredTextStyle(String type, String setting, Function<JsonObject, BiConsumer<Display, String>> change)
+	{
 		INPUT_TYPES.put(type + ".when", "boolean");
 		INPUT_TYPES.put(type + ".text", "text");
 		FACTORIES.put(type, json ->
 		{
 			String fixed = Fields.text(json, setting);
+			BiConsumer<Display, String> set = change.apply(json);
 			return new Node()
 			{
 				@Override
@@ -449,6 +467,22 @@ final class Nodes
 				return Hide.LABEL_AND_BEAM;
 			default:
 				throw new BadField("has a 'hide' that is not 'label' or 'labelAndBeam': '" + value + "'");
+		}
+	}
+
+	private static LabelPosition labelPosition(JsonObject json)
+	{
+		String value = Fields.text(json, "position");
+		switch (value)
+		{
+			case "bottomLeft":
+				return LabelPosition.BOTTOM_LEFT;
+			case "bottomRight":
+				return LabelPosition.BOTTOM_RIGHT;
+			case "topRight":
+				return LabelPosition.TOP_RIGHT;
+			default:
+				throw new BadField("has a 'position' that is not 'bottomLeft', 'bottomRight' or 'topRight': '" + value + "'");
 		}
 	}
 

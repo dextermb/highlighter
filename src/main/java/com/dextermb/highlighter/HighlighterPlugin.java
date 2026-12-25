@@ -8,6 +8,7 @@ import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.FilterState;
 import com.dextermb.highlighter.filter.FilterStates;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.tracker.InventoryStyles;
 import com.dextermb.highlighter.filter.Ownership;
 import com.dextermb.highlighter.filter.SavedStates;
 import com.dextermb.highlighter.filter.StateCodec;
@@ -43,8 +44,11 @@ import javax.swing.SwingUtilities;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.Constants;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
@@ -64,6 +68,7 @@ import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.Notifier;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -126,6 +131,9 @@ public class HighlighterPlugin extends Plugin
 	private List<FilterGroup> groups = Collections.emptyList();
 	private Beams beams;
 	private HighlighterOverlay overlay;
+	private InventoryStyles inventoryStyles;
+	private OutlineCache outlines;
+	private InventoryOverlay inventoryOverlay;
 	private HighlighterPanel panel;
 	private NavigationButton navigationButton;
 	private Filepath directory;
@@ -159,6 +167,11 @@ public class HighlighterPlugin extends Plugin
 		beams = new Beams(client);
 		overlay = new HighlighterOverlay(client, itemManager, () -> tracker);
 		overlayManager.add(overlay);
+		inventoryStyles = new InventoryStyles(new FilterEngine(), this::inventoryValues);
+		outlines = new OutlineCache((id, quantity, colour) ->
+			client.createItemSprite(id, quantity, 1, 0, 0, false, Constants.CLIENT_DEFAULT_ZOOM).toBufferedOutline(colour));
+		inventoryOverlay = new InventoryOverlay(itemManager, inventoryStyles, outlines);
+		overlayManager.add(inventoryOverlay);
 		panel = new HighlighterPanel(new Actions());
 		navigationButton = NavigationButton.builder()
 			.tooltip("Highlighter")
@@ -198,6 +211,7 @@ public class HighlighterPlugin extends Plugin
 	protected void shutDown() throws Exception
 	{
 		overlayManager.remove(overlay);
+		overlayManager.remove(inventoryOverlay);
 		clientToolbar.removeNavigation(navigationButton);
 		SwingUtilities.invokeLater(() ->
 		{
@@ -216,9 +230,11 @@ public class HighlighterPlugin extends Plugin
 		StateFiles files = stateFiles;
 		FilterStates last = states;
 		Beams oldBeams = beams;
+		OutlineCache oldOutlines = outlines;
 		clientThread.invoke(() ->
 		{
 			oldBeams.clear();
+			oldOutlines.clear();
 			SavedStates saved = last.persisted();
 			if (saved != null && files != null)
 			{
@@ -259,6 +275,7 @@ public class HighlighterPlugin extends Plugin
 			}
 			groups = enabled;
 			tracker.groupsChanged(enabled);
+			inventoryStyles.setGroups(enabled);
 			beams.update(tracker.stacks());
 		});
 	}
@@ -393,7 +410,8 @@ public class HighlighterPlugin extends Plugin
 		}
 		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, done -> clientThread.invoke(() ->
 		{
-			List<ItemValues> values = tracker.currentValues();
+			List<ItemValues> values = new ArrayList<>(tracker.currentValues());
+			values.addAll(inventoryItems());
 			SwingUtilities.invokeLater(() -> done.accept(values));
 		}), soundNames(), this::playFromEditor, () ->
 		{
@@ -590,6 +608,7 @@ public class HighlighterPlugin extends Plugin
 	public void onGameTick(GameTick event)
 	{
 		tracker.tick(client.getTickCount());
+		inventoryStyles.clear();
 		beams.update(tracker.stacks());
 	}
 
@@ -769,20 +788,48 @@ public class HighlighterPlugin extends Plugin
 
 	private ItemValues values(TileItem item)
 	{
-		ItemComposition composition = itemManager.getItemComposition(item.getId());
+		return values(item.getId(), item.getQuantity())
+			.ownership(ownership(item.getOwnership()))
+			.build();
+	}
+
+	private ItemValues inventoryValues(int id, int quantity)
+	{
+		return values(id, quantity).onGround(false).build();
+	}
+
+	private ItemValues.ItemValuesBuilder values(int id, int quantity)
+	{
+		ItemComposition composition = itemManager.getItemComposition(id);
 		boolean noted = composition.getNote() != -1;
-		int unnotedId = noted ? composition.getLinkedNoteId() : item.getId();
+		int unnotedId = noted ? composition.getLinkedNoteId() : id;
 		ItemComposition unnoted = noted ? itemManager.getItemComposition(unnotedId) : composition;
 		return ItemValues.builder()
-			.id(item.getId())
+			.id(id)
 			.name(unnoted.getName())
-			.quantity(item.getQuantity())
+			.quantity(quantity)
 			.unnotedId(unnotedId)
 			.noted(noted)
 			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
-			.haPrice(unnoted.getHaPrice())
-			.ownership(ownership(item.getOwnership()))
-			.build();
+			.haPrice(unnoted.getHaPrice());
+	}
+
+	private List<ItemValues> inventoryItems()
+	{
+		List<ItemValues> items = new ArrayList<>();
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory == null)
+		{
+			return items;
+		}
+		for (Item item : inventory.getItems())
+		{
+			if (item.getId() != -1 && item.getQuantity() > 0)
+			{
+				items.add(inventoryValues(item.getId(), item.getQuantity()));
+			}
+		}
+		return items;
 	}
 
 	private static Ownership ownership(int ownership)

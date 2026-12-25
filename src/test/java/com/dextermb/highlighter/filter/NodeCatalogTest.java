@@ -17,7 +17,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(54, NodeCatalog.types().size());
+		assertEquals(57, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);
@@ -96,5 +96,11 @@ public class NodeCatalogTest
 	{
 		assertEquals(Collections.emptyList(), NodeCatalog.choices("style.despawnCountdown", "colour"));
 		assertEquals(Collections.emptyList(), NodeCatalog.choices("style.label", "text"));
+	}
+
+	@Test
+	public void theInventoryLabelOffersThreeCornersAndNotTheTopLeft()
+	{
+		assertEquals(Arrays.asList("bottomLeft", "bottomRight", "topRight"), NodeCatalog.choices("inventory.label", "position"));
 	}
 }

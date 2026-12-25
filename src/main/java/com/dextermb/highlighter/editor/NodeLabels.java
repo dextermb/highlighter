@@ -13,7 +13,7 @@ import java.util.Map;
 final class NodeLabels
 {
 	private static final List<String> HEADINGS = Arrays.asList(
-		"Item", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu");
+		"Item", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
 	private static final Map<String, String> NAMES = new HashMap<>();
 	private static final Map<String, String> SYMBOLS = new HashMap<>();
 
@@ -31,6 +31,7 @@ final class NodeLabels
 		name("item.ticksToDespawn", "Despawn ticks");
 		name("item.ownership", "Owned by");
 		name("item.ownershipText", "Ownership text");
+		name("item.onGround", "On ground");
 		name("number", "Number");
 		name("text", "Text");
 		name("boolean", "Yes / no");
@@ -73,6 +74,8 @@ final class NodeLabels
 		name("menu.prioritise", "Move up in menu");
 		name("menu.mute", "Mute menu text");
 		name("menu.textColour", "Menu text colour");
+		name("inventory.outline", "Inventory outline");
+		name("inventory.label", "Inventory label");
 	}
 
 	static
@@ -118,6 +121,8 @@ final class NodeLabels
 				return "Math";
 			case "state":
 				return "State";
+			case "inventory":
+				return "Inventory";
 			default:
 				return "Style and menu";
 		}

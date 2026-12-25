@@ -418,4 +418,44 @@ public class FilterEngineTest
 
 		assertEquals("Nature rune appeared", display.getNotification());
 	}
+
+	@Test
+	public void anInventoryOutlineNodeSetsTheOutlineColour()
+	{
+		Display display = styleEveryItem("\"type\": \"inventory.outline\", \"colour\": \"#AA00FF\"");
+
+		assertEquals(new Color(0xAA, 0x00, 0xFF), display.getInventoryOutline());
+	}
+
+	@Test
+	public void anInventoryLabelNodeSetsTheTextTheColourAndTheCorner()
+	{
+		Display display = styleEveryItem("\"type\": \"inventory.label\", \"text\": \"Rune\", \"colour\": \"#FFFFFF\", \"position\": \"topRight\"");
+
+		assertEquals(new InventoryLabel("Rune", new Color(0xFF, 0xFF, 0xFF), LabelPosition.TOP_RIGHT), display.getInventoryLabel());
+	}
+
+	@Test
+	public void aTextWiredIntoAnInventoryLabelReplacesItsSetting()
+	{
+		List<Filter> filters = load(("{'format': 1, 'name': 'Names', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true}, {'id': 'name', 'type': 'item.name'},"
+			+ "{'id': 'tag', 'type': 'inventory.label', 'text': 'fixed', 'colour': '#FFFFFF', 'position': 'bottomLeft'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'tag.when'}, {'from': 'name.out', 'to': 'tag.text'}]}").replace('\'', '"'));
+
+		Display display = engine.apply(filters, ItemValues.builder().name("Coins").quantity(1).build());
+
+		assertEquals("Coins", display.getInventoryLabel().getText());
+	}
+
+	@Test
+	public void anInventoryLabelWithABadPositionIsALoadErrorThatNamesTheNode()
+	{
+		LoadResult result = loader.load(("{'format': 1, 'name': 'Bad', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'tag', 'type': 'inventory.label', 'text': 'x', 'colour': '#FFFFFF', 'position': 'topLeft'}],"
+			+ "'connections': []}").replace('\'', '"'));
+
+		assertEquals(1, result.getErrors().size());
+		assertTrue(result.getErrors().get(0), result.getErrors().get(0).contains("'tag'") && result.getErrors().get(0).contains("topLeft"));
+	}
 }

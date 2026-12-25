@@ -36,9 +36,12 @@ public final class NodeCatalog
 		CHOICES.put("style.hideLabel.hide", Arrays.asList("label", "labelAndBeam"));
 		CHOICES.put("style.despawnCountdown.show", Arrays.asList("seconds", "ticks", "pie"));
 		CHOICES.put("style.despawnCountdown.position", Arrays.asList("start", "end"));
+		CHOICES.put("inventory.label.position", Arrays.asList("bottomLeft", "bottomRight", "topRight"));
 		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
 		settings("style.notification", "message", "A highlighted item appeared");
 		settings("menu.textColour", "colour", "#FFFF00");
+		settings("inventory.outline", "colour", "#FFFF00");
+		settings("inventory.label", "text", "Label", "colour", "#FFFF00", "position", "bottomLeft");
 		settings("menu.prioritise", "priority", 1);
 	}
 

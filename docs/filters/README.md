@@ -99,6 +99,10 @@ shows nothing, so the core Ground Items plugin can still show it.
 - A sound and a notification come once for each stack, at the first run
   that sets them. A later run that matches again does not repeat them.
 
+A second overlay draws the inventory outline and the inventory label on
+the items in the inventory, the equipment, and the bank (see
+[inventory.md](../inventory.md)).
+
 ## The code
 
 The filters are in the package `com.dextermb.highlighter.filter`. The tests
