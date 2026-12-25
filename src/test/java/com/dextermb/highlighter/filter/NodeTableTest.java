@@ -412,4 +412,149 @@ public class NodeTableTest
 		assertTrue(onGround(true));
 		assertFalse(onGround(false));
 	}
+
+	private LoadResult loadRegexGroup(String pattern, int group, String textNode)
+	{
+		Gson gson = new Gson();
+		return loader.load("{\"format\": 1, \"name\": \"Test\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"yes\", \"type\": \"boolean\", \"value\": true}, " + textNode + ","
+			+ "{\"id\": \"test\", \"type\": \"text.regexGroup\", \"pattern\": " + gson.toJson(pattern) + ", \"group\": " + group + "},"
+			+ "{\"id\": \"format\", \"type\": \"text.format\", \"template\": \"[{a}]\"},"
+			+ "{\"id\": \"show\", \"type\": \"style.label\", \"text\": \"fixed\"}],"
+			+ "\"connections\": [{\"from\": \"yes.out\", \"to\": \"show.when\"}, {\"from\": \"in.out\", \"to\": \"test.text\"},"
+			+ "{\"from\": \"test.out\", \"to\": \"format.a\"}, {\"from\": \"format.out\", \"to\": \"show.text\"}]}");
+	}
+
+	private String regexGroup(String text, String pattern, int group)
+	{
+		LoadResult result = loadRegexGroup(pattern, group,
+			"{\"id\": \"in\", \"type\": \"text\", \"value\": " + new Gson().toJson(text) + "}");
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return engine.apply(Collections.singletonList(result.getFilter()), COINS).getLabel();
+	}
+
+	@Test
+	public void regexGroupGivesTheTextOfTheChosenGroup()
+	{
+		assertEquals("[4]", regexGroup("Amulet of glory (t4)", "\\(t(\\d)\\)", 1));
+		assertEquals("[hood 75]", regexGroup("Ahrim's hood 75", "hood (\\d+)", 0));
+	}
+
+	@Test
+	public void aGroupThatThePatternDoesNotHaveIsALoadErrorThatNamesTheNode()
+	{
+		String text = "{\"id\": \"in\", \"type\": \"text\", \"value\": \"Rune (2)\"}";
+
+		assertTrue(loadRegexGroup("(\\d+)", 3, text).getErrors()
+			.contains("Node 'test' has a 'group' of 3, but its pattern has 1 group"));
+		assertTrue(loadRegexGroup("(\\d+)(x)", -1, text).getErrors()
+			.contains("Node 'test' has a 'group' of -1, but its pattern has 2 groups"));
+		assertTrue(loadRegexGroup("(", 1, text).getErrors().stream().anyMatch(error -> error.startsWith("Node 'test' ")));
+	}
+
+	@Test
+	public void regexGroupKeepsTheCaseOfTheTextAndGivesNoValueWithNoMatch()
+	{
+		assertEquals("[Dragon]", regexGroup("Dragon bones", "(DRAGON) bones", 1));
+		assertEquals("[]", regexGroup("Bones", "(\\d+)$", 1));
+		assertEquals("[]", regexGroup("b", "(a)|(b)", 1));
+	}
+
+	private String toNumber(String text)
+	{
+		Gson gson = new Gson();
+		String in = text == null ? "{\"id\": \"in\", \"type\": \"number\", \"value\": 0}"
+			: "{\"id\": \"in\", \"type\": \"text\", \"value\": " + gson.toJson(text) + "}";
+		String wire = text == null ? "" : "{\"from\": \"in.out\", \"to\": \"test.text\"},";
+		LoadResult result = loader.load("{\"format\": 1, \"name\": \"Test\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"yes\", \"type\": \"boolean\", \"value\": true}, " + in + ","
+			+ "{\"id\": \"test\", \"type\": \"text.toNumber\"},"
+			+ "{\"id\": \"format\", \"type\": \"text.format\", \"template\": \"[{a}]\"},"
+			+ "{\"id\": \"show\", \"type\": \"style.label\", \"text\": \"fixed\"}],"
+			+ "\"connections\": [{\"from\": \"yes.out\", \"to\": \"show.when\"}, " + wire
+			+ "{\"from\": \"test.out\", \"to\": \"format.a\"}, {\"from\": \"format.out\", \"to\": \"show.text\"}]}");
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return engine.apply(Collections.singletonList(result.getFilter()), COINS).getLabel();
+	}
+
+	@Test
+	public void textToNumberReadsAWholeNumberWithDigitGroupsAndSpaces()
+	{
+		assertEquals("[1,234]", toNumber("1234"));
+		assertEquals("[1,234]", toNumber("1,234"));
+		assertEquals("[-5]", toNumber("-5"));
+		assertEquals("[42]", toNumber("  42  "));
+	}
+
+	@Test
+	public void textToNumberGivesNoValueForAnyOtherText()
+	{
+		assertEquals("[]", toNumber("12a"));
+		assertEquals("[]", toNumber("1.5"));
+		assertEquals("[]", toNumber(""));
+		assertEquals("[]", toNumber("+5"));
+		assertEquals("[]", toNumber("10k"));
+		assertEquals("[]", toNumber("99999999999999999999"));
+		assertEquals("[]", toNumber(null));
+	}
+
+	private boolean chargesAtMostOne(Integer charges)
+	{
+		return matches(ItemValues.builder().name("Games necklace").quantity(1).charges(charges).build(),
+			"{'id': 'charges', 'type': 'item.charges'}, {'id': 'one', 'type': 'number', 'value': 1},"
+				+ "{'id': 'test', 'type': 'compare.lessOrEqual'}",
+			"{'from': 'charges.out', 'to': 'test.left'}, {'from': 'one.out', 'to': 'test.right'},"
+				+ "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void chargesGivesTheChargesOfTheItemAndNoValueWhenItIsNotKnown()
+	{
+		assertTrue(chargesAtMostOne(1));
+		assertTrue(chargesAtMostOne(0));
+		assertFalse(chargesAtMostOne(8));
+		assertFalse(chargesAtMostOne(null));
+	}
+
+	private String fromNumber(Long number)
+	{
+		String in = "{\"id\": \"in\", \"type\": \"number\", \"value\": " + (number == null ? 0 : number) + "}";
+		String wire = number == null ? "" : "{\"from\": \"in.out\", \"to\": \"test.number\"},";
+		LoadResult result = loader.load("{\"format\": 1, \"name\": \"Test\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": [{\"id\": \"yes\", \"type\": \"boolean\", \"value\": true}, " + in + ","
+			+ "{\"id\": \"test\", \"type\": \"text.fromNumber\"},"
+			+ "{\"id\": \"show\", \"type\": \"style.label\", \"text\": \"fixed\"}],"
+			+ "\"connections\": [{\"from\": \"yes.out\", \"to\": \"show.when\"}, " + wire
+			+ "{\"from\": \"test.out\", \"to\": \"show.text\"}]}");
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return engine.apply(Collections.singletonList(result.getFilter()), COINS).getLabel();
+	}
+
+	@Test
+	public void numberToTextShowsTheNumberWithDigitGroups()
+	{
+		assertEquals("1,234", fromNumber(1234L));
+		assertEquals("-5", fromNumber(-5L));
+		assertEquals("0", fromNumber(0L));
+		assertEquals("fixed", fromNumber(null));
+	}
+
+	private String chargesText(ItemValues item)
+	{
+		LoadResult result = loader.load(("{'format': 1, 'name': 'Test', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true}, {'id': 'test', 'type': 'item.chargesText'},"
+			+ "{'id': 'show', 'type': 'style.label', 'text': 'fixed'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'show.when'}, {'from': 'test.out', 'to': 'show.text'}]}").replace('\'', '"'));
+		assertTrue("errors: " + result.getErrors(), result.getErrors().isEmpty());
+		return engine.apply(Collections.singletonList(result.getFilter()), item).getLabel();
+	}
+
+	@Test
+	public void chargesTextGivesInfinityTheCountOrNoValue()
+	{
+		assertEquals("Infinity", chargesText(ItemValues.builder().name("Ardougne cloak 1").quantity(1).unlimitedCharges(true).build()));
+		assertEquals("0", chargesText(ItemValues.builder().name("Amulet of glory").quantity(1).charges(0).build()));
+		assertEquals("2,500", chargesText(ItemValues.builder().name("Crystal bow").quantity(1).charges(2500).build()));
+		assertEquals("fixed", chargesText(ItemValues.builder().name("Bones").quantity(1).build()));
+	}
 }

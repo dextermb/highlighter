@@ -23,6 +23,7 @@ public final class NodeCatalog
 		settings("boolean", "value", true);
 		settings("text", "value", "");
 		settings("text.regex", "pattern", ".*");
+		settings("text.regexGroup", "pattern", "\\((\\d+)\\)$", "group", 1);
 		settings("text.wildcard", "pattern", "*");
 		settings("text.format", "template", "{a}");
 		settings("style.textColour", "colour", "#FFFF00");

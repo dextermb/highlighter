@@ -458,4 +458,34 @@ public class FilterEngineTest
 		assertEquals(1, result.getErrors().size());
 		assertTrue(result.getErrors().get(0), result.getErrors().get(0).contains("'tag'") && result.getErrors().get(0).contains("topLeft"));
 	}
+
+	@Test
+	public void aRegexGroupThatTakesTooLongGivesNoValueAndNamesTheNode()
+	{
+		StringBuilder as = new StringBuilder();
+		for (int i = 0; i < 30; i++)
+		{
+			as.append('a');
+		}
+		as.append('!');
+		List<Filter> filters = load("{"
+			+ "\"format\": 1, \"name\": \"Slow\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"yes\",   \"type\": \"boolean\", \"value\": true},"
+			+ "  {\"id\": \"name\",  \"type\": \"item.name\"},"
+			+ "  {\"id\": \"slow\",  \"type\": \"text.regexGroup\", \"pattern\": \"^((a|a)+)\\\\2x\", \"group\": 1},"
+			+ "  {\"id\": \"show\",  \"type\": \"style.label\", \"text\": \"fixed\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"yes.out\", \"to\": \"show.when\"},"
+			+ "  {\"from\": \"name.out\", \"to\": \"slow.text\"},"
+			+ "  {\"from\": \"slow.out\", \"to\": \"show.text\"}"
+			+ "]}");
+
+		Display display = engine.apply(filters, ItemValues.builder().name(as.toString()).quantity(1).build());
+
+		assertEquals("fixed", display.getLabel());
+		String errors = String.join("\n", filters.get(0).getRuntimeErrors());
+		assertTrue(errors, errors.contains("'slow'"));
+	}
 }

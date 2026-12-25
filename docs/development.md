@@ -63,7 +63,7 @@ To make the file again for a new RuneLite version:
    constants of `SoundEffectID`.
 
 The plugin does not make the file at build time (see
-[decisions.md](./decisions.md#the-sound-field)).
+[decisions/editor.md](./decisions/editor.md#the-sound-field)).
 
 ## The logs
 

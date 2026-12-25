@@ -1,0 +1,99 @@
+# Decisions: filters, state, storage, and the runtime
+
+Each decision gives the reason for a choice, and the option that was
+rejected when the choice was close. The numbers run across all the
+pages of [decisions.md](../decisions.md).
+
+## The filters
+
+1. **A node graph, not stacked blocks.** A node graph can keep state, and
+   Watchdog shows that a hub plugin can have one (see
+   [existing-plugins.md](../ground-items/existing-plugins.md#watchdog)).
+2. **A text form of each graph.** Each filter is a JSON file that users
+   can import, or edit in a text editor.
+3. **Our own node graph.** We wrote the model, the evaluator, and the
+   editor. Rejected: a copy of the Watchdog package. Watchdog pushes values
+   on change, but this design pulls the values of one stack, so our
+   package is smaller.
+4. **Many nodes of one type.** A graph can hold any number of nodes of one
+   type. Each node has its own `id`.
+5. **Pass or stop.** Each filter is `pass` (the next filter runs) or `stop`
+   (no more filters of its group run for that stack, see decision 47).
+6. **The lower filter wins.** `loot-filters` uses the same rule, so its
+   users know it. Rejected: "the higher filter wins".
+7. **Wildcards and regular expressions.** The text nodes include a regular
+   expression, with a limit of 100,000 steps on each match. There is no
+   cache of results, because the limit bounds each run and a cache would
+   have no size limit.
+8. **Ownership has three options.** Mine, My group, and Anyone's. A filter
+   for one named player is not possible, because a stack does not say who
+   dropped it.
+9. **Hide from the menu means move down.** The hub rules forbid the
+   removal of menu entries, so "Move down in menu" moves them below "Walk
+   here". "Move up in menu" is the opposite, inside the item entries (see
+   decision 39).
+10. **No import from the core Ground Items plugin.** The plugin does not
+    make a first filter from the lists of the core plugin.
+11. **Few settings on the alert and menu nodes.** The loot beam has a
+    colour only, the icon shows the item image, a sound has an ID, a
+    notification has a message, and a menu node has a colour or a number at
+    most. Each is the smallest setting that does the job.
+12. **An opacity is a percent.** A user who edits the file reads a percent
+    more easily than a value from 0 to 255.
+13. **No colour constant.** No input takes a colour, so the node would have
+    no use.
+14. **A separate node formats a text.** `text.format` builds a text from
+    the values of other nodes, and a label or a notification takes that
+    text through a wire, because the text can also feed other nodes, for
+    example `text.contains`.
+    Rejected: a template on the label node, which needs fewer nodes for a
+    simple label.
+15. **The overlay draws only what a filter sets.** A stack that no filter
+    styles shows nothing, so the plugin works next to the core Ground Items
+    plugin.
+
+## State
+
+16. **Each filter sets its own scope:** `logout`, `bank`, `session`, or
+    `persisted`. A missing scope is a load error, so that a user chooses
+    one.
+17. **Persisted state is for each account,** and waits for
+    `RuneScapeProfileChanged`, because no account is known at the login
+    screen.
+18. **A world hop does not clear `logout` state.** A hop does not go
+    through `LOGIN_SCREEN`, so this needs no extra code.
+19. **`bank` means the bank, a deposit box, or the shared bank.**
+20. **Only a new stack changes state.** A normal run reads the state but
+    does not change it, because the plugin runs each graph again at each
+    tick and each change of the filters.
+21. **JSON files, not SQLite.** `sqlite-jdbc` loads native code through
+    JNI, which the hub forbids. A driver also does its own file I/O
+    outside `Filepath`. The state is a few numbers for each filter.
+
+## Storage
+
+22. **Filters are files in the plugin data folder,**
+    `~/.runelite/plugin-data/highlighter/`, one file for each filter.
+    RuneLite gives plugins `plugin-data`, not `plugins` (see
+    [plugin-files.md](../plugin-files.md)).
+23. **The plugin polls each second.** Rejected: `WatchService`, because it
+    needs `Filepath.Unchecked`.
+24. **Order and on/off are in `order.json`, next to the filters.**
+    Rejected: the RuneLite config, because it moves with the RuneLite
+    profile and the filter files do not, so the two could disagree.
+25. **The plugin has no config.** Each setting is in a filter file or in
+    `order.json`.
+
+## The runtime
+
+26. **One record for each stack.** A filter reads each stack on its own,
+    so the tracker keeps one record for each `TileItem`.
+27. **The result once, at each change.** A filter runs when a stack
+    changes, not in the overlay. `loot-filters` does the same.
+28. **Ticks only.** The tracker counts all time in game ticks, not with the
+    wall clock. The core plugin mixes the two.
+29. **Each tick runs every stack.** A scene holds few stacks, so a list of
+    the stacks that read the time is not worth its code.
+30. **The last save ends.** `shutDown()` calls `shutdown()`, not
+    `shutdownNow()`, so that the last save of `persisted` state ends. It
+    does not wait for it.

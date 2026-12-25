@@ -502,11 +502,11 @@ class EditorView extends JPanel
 		List<String> choices = NodeCatalog.choices(type, key);
 		if (!choices.isEmpty())
 		{
-			return choiceField(id, key, value, choices);
+			return choiceField(id, type, key, value, choices);
 		}
 		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
 		{
-			JCheckBox box = new JCheckBox(NodeLabels.setting(key), value.getAsBoolean());
+			JCheckBox box = new JCheckBox(NodeLabels.setting(type, key), value.getAsBoolean());
 			box.setOpaque(false);
 			box.setForeground(Theme.BODY);
 			box.setFont(Theme.font(Font.PLAIN, 13));
@@ -514,11 +514,11 @@ class EditorView extends JPanel
 			return box;
 		}
 		JPanel field = column();
-		field.add(Theme.left(Theme.label(NodeLabels.setting(key), Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
 		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
 		JTextField input = Theme.field(text, true);
-		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(key));
+		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
 		Color colour = GraphCanvas.colour(text);
 		if (colour != null)
 		{
@@ -558,7 +558,7 @@ class EditorView extends JPanel
 		return field;
 	}
 
-	private JComponent choiceField(String id, String key, JsonElement value, List<String> choices)
+	private JComponent choiceField(String id, String type, String key, JsonElement value, List<String> choices)
 	{
 		List<String> values = new ArrayList<>(choices);
 		String current = value.isJsonPrimitive() ? value.getAsString() : value.toString();
@@ -575,10 +575,10 @@ class EditorView extends JPanel
 		box.setBackground(Theme.FIELD);
 		box.setForeground(Theme.TEXT);
 		box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-		box.getAccessibleContext().setAccessibleName(NodeLabels.setting(key));
+		box.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
 		box.addActionListener(e -> applySetting(id, key, value, values.get(box.getSelectedIndex())));
 		JPanel field = column();
-		field.add(Theme.left(Theme.label(NodeLabels.setting(key), Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
 		field.add(Theme.left(box));
 		return field;
@@ -637,6 +637,19 @@ class EditorView extends JPanel
 					+ " so *rune* matches Nature rune and Rune scimitar.";
 			case "text.regex":
 				return "A Java regular expression. A slow pattern stops at the step limit.";
+			case "text.regexGroup":
+				return "Gives the text of one group of the pattern. Group 0 is the whole match, and 1 is the first group in ( )."
+					+ " No match gives no value.";
+			case "text.toNumber":
+				return "Reads a whole number, such as 75 or 1,234. Any other text gives no value.";
+			case "text.fromNumber":
+				return "Shows the number with digit groups, for example 1,234, as Format text does. No value gives no value.";
+			case "item.charges":
+				return "The charges of one item, for example 4 for Amulet of glory(4) and 0 for Amulet of glory."
+					+ " An item with unlimited charges, or with no known count, gives no value.";
+			case "item.chargesText":
+				return "Gives Infinity for an item with unlimited charges, or the charges as text, for example 2,500."
+					+ " Wire it into the Text input of a label.";
 			case "text.format":
 				return "Write {a}, {b}, {c} or {d} in the template. Each one shows the value on that input."
 					+ " A number shows with digit groups, for example 1,234.";

@@ -39,7 +39,7 @@ Sound
   `HighlighterPlugin` plays it on the client thread with
   `client.playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`, so the
   sound plays also when the game sounds are muted (see
-  [decisions.md](../decisions.md#the-sound-field)).
+  [decisions/editor.md](../decisions/editor.md#the-sound-field)).
 - A choice saves the number in the graph, as a typed number did before.
 - The names come from `sounds.tsv` in the plugin jar (see
   [development.md](../development.md#the-sound-names)).

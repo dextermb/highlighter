@@ -12,7 +12,7 @@ editor uses for a new node.
 
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
-| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText` | none | text or number |
+| item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText`, `item.charges`, `item.chargesText` | none | text or number |
 | item flags | `item.noted`, `item.ownership`, `item.onGround` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
@@ -21,6 +21,9 @@ editor uses for a new node.
 | text | `text.contains`, `text.startsWith`, `text.endsWith` | `text`, `part`: text | boolean |
 | text | `text.equals` | `left`, `right`: text | boolean |
 | text | `text.wildcard`, `text.regex`, each with the setting `pattern` | `text`: text | boolean |
+| text | `text.regexGroup`, with the settings `pattern` and `group` | `text`: text | text |
+| text | `text.toNumber` | `text`: text | number |
+| text | `text.fromNumber` | `number`: number | text |
 | text | `text.format`, with the setting `template` | `a`, `b`, `c`, `d`: any | text |
 | math | `math.add`, `.subtract`, `.multiply`, `.divide`, `.minimum`, `.maximum` | `left`, `right`: number | number |
 | state | `state.counter` | `count`: boolean | number |
@@ -32,7 +35,8 @@ editor uses for a new node.
 | inventory | `inventory.label` | `when`: boolean, `text`: text | none |
 
 The inventory nodes and `item.onGround` are in
-[inventory.md](../inventory.md).
+[inventory.md](../inventory.md). `item.charges` and `item.chargesText`
+are in [charges.md](../charges.md).
 
 There is no colour constant, because no input takes a colour.
 
@@ -51,6 +55,12 @@ The plugin reads the values of a stack once, when it appears.
   no value for a stack with no timer. An owned stack despawns one tick
   before its despawn time, and a stack with no owner at its despawn time
   (see [measurements.md](../ground-items/measurements.md#despawn)).
+- `item.charges` gives the charges of one item, from a table of
+  exceptions and then the number in parentheses at the end of the
+  unnoted name. For example, 0 for "Amulet of glory" and 4 for "Amulet of
+  glory(4)". An unlimited item, or an item with no known count, gives no
+  value. `item.chargesText` gives "Infinity" for an unlimited item (see
+  [charges.md](../charges.md)).
 
 Two nodes read the ownership of a stack. The editor calls them "Owned by"
 and "Ownership text". Both are under the heading Item, because each one
@@ -92,6 +102,7 @@ say who dropped it (see
 - A boolean input with no wire reads `false`. So `logic.not` with no wire
   gives `true`.
 - A compare node or a text node with a missing value gives `false`.
+  `text.regexGroup` and `text.toNumber` give no value in its place.
 - A math node with a missing value gives no value. `math.divide` by 0 also
   gives no value. A divide drops the remainder.
 - A style node whose `when` is not `true` does nothing.
@@ -105,14 +116,49 @@ All text nodes that compare or match ignore case.
 - `text.regex`: a Java regular expression, compiled once at load, with no
   case. A pattern that does not compile is a load error. `find()` is used,
   so the pattern can match part of the text.
+- `text.regexGroup`: the same pattern rules as `text.regex`. It gives
+  the text of one group, with the case of the input. Group 0 is the whole
+  match. No match, or a group that is not in the match, gives no value.
+- `text.toNumber`: removes the spaces at each end and each `,`, then
+  reads an optional `-` and digits. Any other text, or a number that does
+  not fit in a `long`, gives no value. So `1,234` from `text.format`
+  reads back as 1234.
+- `text.fromNumber` ("Number to text"): shows a number with digit groups,
+  as `text.format` does, for example `1,234`. No value gives no value. So
+  `text.toNumber` reads its text back.
+
+### The group of a regex group
+
+`group` is a number from 0 to the number of groups in the pattern. The
+loader checks it against `Matcher.groupCount()`, so a bad group is a load
+error:
+
+```
+Node 'count' has a 'group' of 3, but its pattern has 1 group
+```
+
+A group name is not possible. Java 11 cannot list the names of a
+pattern, so a bad name shows only at run time.
+
+```
+name.out    ──▶ count.text     pattern "\(t(\d)\)", group 1
+count.out   ──▶ format.a       template "{a} left"
+format.out  ──▶ tag.text       ──▶ "4 left" on "Amulet of glory (t4)"
+
+name.out    ──▶ wear.text      pattern "(\d+)$", group 1
+wear.out    ──▶ number.text    text.toNumber
+number.out  ──▶ most.left      compare.lessOrEqual, right 25
+most.out    ──▶ tag.when       ──▶ a label on "Ahrim's hood 25"
+```
 
 ### The limit on a regular expression
 
 A regular expression can take a very long time on some input, and a filter
 runs on the client thread. So the matcher reads its input through
 `LimitedText`, a `CharSequence` that counts each `charAt` call. After
-100,000 calls it stops the match. The node then gives `false`, and
-`Filter.getRuntimeErrors()` names the node.
+100,000 calls it stops the match. `text.regex` then gives `false`, and
+`text.regexGroup` gives no value. `Filter.getRuntimeErrors()` names the
+node.
 
 The test uses `^(a|a)+\1x` on 30 `a` characters and `!`. JDK 17 runs the
 usual example `(a+)+b` fast, but a back-reference stops that optimisation.

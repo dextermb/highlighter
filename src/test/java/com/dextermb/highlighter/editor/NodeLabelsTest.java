@@ -113,10 +113,8 @@ public class NodeLabelsTest
 	@Test
 	public void aSettingShowsItsKeyAsWords()
 	{
-		assertEquals("Fill opacity", NodeLabels.setting("fillOpacity"));
-		assertEquals("Pattern", NodeLabels.setting("pattern"));
-		assertEquals("My group", NodeLabels.setting("group"));
-		assertEquals("Anyone's", NodeLabels.setting("anyone"));
+		assertEquals("Fill opacity", NodeLabels.setting("style.highlight", "fillOpacity"));
+		assertEquals("Pattern", NodeLabels.setting("text.regex", "pattern"));
 	}
 
 	@Test
@@ -138,5 +136,38 @@ public class NodeLabelsTest
 		assertEquals("Item", NodeLabels.heading("item.onGround"));
 		assertEquals("Bottom left", NodeLabels.choice("bottomLeft"));
 		assertEquals("Top right", NodeLabels.choice("topRight"));
+	}
+
+	@Test
+	public void theChargesAndRegexGroupNodesHaveWordNames()
+	{
+		assertEquals("Charges", NodeLabels.name("item.charges"));
+		assertEquals("Item", NodeLabels.heading("item.charges"));
+		assertEquals("Regex group", NodeLabels.name("text.regexGroup"));
+		assertEquals("Text to number", NodeLabels.name("text.toNumber"));
+		assertEquals("Number", NodeLabels.output("text.toNumber"));
+		assertEquals("Number to text", NodeLabels.name("text.fromNumber"));
+		assertEquals("Text", NodeLabels.output("text.fromNumber"));
+		assertEquals("Number", NodeLabels.port("number"));
+		assertEquals(Arrays.asList("text.regex", "text.regexGroup"),
+			NodeLabels.palette(NodeCatalog.types(), "regex").get("Text"));
+	}
+
+	@Test
+	public void theRegexGroupSettingIsAGroupNumberAndNotTheOwnershipGroup()
+	{
+		assertEquals("Group", NodeLabels.setting("text.regexGroup", "group"));
+		assertEquals("My group", NodeLabels.setting("item.ownership", "group"));
+		assertEquals("Anyone's", NodeLabels.setting("item.ownership", "anyone"));
+	}
+
+	@Test
+	public void chargesTextIsAnItemValueNextToCharges()
+	{
+		assertEquals("Charges text", NodeLabels.name("item.chargesText"));
+		assertEquals("Item", NodeLabels.heading("item.chargesText"));
+		assertEquals("Text", NodeLabels.output("item.chargesText"));
+		assertEquals(Arrays.asList("item.charges", "item.chargesText"),
+			NodeLabels.palette(NodeCatalog.types(), "charges").get("Item"));
 	}
 }
