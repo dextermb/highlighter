@@ -17,7 +17,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(57, NodeCatalog.types().size());
+		assertEquals(62, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);

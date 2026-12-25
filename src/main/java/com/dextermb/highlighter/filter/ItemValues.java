@@ -16,6 +16,8 @@ public class ItemValues
 	int haPrice;
 	Ownership ownership;
 	Integer ticksToDespawn;
+	Integer charges;
+	boolean unlimitedCharges;
 	@Builder.Default
 	boolean onGround = true;
 }

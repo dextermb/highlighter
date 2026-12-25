@@ -1,6 +1,7 @@
 package com.dextermb.highlighter;
 
 import com.dextermb.highlighter.editor.EditorWindow;
+import com.dextermb.highlighter.filter.Charges;
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterGroup;
@@ -811,7 +812,9 @@ public class HighlighterPlugin extends Plugin
 			.unnotedId(unnotedId)
 			.noted(noted)
 			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
-			.haPrice(unnoted.getHaPrice());
+			.haPrice(unnoted.getHaPrice())
+			.charges(Charges.of(unnotedId, unnoted.getName()))
+			.unlimitedCharges(Charges.unlimited(unnotedId));
 	}
 
 	private List<ItemValues> inventoryItems()

@@ -32,6 +32,8 @@ final class NodeLabels
 		name("item.ownership", "Owned by");
 		name("item.ownershipText", "Ownership text");
 		name("item.onGround", "On ground");
+		name("item.charges", "Charges");
+		name("item.chargesText", "Charges text");
 		name("number", "Number");
 		name("text", "Text");
 		name("boolean", "Yes / no");
@@ -46,6 +48,9 @@ final class NodeLabels
 		name("logic.not", "Not");
 		name("text.wildcard", "Wildcard match");
 		name("text.regex", "Regex match");
+		name("text.regexGroup", "Regex group");
+		name("text.toNumber", "Text to number");
+		name("text.fromNumber", "Number to text");
 		name("text.contains", "Contains");
 		name("text.startsWith", "Starts with");
 		name("text.endsWith", "Ends with");
@@ -204,13 +209,13 @@ final class NodeLabels
 		return port(value.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT));
 	}
 
-	static String setting(String key)
+	static String setting(String type, String key)
 	{
-		if ("group".equals(key))
+		if ("item.ownership".equals(type) && "group".equals(key))
 		{
 			return "My group";
 		}
-		if ("anyone".equals(key))
+		if ("item.ownership".equals(type) && "anyone".equals(key))
 		{
 			return "Anyone's";
 		}

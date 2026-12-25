@@ -555,7 +555,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		int row = portRows(node);
 		for (Map.Entry<String, com.google.gson.JsonElement> setting : node.getSettings().entrySet())
 		{
-			drawSetting(graphics, x, rowY(node, row++), setting.getKey(), setting.getValue());
+			drawSetting(graphics, x, rowY(node, row++), node.getType(), setting.getKey(), setting.getValue());
 		}
 		if (idle)
 		{
@@ -565,7 +565,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		}
 	}
 
-	private static void drawSetting(Graphics2D graphics, int x, int top, String key, com.google.gson.JsonElement value)
+	private static void drawSetting(Graphics2D graphics, int x, int top, String type, String key, com.google.gson.JsonElement value)
 	{
 		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
 		graphics.setFont(Theme.font(Font.PLAIN, 12));
@@ -585,7 +585,7 @@ class GraphCanvas extends JPanel implements Scrollable
 				graphics.setStroke(new BasicStroke(1));
 			}
 			graphics.setColor(on ? Theme.TEXT : Theme.MUTED);
-			graphics.drawString(NodeLabels.setting(key), x + 34, top + 16);
+			graphics.drawString(NodeLabels.setting(type, key), x + 34, top + 16);
 			return;
 		}
 		if (isFreeText(key))
@@ -599,7 +599,7 @@ class GraphCanvas extends JPanel implements Scrollable
 			graphics.drawString(fit(text, graphics.getFontMetrics(), WIDTH - 40), x + 20, top + 16);
 			return;
 		}
-		String label = NodeLabels.setting(key);
+		String label = NodeLabels.setting(type, key);
 		graphics.setColor(Theme.MUTED);
 		graphics.drawString(label, x + 14, top + 16);
 		int space = WIDTH - 28 - metrics.stringWidth(label) - 8;

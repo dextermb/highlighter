@@ -1,0 +1,115 @@
+# Decisions: the editor, the menu, the sound field, and groups
+
+Each decision gives the reason for a choice, and the option that was
+rejected when the choice was close. The numbers run across all the
+pages of [decisions.md](../decisions.md).
+
+## The editor
+
+31. **A preview that the user can turn on and off.** The editor shows the
+    result of the open graph for each stack on the ground now.
+32. **A drag, with a double-click as a second way.** The design of the
+    sidebar and the editor shows a drag. So the sidebar moves a filter with
+    a drag of its handle, and the palette adds a node with a drag to the
+    canvas. A double-click on a palette type also adds a node, because a
+    drag is slow for many nodes.
+33. **A filter delete asks first, and takes the saved state.** A dialog
+    asks, then the file goes for good. Rejected: a `deleted/` folder. The
+    state files of each account go too, so a new filter with the same file
+    name does not start with old counters.
+34. **Two ownership nodes, both under Item.** "Owned by" (`item.ownership`)
+    gives yes or no, and "Ownership text" (`item.ownershipText`) gives a
+    word for a label. The yes/no node does not move to Logic: the Logic
+    nodes combine inputs, and the heading comes from the type id, so a move
+    breaks each saved filter. The names tell the two nodes apart, and the
+    palette shows them side by side. The name "Owner" was rejected, because
+    it reads as the name of a player.
+
+## The menu
+
+35. **Mute and menu text colour set one property.** "Mute menu text" is the
+    grey `#808080`, and "Menu text colour" is any colour. So the lower
+    filter wins, as for each other style. Rejected: mute always wins,
+    because that is a second rule that a user must learn.
+36. **The option and the name change colour.** A muted entry then looks
+    fully faded. Rejected: the name only, which is the default of the core
+    Ground Items plugin.
+37. **Our menu colour comes after the core plugin.** The colour comes in
+    `MenuOpened`, after the core plugin colours a name, and its text has
+    no closing tag, so the core plugin can still read it.
+38. **No colour on the hovered entry.** The entry under the mouse keeps the
+    hover colour of the game, so the user can see which entry a click
+    takes. The top-left text with the menu closed is the entry under the
+    mouse, so it keeps its usual colours too.
+39. **Move up only among the item entries.** The sort never moves an item
+    across an entry of another type, so an item never goes above an NPC, an
+    object, a player, or "Walk here". `loot-filters` does the same, and the
+    hub accepts it (see [menu.md](../ground-items/menu.md)). A move above an
+    NPC or an object has no precedent for ground items.
+40. **A new node for move up.** `menu.prioritise` is a new type, so each
+    saved filter with `menu.deprioritise` still loads. Rejected: one node
+    with an "up" or "down" setting, which needs a migration of each saved
+    file.
+41. **A priority from 1 to 100, with no wire.** A higher number goes higher.
+    No negative number, because "Move down in menu" already moves an item
+    down. A wired number, for example the stack value, can come later
+    without a break of a saved file.
+42. **Move down wins, and two stacks take the highest priority.** A
+    deprioritised entry is not sorted. An entry cannot tell which of two
+    stacks of one item on one tile it takes, so it gets the highest
+    priority of the two.
+
+## The sound field
+
+43. **The names come from `SoundEffectID`.** The class
+    `net.runelite.api.gameval.SoundEffectID` has a name for almost each
+    sound: 13,562 names for the IDs 0 to 13682, in `runelite-api` 1.13.10.
+    Rejected: the OSRS Wiki list of sound IDs. It stops at 26 February
+    2025, and its licence does not let the plugin copy it.
+44. **A resource file, not reflection.** The hub forbids reflection, so
+    the plugin cannot read the fields of the class at run time.
+    `scripts/sound-names.sh` writes the names into `sounds.tsv`, and the
+    file is in the repository (see
+    [development.md](../development.md#the-sound-names)). Rejected: a Gradle
+    task that writes the file at build time, because the hub builds the
+    plugin, and a custom task makes the review harder.
+45. **Play plays when the game sounds are muted.** The Play button uses
+    `playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`. The Javadoc says
+    that this overload plays "even if the player's sound effect volume is
+    muted", and uses the volume of the player when it is not muted. So a
+    user always hears the sound that they test. The alert of a Sound node
+    still uses `playSoundEffect(id)`.
+46. **The file keeps the number.** The search only helps the user to find
+    the ID. A filter file still holds `"soundId": 2114`, so no saved filter
+    changes.
+
+## Groups
+
+47. **A group is a stop scope only.** A `stop` ends the run of its own
+    group, and the next group runs. A group does not limit where its
+    filters run, and its name is free text with no meaning to the plugin.
+    Rejected: a "Shows on" setting on each group, and a "Place" item
+    value from the group names.
+48. **Groups are sections of the sidebar.** Each group has a header, with
+    its filters under it. Rejected: a group tag on each row of one mixed
+    list, because the order of a run is then hard to see.
+49. **Each filter is in exactly one group.** There is no "no group" state,
+    so the rules have no special case.
+50. **The groups are in `order.json`.** The order and the on/off state are
+    there already. A filter file stays the same, so an imported filter
+    brings no group from another user. Rejected: a `group` field in each
+    filter file.
+51. **An old `order.json` reads as one group, "Filters".** So a `stop`
+    works as it did before groups, with no migration step.
+52. **A group has a name and a collapsed state only.** No on/off switch for
+    a group. The user turns each filter off.
+53. **A delete moves the filters.** They go to the group above, or below
+    for the first group. No filter file is deleted, and the last group
+    cannot be deleted.
+54. **Two ways to move a group.** A drag of the header, or "Move group up"
+    and "Move group down" in its menu, as decision 32 gives a second way
+    for the palette.
+55. **Two calls in the engine.** `applyGroups(groups, item)` runs the
+    groups, and `apply(filters, item)` runs one list as one group. Java
+    erases `List<Filter>` and `List<FilterGroup>` to one type, so the two
+    calls cannot share a name.

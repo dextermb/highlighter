@@ -14,6 +14,7 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class Nodes
@@ -23,6 +24,7 @@ final class Nodes
 	private static final Color MUTED_MENU_TEXT = new Color(0x80, 0x80, 0x80);
 
 	private static final Map<String, Function<JsonObject, Node>> FACTORIES = new HashMap<>();
+	private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]+");
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
 
@@ -40,6 +42,8 @@ final class Nodes
 		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
 		putItem("item.ownershipText", "text", item -> ownershipWord(item.getOwnership()));
 		putItem("item.onGround", "boolean", ItemValues::isOnGround);
+		putItem("item.charges", "number", item -> item.getCharges() == null ? null : (long) item.getCharges());
+		putItem("item.chargesText", "text", Nodes::chargesText);
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{
@@ -159,6 +163,78 @@ final class Nodes
 					}
 				}
 			};
+		});
+		OUTPUT_TYPES.put("text.regexGroup", "text");
+		INPUT_TYPES.put("text.regexGroup.text", "text");
+		FACTORIES.put("text.regexGroup", json ->
+		{
+			Pattern pattern = Fields.pattern(json, "pattern");
+			long group = Fields.number(json, "group");
+			int groups = pattern.matcher("").groupCount();
+			if (group < 0 || group > groups)
+			{
+				throw new BadField("has a 'group' of " + group + ", but its pattern has " + groups + (groups == 1 ? " group" : " groups"));
+			}
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					Object text = evaluation.input("text");
+					if (!(text instanceof String))
+					{
+						return null;
+					}
+					try
+					{
+						Matcher matcher = pattern.matcher(new LimitedText((String) text));
+						return matcher.find() ? matcher.group((int) group) : null;
+					}
+					catch (LimitedText.TooMuchWork e)
+					{
+						evaluation.error("stopped its regular expression after " + LimitedText.WORK_LIMIT + " steps");
+						return null;
+					}
+				}
+			};
+		});
+		OUTPUT_TYPES.put("text.fromNumber", "text");
+		INPUT_TYPES.put("text.fromNumber.number", "number");
+		FACTORIES.put("text.fromNumber", json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				Object number = evaluation.input("number");
+				return number instanceof Long ? show(number) : null;
+			}
+		});
+		OUTPUT_TYPES.put("text.toNumber", "number");
+		INPUT_TYPES.put("text.toNumber.text", "text");
+		FACTORIES.put("text.toNumber", json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				Object text = evaluation.input("text");
+				if (!(text instanceof String))
+				{
+					return null;
+				}
+				String digits = ((String) text).trim().replace(",", "");
+				if (!WHOLE_NUMBER.matcher(digits).matches())
+				{
+					return null;
+				}
+				try
+				{
+					return Long.parseLong(digits);
+				}
+				catch (NumberFormatException e)
+				{
+					return null;
+				}
+			}
 		});
 		OUTPUT_TYPES.put("text.wildcard", "boolean");
 		INPUT_TYPES.put("text.wildcard.text", "text");
@@ -529,6 +605,15 @@ final class Nodes
 	static String inputType(String type, String port)
 	{
 		return INPUT_TYPES.get(type + "." + port);
+	}
+
+	private static String chargesText(ItemValues item)
+	{
+		if (item.isUnlimitedCharges())
+		{
+			return "Infinity";
+		}
+		return item.getCharges() == null ? null : show((long) item.getCharges());
 	}
 
 	private static String show(Object value)
