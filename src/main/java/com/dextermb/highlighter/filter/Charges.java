@@ -27,6 +27,16 @@ public final class Charges
 		return KnownCharges.UNLIMITED.contains(id);
 	}
 
+	public static boolean canHave(int id, String name)
+	{
+		return of(id, name) != null || unlimited(id) || canDegrade(id);
+	}
+
+	public static boolean canDegrade(int id)
+	{
+		return BarrowsPiece.of(id) != null;
+	}
+
 	private static Integer of(String name)
 	{
 		if (name == null)

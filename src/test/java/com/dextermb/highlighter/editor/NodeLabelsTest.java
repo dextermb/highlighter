@@ -179,7 +179,16 @@ public class NodeLabelsTest
 		assertEquals("Charges text", NodeLabels.name("item.chargesText"));
 		assertEquals("Item", NodeLabels.heading("item.chargesText"));
 		assertEquals("Text", NodeLabels.output("item.chargesText"));
-		assertEquals(Arrays.asList("item.charges", "item.chargesText"),
+		assertEquals(Arrays.asList("item.canHaveCharges", "item.charges", "item.chargesText"),
 			NodeLabels.palette(NodeCatalog.types(), "charges").get("Item"));
+	}
+
+	@Test
+	public void canHaveChargesAndCanDegradeAreYesOrNoItemValues()
+	{
+		assertEquals("Can have charges", NodeLabels.name("item.canHaveCharges"));
+		assertEquals("Can degrade", NodeLabels.name("item.canDegrade"));
+		assertEquals("Item", NodeLabels.heading("item.canDegrade"));
+		assertEquals("Yes / no", NodeLabels.output("item.canHaveCharges"));
 	}
 }

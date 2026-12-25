@@ -8,4 +8,4 @@ number, and the numbers run across all the pages.
 | --- | --- | --- |
 | [decisions/filters.md](./decisions/filters.md) | 1 to 30 | Why a filter is a node graph, how state, storage, and the runtime work. |
 | [decisions/editor.md](./decisions/editor.md) | 31 to 55 | Why the editor, the menu nodes, the sound field, and the groups have their shape. |
-| [decisions/items.md](./decisions/items.md) | 56 and up | Why the inventory styles, the place nodes, the charges, and the Barrows wear work as they do. |
+| [decisions/items.md](./decisions/items.md) | 56 and up | Why the inventory styles, the place nodes, the charges, the Barrows wear, and the charge kind nodes work as they do. |

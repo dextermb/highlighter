@@ -47,6 +47,8 @@ final class Nodes
 		putItem("item.equipped", "boolean", item -> item.getPlace() == Place.EQUIPMENT);
 		putItem("item.charges", "number", item -> item.getCharges() == null ? null : (long) item.getCharges());
 		putItem("item.chargesText", "text", Nodes::chargesText);
+		putItem("item.canHaveCharges", "boolean", ItemValues::isCanHaveCharges);
+		putItem("item.canDegrade", "boolean", ItemValues::isCanDegrade);
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{

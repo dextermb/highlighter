@@ -586,4 +586,23 @@ public class NodeTableTest
 		assertEquals("2,500", chargesText(ItemValues.builder().name("Crystal bow").quantity(1).charges(2500).build()));
 		assertEquals("fixed", chargesText(ItemValues.builder().name("Bones").quantity(1).build()));
 	}
+
+	private boolean flagMatches(String type, ItemValues item)
+	{
+		return matches(item, "{'id': 'test', 'type': '" + type + "'}", "{'from': 'test.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void canHaveChargesAndCanDegradeTellTheKindOfItem()
+	{
+		ItemValues glory = ItemValues.builder().name("Amulet of glory").quantity(1).charges(0).canHaveCharges(true).build();
+		ItemValues ahrim = ItemValues.builder().name("Ahrim's robeskirt 75").quantity(1).canHaveCharges(true).canDegrade(true).build();
+		ItemValues bones = ItemValues.builder().name("Bones").quantity(1).build();
+		assertTrue(flagMatches("item.canHaveCharges", glory));
+		assertTrue(flagMatches("item.canHaveCharges", ahrim));
+		assertFalse(flagMatches("item.canHaveCharges", bones));
+		assertFalse(flagMatches("item.canDegrade", glory));
+		assertTrue(flagMatches("item.canDegrade", ahrim));
+		assertFalse(flagMatches("item.canDegrade", bones));
+	}
 }

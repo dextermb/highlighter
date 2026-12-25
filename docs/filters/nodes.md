@@ -13,7 +13,7 @@ editor uses for a new node.
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
 | item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText`, `item.charges`, `item.chargesText` | none | text or number |
-| item flags | `item.noted`, `item.ownership` | none | boolean |
+| item flags | `item.noted`, `item.ownership`, `item.canHaveCharges`, `item.canDegrade` | none | boolean |
 | place | `item.onGround`, `item.inBank`, `item.inInventory`, `item.equipped` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
@@ -36,8 +36,9 @@ editor uses for a new node.
 | inventory | `inventory.label` | `when`: boolean, `text`: text | none |
 
 The inventory nodes and the place nodes are in
-[inventory.md](../inventory.md). `item.charges` and `item.chargesText`
-are in [charges.md](../charges.md).
+[inventory.md](../inventory.md). `item.charges`, `item.chargesText`,
+`item.canHaveCharges`, and `item.canDegrade` are in
+[charges.md](../charges.md).
 
 There is no colour constant, because no input takes a colour.
 
