@@ -646,6 +646,7 @@ class EditorView extends JPanel
 				return "Shows the number with digit groups, for example 1,234, as Format text does. No value gives no value.";
 			case "item.charges":
 				return "The charges of one item, for example 4 for Amulet of glory(4) and 0 for Amulet of glory."
+					+ " A Barrows piece gives its charges after you click Check on it."
 					+ " An item with unlimited charges, or with no known count, gives no value.";
 			case "item.chargesText":
 				return "Gives Infinity for an item with unlimited charges, or the charges as text, for example 2,500."

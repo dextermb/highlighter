@@ -23,12 +23,20 @@ import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
 import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.library.StateFiles;
+import com.dextermb.highlighter.library.WearFiles;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.tracker.Alerts;
 import com.dextermb.highlighter.tracker.Despawn;
 import com.dextermb.highlighter.tracker.StackTracker;
 import com.dextermb.highlighter.tracker.TrackedStack;
+import com.dextermb.highlighter.tracker.SavedWear;
+import com.dextermb.highlighter.tracker.WearState;
+import com.dextermb.highlighter.filter.BarrowsCheck;
+import com.dextermb.highlighter.filter.BarrowsPiece;
+import com.dextermb.highlighter.filter.CombatClock;
+import com.dextermb.highlighter.filter.Wear;
 import com.google.gson.Gson;
+import com.google.inject.Provides;
 import java.awt.Color;
 import java.io.IOException;
 import java.io.Reader;
@@ -48,6 +56,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Constants;
 import net.runelite.api.GameState;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -59,6 +68,10 @@ import net.runelite.api.SoundEffectVolume;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
 import net.runelite.api.events.BeforeRender;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemDespawned;
@@ -84,6 +97,7 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.GameEventManager;
+import net.runelite.client.util.Text;
 import net.runelite.client.util.ImageUtil;
 
 @Slf4j
@@ -104,6 +118,9 @@ public class HighlighterPlugin extends Plugin
 
 	@Inject
 	private GameEventManager gameEventManager;
+
+	@Inject
+	private HighlighterConfig config;
 
 	@Inject
 	private ItemManager itemManager;
@@ -128,6 +145,13 @@ public class HighlighterPlugin extends Plugin
 	private ScheduledFuture<?> save;
 	private FilterLibrary library;
 	private StateFiles stateFiles;
+	private WearFiles wearFiles;
+	private WearState wear;
+	private CombatClock combat;
+	private int[] worn = new int[0];
+	private String checkTarget;
+	private int checkTick;
+	private boolean wearChanged;
 	private StackTracker<TileItem, Tile> tracker;
 	private FilterStates states;
 	private List<FilterGroup> groups = Collections.emptyList();
@@ -145,12 +169,20 @@ public class HighlighterPlugin extends Plugin
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
 	private MenuEntry hoveredEntry;
 
+	@Provides
+	HighlighterConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(HighlighterConfig.class);
+	}
+
 	@Override
 	protected void startUp() throws Exception
 	{
 		log.debug("Highlighter started!");
 
 		states = new FilterStates();
+		wear = new WearState();
+		combat = new CombatClock();
 		tracker = new StackTracker<>(new FilterEngine());
 		tracker.setAlerts(new Alerts()
 		{
@@ -193,6 +225,7 @@ public class HighlighterPlugin extends Plugin
 				store = new FilepathStore(directory);
 				library = new FilterLibrary(store, new FilterLoader(gson), gson);
 				stateFiles = new StateFiles(store, new StateCodec(gson));
+				wearFiles = new WearFiles(store, gson);
 			}
 			catch (IOException e)
 			{
@@ -231,6 +264,8 @@ public class HighlighterPlugin extends Plugin
 		ScheduledExecutorService runner = executor;
 		StateFiles files = stateFiles;
 		FilterStates last = states;
+		WearFiles lastWearFiles = wearFiles;
+		WearState lastWear = wear;
 		Beams oldBeams = beams;
 		OutlineCache oldOutlines = outlines;
 		clientThread.invoke(() ->
@@ -241,6 +276,11 @@ public class HighlighterPlugin extends Plugin
 			if (saved != null && files != null)
 			{
 				runner.execute(() -> write(files, saved));
+			}
+			SavedWear savedWear = lastWear.persisted();
+			if (savedWear != null && lastWearFiles != null)
+			{
+				runner.execute(() -> write(lastWearFiles, savedWear));
 			}
 			runner.shutdown();
 		});
@@ -495,6 +535,25 @@ public class HighlighterPlugin extends Plugin
 		{
 			executor.execute(() -> write(files, saved));
 		}
+		SavedWear savedWear = wear.persisted();
+		WearFiles currentWearFiles = wearFiles;
+		if (wearChanged && savedWear != null && currentWearFiles != null)
+		{
+			wearChanged = false;
+			executor.execute(() -> write(currentWearFiles, savedWear));
+		}
+	}
+
+	private static void write(WearFiles files, SavedWear saved)
+	{
+		try
+		{
+			files.save(saved);
+		}
+		catch (IOException e)
+		{
+			log.warn("Highlighter cannot save the wear of Barrows items", e);
+		}
 	}
 
 	private static void write(StateFiles files, SavedStates saved)
@@ -513,7 +572,10 @@ public class HighlighterPlugin extends Plugin
 	{
 		String account = configManager.getRSProfileKey();
 		SavedStates old = states.accountChanged(account);
+		SavedWear oldWear = wear.accountChanged(account);
+		wearChanged = false;
 		StateFiles files = stateFiles;
+		WearFiles currentWearFiles = wearFiles;
 		if (files == null)
 		{
 			return;
@@ -524,9 +586,22 @@ public class HighlighterPlugin extends Plugin
 			{
 				write(files, old);
 			}
+			if (oldWear != null)
+			{
+				write(currentWearFiles, oldWear);
+			}
 			if (account == null)
 			{
 				return;
+			}
+			try
+			{
+				Map<String, Integer> savedWear = currentWearFiles.load(account);
+				clientThread.invoke(() -> wear.loaded(account, savedWear));
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot load the wear of Barrows items", e);
 			}
 			try
 			{
@@ -609,9 +684,86 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		CombatClock.Phase phase = combat.tick(client.getTickCount());
+		if (config.trackBarrowsWear() && wear.tick(phase, wornPieces()))
+		{
+			wearChanged = true;
+		}
 		tracker.tick(client.getTickCount());
 		inventoryStyles.clear();
 		beams.update(tracker.stacks());
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		if (config.trackBarrowsWear() && "Check".equals(Text.removeTags(event.getMenuOption())))
+		{
+			checkTarget = Text.removeTags(event.getMenuTarget());
+			checkTick = client.getTickCount();
+		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (event.getType() != ChatMessageType.GAMEMESSAGE || checkTarget == null
+			|| client.getTickCount() - checkTick > 1)
+		{
+			return;
+		}
+		BarrowsCheck check = BarrowsCheck.parse(checkTarget, Text.removeTags(event.getMessage()));
+		if (check != null)
+		{
+			wear.checked(check);
+			wearChanged = true;
+			checkTarget = null;
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		if (config.trackBarrowsWear() && event.getHitsplat().isMine() && event.getActor() != client.getLocalPlayer())
+		{
+			combat.attacked(client.getTickCount());
+		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		if (event.getContainerId() != InventoryID.WORN)
+		{
+			return;
+		}
+		Item[] items = event.getItemContainer().getItems();
+		int[] next = new int[items.length];
+		for (int slot = 0; slot < items.length; slot++)
+		{
+			next[slot] = items[slot].getId();
+			BarrowsPiece piece = config.trackBarrowsWear() && slot < worn.length ? Wear.degraded(worn[slot], next[slot]) : null;
+			if (piece != null)
+			{
+				wear.degraded(piece);
+				wearChanged = true;
+			}
+		}
+		worn = next;
+	}
+
+	private List<BarrowsPiece> wornPieces()
+	{
+		List<BarrowsPiece> pieces = new ArrayList<>();
+		for (int id : worn)
+		{
+			BarrowsPiece piece = BarrowsPiece.of(id);
+			if (piece != null && piece.tier(id) > 0)
+			{
+				pieces.add(piece);
+			}
+		}
+		return pieces;
 	}
 
 	@Subscribe
@@ -814,8 +966,14 @@ public class HighlighterPlugin extends Plugin
 			.noted(noted)
 			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
 			.haPrice(unnoted.getHaPrice())
-			.charges(Charges.of(unnotedId, unnoted.getName()))
+			.charges(charges(unnotedId, unnoted.getName()))
 			.unlimitedCharges(Charges.unlimited(unnotedId));
+	}
+
+	private Integer charges(int id, String name)
+	{
+		Integer counted = config.trackBarrowsWear() ? wear.charges(id) : null;
+		return counted != null ? counted : Charges.of(id, name);
 	}
 
 	private List<ItemValues> inventoryItems()

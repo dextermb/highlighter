@@ -62,9 +62,9 @@ most 1" does not match it.
   value is the same on the ground and in the inventory.
 - A tier gives a wrong number only to a filter that does not also check
   the name.
-- A Barrows item gives no value. The wiki gives no count for it, only
-  the wear in the name, such as "Ahrim's hood 75". A filter reads the
-  wear with Regex group and Text to number.
+- A Barrows piece gives 1,000 when repaired and 0 when broken. At 100,
+  75, 50, or 25, it gives a count after the player clicks Check, and then
+  counts down in combat (see [charges/barrows.md](./charges/barrows.md)).
 - "Fish vial (1)" and "(2)" give 1 and 2 from the wiki list. The number
   is how full the vial is, but players cannot get the item.
 - "Ardougne cloak 2" and "3", and "Desert amulet 2" and "3", give no
