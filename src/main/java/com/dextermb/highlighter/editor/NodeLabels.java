@@ -39,6 +39,8 @@ final class NodeLabels
 		name("item.equipped", "Equipped");
 		name("item.charges", "Charges");
 		name("item.chargesText", "Charges text");
+		name("item.canHaveCharges", "Can have charges");
+		name("item.canDegrade", "Can degrade");
 		name("number", "Number");
 		name("text", "Text");
 		name("boolean", "Yes / no");

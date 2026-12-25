@@ -160,3 +160,16 @@ See [charges/barrows.md](../charges/barrows.md).
     is on by default, because it sends nothing to a server. The config
     group is `highlighter`, the `internalName` of the plugin, which the hub
     keeps unique.
+
+## Can have charges and can degrade
+
+96. **Two yes or no nodes, not one.** `item.canHaveCharges` and
+    `item.canDegrade` tell the kind of item, and `logic.or` joins them
+    when a filter needs both. So a label can show the charges of a glory
+    and "Check" on a Barrows piece.
+97. **A Barrows piece can have charges before a Check.** The node tells a
+    fact of the item, not whether a count is known. `item.charges` with
+    no value tells that the count is not known.
+98. **Each form of a Barrows piece can degrade,** from repaired to broken.
+    A repaired piece degrades when it is worn, and a broken piece is
+    repaired again. Rejected: only the pieces at 100 to 25.

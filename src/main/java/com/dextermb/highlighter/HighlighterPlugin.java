@@ -988,7 +988,9 @@ public class HighlighterPlugin extends Plugin
 			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
 			.haPrice(unnoted.getHaPrice())
 			.charges(charges(unnotedId, unnoted.getName()))
-			.unlimitedCharges(Charges.unlimited(unnotedId));
+			.unlimitedCharges(Charges.unlimited(unnotedId))
+			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName()))
+			.canDegrade(Charges.canDegrade(unnotedId));
 	}
 
 	private Integer charges(int id, String name)

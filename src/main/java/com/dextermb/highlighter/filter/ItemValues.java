@@ -18,6 +18,8 @@ public class ItemValues
 	Integer ticksToDespawn;
 	Integer charges;
 	boolean unlimitedCharges;
+	boolean canHaveCharges;
+	boolean canDegrade;
 	@Builder.Default
 	Place place = Place.GROUND;
 }

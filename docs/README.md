@@ -30,7 +30,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
 | A regex group, text to number, number to text | [filters/nodes.md](./filters/nodes.md#the-group-of-a-regex-group) |
-| `item.charges`, `item.chargesText`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
+| `item.charges`, `item.chargesText`, `item.canHaveCharges`, `item.canDegrade`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |

@@ -1,12 +1,22 @@
 # Item charges
 
-Two nodes under the heading Item give the charges of one item. Neither
-has an input.
+Four nodes under the heading Item tell the charges of one item. None has
+an input.
 
-| Node | `type` | Output | Amulet of glory | Ardougne cloak 1 | Amulet of glory(4) | Bones |
-| --- | --- | --- | --- | --- | --- | --- |
-| Charges | `item.charges` | number | 0 | no value | 4 | no value |
-| Charges text | `item.chargesText` | text | "0" | "Infinity" | "4" | no value |
+| Node | `type` | Output | Amulet of glory | Ardougne cloak 1 | Amulet of glory(4) | Ahrim's robeskirt 75, before a Check | Bones |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Charges | `item.charges` | number | 0 | no value | 4 | no value | no value |
+| Charges text | `item.chargesText` | text | "0" | "Infinity" | "4" | no value | no value |
+| Can have charges | `item.canHaveCharges` | boolean | yes | yes | yes | yes | no |
+| Can degrade | `item.canDegrade` | boolean | no | no | no | yes | no |
+
+- **Can have charges** is yes when `Charges.of` gives a count, for an
+  unlimited item, and for each form of a Barrows piece. So a label can
+  show a word such as "Check" for a piece with no count yet.
+- **Can degrade** is yes for each form of a Barrows piece, from repaired
+  to broken (see [charges/barrows.md](./charges/barrows.md)). Both are
+  facts of the item ID, so the switch "Track Barrows wear" does not change
+  them.
 
 Charges text shows a count with digit groups, for example "2,500", as
 Number to text does. Wire it into the Text input of a label. The labels (API, Source,

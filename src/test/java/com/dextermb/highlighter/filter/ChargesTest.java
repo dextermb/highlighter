@@ -66,4 +66,26 @@ public class ChargesTest
 		assertEquals(Integer.valueOf(0), Charges.of(ItemID.TOTS_UNCHARGED, "Uncharged trident"));
 		assertEquals(Integer.valueOf(3), Charges.of(ItemID.NZONE_BLACK_MASK_3, "Black mask (3) (i)"));
 	}
+
+	@Test
+	public void anItemCanHaveChargesWhenAListTheNameUnlimitedChargesOrBarrowsSaysSo()
+	{
+		assertTrue(Charges.canHave(NOT_IN_TABLE, "Prayer potion(3)"));
+		assertTrue(Charges.canHave(ItemID.TOTS_UNCHARGED, "Uncharged trident"));
+		assertTrue(Charges.canHave(ItemID.ARDY_CAPE_EASY, "Ardougne cloak 1"));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75"));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Bones"));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Coins (99999999999)"));
+	}
+
+	@Test
+	public void eachFormOfABarrowsPieceCanDegrade()
+	{
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_100));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_25));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_BROKEN));
+		assertFalse(Charges.canDegrade(ItemID.ABYSSAL_WHIP));
+		assertFalse(Charges.canDegrade(ItemID.TOTS_UNCHARGED));
+	}
 }
