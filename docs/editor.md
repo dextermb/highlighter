@@ -86,8 +86,9 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 - The palette on the left groups the node types under headings: Item,
   Constant, Compare, Logic, Text, Math, State, and Style and menu. Each type
   shows a name in words, for example "HA value" for `item.haPrice`. The
-  search field keeps only the types whose name has the text. A type that
-  the graph uses has an orange border.
+  search field keeps only the types whose name has the text. A type looks
+  the same whether the graph uses it or not, because a graph can hold
+  many nodes of one type.
 - The canvas in the centre shows the graph on a grid of dots. The panel on
   the right shows the settings of the selected node, and the preview. The
   status line at the bottom counts the nodes, the wires, and the warnings,

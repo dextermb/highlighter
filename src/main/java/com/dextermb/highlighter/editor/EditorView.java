@@ -18,7 +18,6 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -112,7 +111,6 @@ class EditorView extends JPanel
 		scope.setSelectedItem(ScopeLabels.label(graph.getStateScope()));
 		syncing = false;
 		styleFlow();
-		palette.markUsed(usedTypes());
 		showSettings(Collections.emptySet());
 	}
 
@@ -184,16 +182,8 @@ class EditorView extends JPanel
 	{
 		canvas.revalidate();
 		canvas.repaint();
-		palette.markUsed(usedTypes());
 		showSettings(canvas.getSelection());
 		listener.changed();
-	}
-
-	private Set<String> usedTypes()
-	{
-		Set<String> types = new HashSet<>();
-		graph.nodes().forEach(node -> types.add(node.getType()));
-		return types;
 	}
 
 	private void hint(String text)

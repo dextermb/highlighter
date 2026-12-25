@@ -11,12 +11,9 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -37,8 +34,6 @@ class Palette extends JPanel
 	private final Consumer<String> add;
 	private final JTextField search = Theme.field("", false);
 	private final JPanel groups = new JPanel();
-	private final Map<String, JLabel> chips = new HashMap<>();
-	private Set<String> used = Collections.emptySet();
 
 	Palette(Consumer<String> add)
 	{
@@ -84,16 +79,9 @@ class Palette extends JPanel
 		rebuild();
 	}
 
-	void markUsed(Set<String> types)
-	{
-		used = types;
-		chips.forEach(this::paintChip);
-	}
-
 	private void rebuild()
 	{
 		groups.removeAll();
-		chips.clear();
 		Map<String, List<String>> palette = NodeLabels.palette(NodeCatalog.types(), search.getText());
 		if (palette.isEmpty())
 		{
@@ -156,16 +144,9 @@ class Palette extends JPanel
 		};
 		chip.addMouseListener(mouse);
 		chip.addMouseMotionListener(mouse);
-		chips.put(type, chip);
-		paintChip(type, chip);
+		chip.setBackground(Theme.NODE);
+		chip.setForeground(Theme.BODY);
+		chip.setBorder(Theme.box(Theme.LINE, 3, 8, 3, 8));
 		return chip;
-	}
-
-	private void paintChip(String type, JLabel chip)
-	{
-		boolean inGraph = used.contains(type);
-		chip.setBackground(inGraph ? Theme.ACCENT_BACKGROUND : Theme.NODE);
-		chip.setForeground(inGraph ? Theme.TEXT : Theme.BODY);
-		chip.setBorder(Theme.box(inGraph ? Theme.ACCENT : Theme.LINE, 3, 8, 3, 8));
 	}
 }
