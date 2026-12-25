@@ -652,7 +652,8 @@ class EditorView extends JPanel
 				return "Yes for an item that has charges, even 0 or unlimited charges, for example Amulet of glory and Prayer potion(3)."
 					+ " A Barrows piece gives yes also before you click Check on it.";
 			case "item.canDegrade":
-				return "Yes for an item that degrades, for example each form of a Barrows piece, from repaired to broken.";
+				return "Yes for an item that degrades, for example each form of a Barrows piece, from repaired to broken."
+					+ " When Track Barrows wear is off in the settings, a Barrows piece gives no.";
 			case "item.chargesText":
 				return "Gives Infinity for an item with unlimited charges, or the charges as text, for example 2,500."
 					+ " Wire it into the Text input of a label.";

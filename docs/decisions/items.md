@@ -168,9 +168,15 @@ See [charges/barrows.md](../charges/barrows.md).
     `item.canDegrade` tell the kind of item, and `logic.or` joins them
     when a filter needs both. So a label can show the charges of a glory
     and "Check" on a Barrows piece.
-97. **A Barrows piece can have charges before a Check.** The node tells a
-    fact of the item, not whether a count is known. `item.charges` with
+97. **A Barrows piece can have charges before a Check,** when the wear
+    tracking is on. The node tells that the plugin can count the item, not
+    whether a count is known. `item.charges` with
     no value tells that the count is not known.
 98. **Each form of a Barrows piece can degrade,** from repaired to broken.
     A repaired piece degrades when it is worn, and a broken piece is
     repaired again. Rejected: only the pieces at 100 to 25.
+99. **The switch "Track Barrows wear" turns both nodes off for the pieces
+    that it counts.** A label rule on "Can degrade" with Charges text
+    showed its default text "Label" when the switch was off, because the
+    count had no value (the user, 2026-12-25). Rejected: nodes that tell
+    only a fact of the item ID.

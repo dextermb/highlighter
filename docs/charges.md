@@ -14,9 +14,11 @@ an input.
   unlimited item, and for each form of a Barrows piece. So a label can
   show a word such as "Check" for a piece with no count yet.
 - **Can degrade** is yes for each form of a Barrows piece, from repaired
-  to broken (see [charges/barrows.md](./charges/barrows.md)). Both are
-  facts of the item ID, so the switch "Track Barrows wear" does not change
-  them.
+  to broken (see [charges/barrows.md](./charges/barrows.md)).
+- **The switch "Track Barrows wear" changes both.** When it is off, no
+  Barrows piece can degrade, and only a repaired piece (1,000) and a
+  broken piece (0) can have charges. So a label that shows the charges of
+  an item that can degrade never shows its own default text.
 
 Charges text shows a count with digit groups, for example "2,500", as
 Number to text does. Wire it into the Text input of a label. The labels (API, Source,

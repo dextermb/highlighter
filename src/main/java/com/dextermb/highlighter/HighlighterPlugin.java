@@ -1000,8 +1000,8 @@ public class HighlighterPlugin extends Plugin
 			.haPrice(unnoted.getHaPrice())
 			.charges(charges(unnotedId, unnoted.getName()))
 			.unlimitedCharges(Charges.unlimited(unnotedId))
-			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName()))
-			.canDegrade(Charges.canDegrade(unnotedId));
+			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear()))
+			.canDegrade(Charges.canDegrade(unnotedId, config.trackBarrowsWear()));
 	}
 
 	private Integer charges(int id, String name)

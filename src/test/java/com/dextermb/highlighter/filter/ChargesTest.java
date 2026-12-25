@@ -70,22 +70,32 @@ public class ChargesTest
 	@Test
 	public void anItemCanHaveChargesWhenAListTheNameUnlimitedChargesOrBarrowsSaysSo()
 	{
-		assertTrue(Charges.canHave(NOT_IN_TABLE, "Prayer potion(3)"));
-		assertTrue(Charges.canHave(ItemID.TOTS_UNCHARGED, "Uncharged trident"));
-		assertTrue(Charges.canHave(ItemID.ARDY_CAPE_EASY, "Ardougne cloak 1"));
-		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75"));
-		assertFalse(Charges.canHave(NOT_IN_TABLE, "Bones"));
-		assertFalse(Charges.canHave(NOT_IN_TABLE, "Coins (99999999999)"));
+		assertTrue(Charges.canHave(NOT_IN_TABLE, "Prayer potion(3)", true));
+		assertTrue(Charges.canHave(ItemID.TOTS_UNCHARGED, "Uncharged trident", true));
+		assertTrue(Charges.canHave(ItemID.ARDY_CAPE_EASY, "Ardougne cloak 1", true));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", true));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Bones", true));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Coins (99999999999)", true));
 	}
 
 	@Test
 	public void eachFormOfABarrowsPieceCanDegrade()
 	{
-		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS));
-		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_100));
-		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_25));
-		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_BROKEN));
-		assertFalse(Charges.canDegrade(ItemID.ABYSSAL_WHIP));
-		assertFalse(Charges.canDegrade(ItemID.TOTS_UNCHARGED));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS, true));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_100, true));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_25, true));
+		assertTrue(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_BROKEN, true));
+		assertFalse(Charges.canDegrade(ItemID.ABYSSAL_WHIP, true));
+		assertFalse(Charges.canDegrade(ItemID.TOTS_UNCHARGED, true));
+	}
+
+	@Test
+	public void withWearTrackingOffABarrowsPieceCannotDegradeAndOnlyAKnownCountGivesCharges()
+	{
+		assertFalse(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_75, false));
+		assertFalse(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS, false));
+		assertFalse(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", false));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS, "Ahrim's robeskirt", false));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_BROKEN, "Ahrim's robeskirt 0", false));
 	}
 }

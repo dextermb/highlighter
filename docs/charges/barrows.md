@@ -82,7 +82,9 @@ ItemContainerChanged, the equipment
 The RuneLite settings of the plugin have one switch, "Track Barrows wear"
 (config group `highlighter`, key `trackBarrowsWear`). It is on by default.
 When it is off, the plugin ignores the Check, the hitsplats, and the
-degrades, and a piece at 100 to 25 gives no value. A repaired piece still
+degrades, and a piece at 100 to 25 gives no value. "Can degrade" then
+gives no for each piece, and "Can have charges" gives no for a piece at
+100 to 25. A repaired piece still
 gives 1,000 and a broken piece 0, because these are facts of the item ID.
 The saved points stay in the file.
 
@@ -134,12 +136,16 @@ degrades, but not the Checks between them.
   uses it.
 - **Being attacked.** In run 2 the percentage went down in gaps of 240 to
   300 ticks with only hits on the player. So being attacked counts.
+- **Run 4, the rule of Charges Improved in the game.** The fight started
+  at tick 222. Both worn pieces lost a point at ticks 311, 401, and 491,
+  with no Check. The next Check gave the same count for Verac's skirt,
+  and 1 point more for Dharok's body. Two pieces in the inventory did not
+  count down.
 
 ## The limits
 
-- In run 3, the count went down in combat, but a new Check moved it up by
-  2 points. This was under the first rule. Not verified: the rule of
-  Charges Improved in the game.
+- A new Check can move the count by 1 or 2 points, because a percentage
+  hides 2.5 points.
 - The count down is an estimate between two exact points. It is correct to
   2.5 points after a Check, and exact after a degrade.
 - Not verified: the Check message of an Echo piece and of a repaired

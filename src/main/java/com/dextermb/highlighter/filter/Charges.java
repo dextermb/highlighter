@@ -27,14 +27,14 @@ public final class Charges
 		return KnownCharges.UNLIMITED.contains(id);
 	}
 
-	public static boolean canHave(int id, String name)
+	public static boolean canHave(int id, String name, boolean wearTracked)
 	{
-		return of(id, name) != null || unlimited(id) || canDegrade(id);
+		return of(id, name) != null || unlimited(id) || canDegrade(id, wearTracked);
 	}
 
-	public static boolean canDegrade(int id)
+	public static boolean canDegrade(int id, boolean wearTracked)
 	{
-		return BarrowsPiece.of(id) != null;
+		return wearTracked && BarrowsPiece.of(id) != null;
 	}
 
 	private static Integer of(String name)
