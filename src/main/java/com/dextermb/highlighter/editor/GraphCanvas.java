@@ -5,6 +5,7 @@ import com.dextermb.highlighter.ui.Theme;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -15,6 +16,8 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -40,6 +43,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
+import javax.swing.JViewport;
 import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
@@ -92,6 +96,9 @@ class GraphCanvas extends JPanel implements Scrollable
 	private String wireFrom;
 	private Point wireEnd;
 	private String[] wireTarget;
+	private boolean space;
+	private Point panFrom;
+	private Point panView;
 
 	GraphCanvas(Graph graph, Runnable changed, Consumer<Set<String>> selected, Consumer<String> hint)
 	{
@@ -104,6 +111,14 @@ class GraphCanvas extends JPanel implements Scrollable
 		MouseAdapter mouse = new Mouse();
 		addMouseListener(mouse);
 		addMouseMotionListener(mouse);
+		addFocusListener(new FocusAdapter()
+		{
+			@Override
+			public void focusLost(FocusEvent e)
+			{
+				setSpace(false);
+			}
+		});
 		setTransferHandler(new Drop());
 		key(KeyEvent.VK_DELETE, 0, this::deleteSelection);
 		key(KeyEvent.VK_BACK_SPACE, 0, this::deleteSelection);
@@ -112,12 +127,18 @@ class GraphCanvas extends JPanel implements Scrollable
 		key(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK, this::duplicateSelection);
 		key(KeyEvent.VK_D, InputEvent.META_DOWN_MASK, this::duplicateSelection);
 		key(KeyEvent.VK_ESCAPE, 0, this::cancel);
+		bind("space-down", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, false), () -> setSpace(true));
+		bind("space-up", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), () -> setSpace(false));
 	}
 
 	private void key(int code, int modifiers, Runnable action)
 	{
-		String name = "key-" + code + "-" + modifiers;
-		getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(code, modifiers), name);
+		bind("key-" + code + "-" + modifiers, KeyStroke.getKeyStroke(code, modifiers), action);
+	}
+
+	private void bind(String name, KeyStroke stroke, Runnable action)
+	{
+		getInputMap(JComponent.WHEN_FOCUSED).put(stroke, name);
 		getActionMap().put(name, new AbstractAction()
 		{
 			@Override
@@ -149,9 +170,51 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	void setZoom(double next)
 	{
-		zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 10) / 10.0));
+		double before = zoom;
+		zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next));
 		revalidate();
 		repaint();
+		firePropertyChange("zoom", before, zoom);
+	}
+
+	void zoomStep(int direction)
+	{
+		JViewport viewport = viewport();
+		Point centre = new Point();
+		if (viewport != null)
+		{
+			Rectangle visible = viewport.getViewRect();
+			centre = new Point((int) visible.getCenterX(), (int) visible.getCenterY());
+		}
+		zoomAt(PanZoom.step(zoom, direction), centre);
+	}
+
+	private void zoomAt(double next, Point pointer)
+	{
+		double before = zoom;
+		setZoom(next);
+		JViewport viewport = viewport();
+		if (viewport == null || zoom == before)
+		{
+			return;
+		}
+		Point view = PanZoom.anchor(viewport.getViewPosition(), pointer, before, zoom);
+		viewport.setViewSize(getPreferredSize());
+		viewport.setViewPosition(view);
+	}
+
+	private JViewport viewport()
+	{
+		return getParent() instanceof JViewport ? (JViewport) getParent() : null;
+	}
+
+	private void setSpace(boolean down)
+	{
+		space = down;
+		if (panFrom == null)
+		{
+			setCursor(Cursor.getPredefinedCursor(down ? Cursor.MOVE_CURSOR : Cursor.DEFAULT_CURSOR));
+		}
 	}
 
 	void select(String id)
@@ -259,6 +322,12 @@ class GraphCanvas extends JPanel implements Scrollable
 	@Override
 	public Dimension getPreferredSize()
 	{
+		JViewport viewport = viewport();
+		return PanZoom.area(content(), zoom, viewport == null ? new Dimension() : viewport.getExtentSize());
+	}
+
+	private Dimension content()
+	{
 		int width = 600;
 		int height = 400;
 		Set<String> idle = GraphCheck.idle(graph);
@@ -267,13 +336,13 @@ class GraphCanvas extends JPanel implements Scrollable
 			width = Math.max(width, node.getX() + WIDTH + 80);
 			height = Math.max(height, node.getY() + height(node, idle.contains(node.getId())) + 80);
 		}
-		return new Dimension((int) (width * zoom), (int) (height * zoom));
+		return new Dimension(width, height);
 	}
 
 	@Override
 	public Dimension getPreferredScrollableViewportSize()
 	{
-		return getPreferredSize();
+		return PanZoom.area(content(), zoom, new Dimension());
 	}
 
 	@Override
@@ -813,6 +882,11 @@ class GraphCanvas extends JPanel implements Scrollable
 				popup(e);
 				return;
 			}
+			if (space && SwingUtilities.isLeftMouseButton(e))
+			{
+				startPan(e);
+				return;
+			}
 			if (!SwingUtilities.isLeftMouseButton(e))
 			{
 				return;
@@ -857,6 +931,18 @@ class GraphCanvas extends JPanel implements Scrollable
 			}
 		}
 
+		private void startPan(MouseEvent e)
+		{
+			JViewport viewport = viewport();
+			if (viewport == null)
+			{
+				return;
+			}
+			panFrom = e.getLocationOnScreen();
+			panView = viewport.getViewPosition();
+			setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+		}
+
 		private void startWire(String from, Point point)
 		{
 			wireFrom = from;
@@ -871,6 +957,12 @@ class GraphCanvas extends JPanel implements Scrollable
 		@Override
 		public void mouseDragged(MouseEvent e)
 		{
+			JViewport viewport = viewport();
+			if (panFrom != null && viewport != null)
+			{
+				viewport.setViewPosition(PanZoom.pan(panView, panFrom, e.getLocationOnScreen(), getSize(), viewport.getExtentSize()));
+				return;
+			}
 			Point point = model(e.getPoint());
 			if (wireFrom != null)
 			{
@@ -897,6 +989,13 @@ class GraphCanvas extends JPanel implements Scrollable
 		@Override
 		public void mouseReleased(MouseEvent e)
 		{
+			if (panFrom != null)
+			{
+				panFrom = null;
+				panView = null;
+				setSpace(space);
+				return;
+			}
 			if (e.isPopupTrigger())
 			{
 				popup(e);

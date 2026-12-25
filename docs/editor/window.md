@@ -79,6 +79,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | Undo a delete | Press Ctrl+Z, or Cmd+Z. |
 | Cancel a selection box | Press Esc before you release the mouse button. The old selection stays. |
 | Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
+| Pan | Hold Space and drag with the left mouse button. |
 | Change a setting | Type in its field, then press Enter or leave the field. A tick box and a dropdown change at once. |
 
 - While the user drags a wire, each input that can take it has a ring.
@@ -88,6 +89,17 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 - The selection box is orange. While the box shows, each node that will
   be selected has the orange outline. A box starts only on the empty
   canvas, so a press on a node or a port does the same as before.
+- The - and + buttons zoom at the centre of the canvas, in steps of 10%.
+  A scroll does not zoom. It moves the scroll bars, as in each Swing
+  window.
+- A pan with Space starts on a node or a port too, and moves no node.
+  While Space is down, the pointer is a move cursor.
+- The canvas has the room of one more view to the right of and below the
+  nodes. So a small graph can pan too. A pan stops at the left and top
+  edge, where a node position is 0.
+- `PanZoom` holds the calculations of the zoom and the pan. The zoom and
+  the view position are not saved in the file. A new graph from "Edit as
+  JSON" keeps the zoom.
 - A click on one node of a group, with no drag, selects that node only.
 - A group keeps its shape at the left and top edge of the canvas. The
   node nearest the edge stops at 0, and the other nodes stop with it.

@@ -14,7 +14,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.Point;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
@@ -38,6 +37,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
+import javax.swing.JViewport;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -107,6 +107,7 @@ class EditorView extends JPanel
 		double zoom = canvas == null ? 1 : canvas.getZoom();
 		graph = next;
 		canvas = new GraphCanvas(graph, this::canvasChanged, this::showSettings, this::hint);
+		canvas.addPropertyChangeListener("zoom", e -> zoomLabel.setText(Math.round(canvas.getZoom() * 100) + "%"));
 		canvas.setZoom(zoom);
 		scroll.setViewportView(canvas);
 		syncing = true;
@@ -328,14 +329,15 @@ class EditorView extends JPanel
 	{
 		scroll.setBorder(null);
 		scroll.getViewport().setBackground(Theme.FIELD);
+		scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 		JPanel zoom = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		zoom.setBackground(Theme.PANEL);
 		zoom.setBorder(BorderFactory.createLineBorder(Theme.LINE));
-		zoom.add(zoomButton("-", "Zoom out", -0.1));
+		zoom.add(zoomButton("-", "Zoom out", -1));
 		zoomLabel.setHorizontalAlignment(JLabel.CENTER);
 		fixed(zoomLabel, 48, 30);
 		zoom.add(zoomLabel);
-		zoom.add(zoomButton("+", "Zoom in", 0.1));
+		zoom.add(zoomButton("+", "Zoom in", 1));
 		JLayeredPane layer = new JLayeredPane()
 		{
 			@Override
@@ -353,7 +355,7 @@ class EditorView extends JPanel
 		return layer;
 	}
 
-	private JButton zoomButton(String text, String tip, double step)
+	private JButton zoomButton(String text, String tip, int direction)
 	{
 		JButton button = Theme.button(text, Theme.PANEL, Theme.BODY, Theme.PANEL);
 		button.setBorder(BorderFactory.createEmptyBorder());
@@ -361,15 +363,7 @@ class EditorView extends JPanel
 		button.setToolTipText(tip);
 		button.getAccessibleContext().setAccessibleName(tip);
 		fixed(button, 32, 30);
-		button.addActionListener(e ->
-		{
-			Point centre = scroll.getViewport().getViewPosition();
-			double before = canvas.getZoom();
-			canvas.setZoom(before + step);
-			zoomLabel.setText(Math.round(canvas.getZoom() * 100) + "%");
-			double ratio = canvas.getZoom() / before;
-			scroll.getViewport().setViewPosition(new Point((int) (centre.x * ratio), (int) (centre.y * ratio)));
-		});
+		button.addActionListener(e -> canvas.zoomStep(direction));
 		return button;
 	}
 
