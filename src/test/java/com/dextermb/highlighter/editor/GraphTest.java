@@ -161,4 +161,63 @@ public class GraphTest
 		assertTrue(graph.connect("noted", "format", "c"));
 		assertTrue(load().getErrors().toString(), load().getErrors().isEmpty());
 	}
+
+	@Test
+	public void aGroupMovesByOneStepAndKeepsItsShapeAtTheEdge()
+	{
+		graph.addNode("item.name", 10, 20);
+		graph.addNode("item.quantity", 100, 50);
+		graph.addNode("item.id", 300, 300);
+		List<String> group = Arrays.asList("name", "quantity");
+
+		assertEquals(new java.awt.Point(5, 7), graph.moveAll(group, 5, 7));
+		assertEquals(new java.awt.Point(-15, -27), graph.moveAll(group, -50, -50));
+
+		List<GraphNode> nodes = graph.nodes();
+		assertEquals(Arrays.asList(0, 0, 90, 30, 300, 300), Arrays.asList(
+			nodes.get(0).getX(), nodes.get(0).getY(), nodes.get(1).getX(), nodes.get(1).getY(), nodes.get(2).getX(), nodes.get(2).getY()));
+	}
+
+	@Test
+	public void aGroupDeleteRemovesEachNodeAndItsWiresAndOneUndoPutsAllOfThemBack()
+	{
+		graph.addNode("item.name", 0, 0);
+		graph.addNode("text.wildcard", 200, 0);
+		graph.addNode("style.label", 400, 0);
+		graph.addNode("item.quantity", 0, 200);
+		graph.connect("name", "wildcard", "text");
+		graph.connect("wildcard", "label", "when");
+
+		graph.deleteNodes(Arrays.asList("name", "wildcard"));
+
+		assertEquals(Arrays.asList("label", "quantity"), ids());
+		assertTrue(graph.wires().isEmpty());
+
+		assertTrue(graph.undo());
+		assertEquals(Arrays.asList("name", "wildcard", "label", "quantity"), ids());
+		assertEquals(2, graph.wires().size());
+		assertEquals(false, graph.undo());
+	}
+
+	@Test
+	public void aGroupCopyKeepsTheSettingsAndTheWiresInsideTheGroupOnly()
+	{
+		graph.addNode("item.name", 0, 0);
+		graph.addNode("text.wildcard", 200, 0);
+		graph.addNode("style.label", 400, 0);
+		graph.setSetting("wildcard", "pattern", new com.google.gson.JsonPrimitive("*rune*"));
+		graph.connect("name", "wildcard", "text");
+		graph.connect("wildcard", "label", "when");
+
+		assertEquals(Arrays.asList("wildcard-2", "label-2"), graph.duplicate(Arrays.asList("wildcard", "label"), 24, 24));
+
+		GraphNode copy = graph.nodes().get(3);
+		assertEquals("wildcard-2", copy.getId());
+		assertEquals("*rune*", copy.getSettings().get("pattern").getAsString());
+		assertEquals(224, copy.getX());
+		assertEquals(24, copy.getY());
+		assertEquals(Arrays.asList(new Wire("name", "wildcard", "text"), new Wire("wildcard", "label", "when"),
+			new Wire("wildcard-2", "label-2", "when")), graph.wires());
+		assertTrue(load().getErrors().toString(), load().getErrors().isEmpty());
+	}
 }

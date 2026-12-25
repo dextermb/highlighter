@@ -24,7 +24,10 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +42,7 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
+import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 import javax.swing.border.EmptyBorder;
 
@@ -71,17 +75,23 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	private final Graph graph;
 	private final Runnable changed;
-	private final Consumer<String> selected;
+	private final Consumer<Set<String>> selected;
 	private final Consumer<String> hint;
+	private final Selection selection = new Selection();
 	private double zoom = 1;
-	private String selection;
-	private String dragNode;
-	private Point dragOffset;
+	private String pressedNode;
+	private Point dragStart;
+	private Point dragApplied;
+	private boolean moved;
+	private Point boxStart;
+	private Point boxEnd;
+	private boolean boxShift;
+	private Set<String> boxPreview;
 	private String wireFrom;
 	private Point wireEnd;
 	private String[] wireTarget;
 
-	GraphCanvas(Graph graph, Runnable changed, Consumer<String> selected, Consumer<String> hint)
+	GraphCanvas(Graph graph, Runnable changed, Consumer<Set<String>> selected, Consumer<String> hint)
 	{
 		this.graph = graph;
 		this.changed = changed;
@@ -99,7 +109,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		key(KeyEvent.VK_Z, InputEvent.META_DOWN_MASK, this::undo);
 		key(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK, this::duplicateSelection);
 		key(KeyEvent.VK_D, InputEvent.META_DOWN_MASK, this::duplicateSelection);
-		key(KeyEvent.VK_ESCAPE, 0, this::cancelWire);
+		key(KeyEvent.VK_ESCAPE, 0, this::cancel);
 	}
 
 	private void key(int code, int modifiers, Runnable action)
@@ -125,9 +135,9 @@ class GraphCanvas extends JPanel implements Scrollable
 		return HEADINGS.getOrDefault(NodeLabels.heading(type), Theme.MUTED);
 	}
 
-	String getSelection()
+	Set<String> getSelection()
 	{
-		return selection;
+		return selection.ids();
 	}
 
 	double getZoom()
@@ -144,39 +154,47 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	void select(String id)
 	{
-		selection = id;
-		selected.accept(id);
+		select(id == null ? Collections.emptySet() : Collections.singleton(id));
+	}
+
+	private void select(Collection<String> ids)
+	{
+		selection.replace(ids);
+		selectionChanged();
+	}
+
+	private void selectionChanged()
+	{
+		selected.accept(selection.ids());
 		repaint();
 	}
 
 	void deleteSelection()
 	{
-		if (selection != null)
+		Set<String> ids = selection.ids();
+		if (!ids.isEmpty())
 		{
-			graph.deleteNode(selection);
-			select(null);
+			graph.deleteNodes(ids);
+			select((String) null);
 			changed.run();
 		}
 	}
 
 	void duplicateSelection()
 	{
-		GraphNode node = find(selection);
-		if (node == null)
+		Set<String> ids = selection.ids();
+		if (!ids.isEmpty())
 		{
-			return;
+			select(graph.duplicate(ids, 24, 24));
+			changed.run();
 		}
-		String id = graph.addNode(node.getType(), node.getX() + 24, node.getY() + 24);
-		node.getSettings().entrySet().forEach(setting -> graph.setSetting(id, setting.getKey(), setting.getValue().deepCopy()));
-		select(id);
-		changed.run();
 	}
 
-	void disconnectAll(String id)
+	private void disconnectAll(Collection<String> ids)
 	{
 		for (Wire wire : graph.wires())
 		{
-			if (wire.getFromNode().equals(id) || wire.getToNode().equals(id))
+			if (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode()))
 			{
 				graph.disconnect(wire.getToNode(), wire.getToPort());
 			}
@@ -188,7 +206,7 @@ class GraphCanvas extends JPanel implements Scrollable
 	{
 		if (graph.undo())
 		{
-			select(null);
+			select((String) null);
 			changed.run();
 		}
 	}
@@ -206,13 +224,20 @@ class GraphCanvas extends JPanel implements Scrollable
 		return new Point((int) (visible.x / zoom) + 40, (int) (visible.y / zoom) + 48);
 	}
 
-	private void cancelWire()
+	private void cancel()
 	{
 		if (wireFrom != null)
 		{
 			wireFrom = null;
 			wireTarget = null;
 			hint.accept(null);
+			repaint();
+		}
+		if (boxStart != null)
+		{
+			boxStart = null;
+			boxEnd = null;
+			boxPreview = null;
 			repaint();
 		}
 	}
@@ -285,6 +310,19 @@ class GraphCanvas extends JPanel implements Scrollable
 		return HEADER + PAD + Math.max(1, rows) * ROW + PAD + (idle ? NOTE : 0);
 	}
 
+	private static Rectangle bounds(GraphNode node, boolean idle)
+	{
+		return new Rectangle(node.getX(), node.getY(), WIDTH, height(node, idle));
+	}
+
+	private Map<String, Rectangle> nodeBounds()
+	{
+		Set<String> idle = GraphCheck.idle(graph);
+		Map<String, Rectangle> bounds = new LinkedHashMap<>();
+		graph.nodes().forEach(node -> bounds.put(node.getId(), bounds(node, idle.contains(node.getId()))));
+		return bounds;
+	}
+
 	private static int rowY(GraphNode node, int row)
 	{
 		return node.getY() + HEADER + PAD + row * ROW;
@@ -339,9 +377,14 @@ class GraphCanvas extends JPanel implements Scrollable
 			curve(graphics, outputPort(from), inputPort(to, Math.max(0, index)));
 		}
 
+		Set<String> chosen = boxPreview != null ? boxPreview : selection.ids();
 		for (GraphNode node : nodes)
 		{
-			drawNode(graphics, node, idle.contains(node.getId()), wires);
+			drawNode(graphics, node, idle.contains(node.getId()), chosen.contains(node.getId()), wires);
+		}
+		if (boxStart != null && boxEnd != null)
+		{
+			drawBox(graphics, SelectionBox.of(boxStart, boxEnd));
 		}
 
 		GraphNode source = wireFrom == null ? null : byId.get(wireFrom);
@@ -350,6 +393,16 @@ class GraphCanvas extends JPanel implements Scrollable
 			drawWireDrag(graphics, source, nodes, byId);
 		}
 		graphics.dispose();
+	}
+
+	private void drawBox(Graphics2D graphics, Rectangle box)
+	{
+		graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.12f));
+		graphics.setColor(Theme.ACCENT);
+		graphics.fill(box);
+		graphics.setComposite(AlphaComposite.SrcOver);
+		graphics.setStroke(new BasicStroke((float) (1 / zoom)));
+		graphics.draw(box);
 	}
 
 	private void paintDots(Graphics2D graphics, Rectangle visible)
@@ -445,12 +498,11 @@ class GraphCanvas extends JPanel implements Scrollable
 		graphics.draw(new CubicCurve2D.Float(from.x, from.y, from.x + bend, from.y, to.x - bend, to.y, to.x, to.y));
 	}
 
-	private void drawNode(Graphics2D graphics, GraphNode node, boolean idle, List<Wire> wires)
+	private void drawNode(Graphics2D graphics, GraphNode node, boolean idle, boolean chosen, List<Wire> wires)
 	{
 		int x = node.getX();
 		int y = node.getY();
 		int height = height(node, idle);
-		boolean chosen = node.getId().equals(selection);
 		RoundRectangle2D box = new RoundRectangle2D.Double(x, y, WIDTH, height, 16, 16);
 		if (chosen)
 		{
@@ -619,7 +671,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		for (int i = nodes.size() - 1; i >= 0; i--)
 		{
 			GraphNode node = nodes.get(i);
-			if (new Rectangle(node.getX(), node.getY(), WIDTH, height(node, idle.contains(node.getId()))).contains(point))
+			if (bounds(node, idle.contains(node.getId())).contains(point))
 			{
 				return node;
 			}
@@ -688,19 +740,21 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	private JPopupMenu nodeMenu(GraphNode node)
 	{
+		Set<String> ids = selection.ids();
+		String count = ids.size() > 1 ? ids.size() + " nodes" : null;
 		JPopupMenu menu = new JPopupMenu();
-		menu.add(heading(NodeLabels.name(node.getType()).toUpperCase(Locale.ROOT)));
-		JMenuItem duplicate = new JMenuItem("Duplicate");
+		menu.add(heading(count != null ? count.toUpperCase(Locale.ROOT) : NodeLabels.name(node.getType()).toUpperCase(Locale.ROOT)));
+		JMenuItem duplicate = new JMenuItem(count != null ? "Duplicate " + count : "Duplicate");
 		duplicate.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK));
 		duplicate.addActionListener(e -> duplicateSelection());
 		menu.add(duplicate);
-		boolean wired = graph.wires().stream().anyMatch(wire -> wire.getFromNode().equals(node.getId()) || wire.getToNode().equals(node.getId()));
+		boolean wired = graph.wires().stream().anyMatch(wire -> ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode()));
 		JMenuItem disconnect = new JMenuItem(wired ? "Disconnect all" : "Disconnect all (no wires)");
 		disconnect.setEnabled(wired);
-		disconnect.addActionListener(e -> disconnectAll(node.getId()));
+		disconnect.addActionListener(e -> disconnectAll(ids));
 		menu.add(disconnect);
 		menu.addSeparator();
-		JMenuItem delete = new JMenuItem("Delete node");
+		JMenuItem delete = new JMenuItem(count != null ? "Delete " + count : "Delete node");
 		delete.setForeground(Theme.DANGER);
 		delete.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0));
 		delete.addActionListener(e -> deleteSelection());
@@ -757,6 +811,10 @@ class GraphCanvas extends JPanel implements Scrollable
 				popup(e);
 				return;
 			}
+			if (!SwingUtilities.isLeftMouseButton(e))
+			{
+				return;
+			}
 			GraphNode output = outputAt(point);
 			if (output != null)
 			{
@@ -778,11 +836,22 @@ class GraphCanvas extends JPanel implements Scrollable
 				}
 			}
 			GraphNode node = nodeAt(point);
-			select(node == null ? null : node.getId());
-			if (node != null)
+			if (node == null)
 			{
-				dragNode = node.getId();
-				dragOffset = new Point(point.x - node.getX(), point.y - node.getY());
+				boxStart = point;
+				boxEnd = null;
+				boxShift = e.isShiftDown();
+				boxPreview = null;
+				return;
+			}
+			selection.press(node.getId(), e.isShiftDown());
+			selectionChanged();
+			if (selection.ids().contains(node.getId()))
+			{
+				pressedNode = e.isShiftDown() ? null : node.getId();
+				dragStart = point;
+				dragApplied = new Point();
+				moved = false;
 			}
 		}
 
@@ -807,9 +876,17 @@ class GraphCanvas extends JPanel implements Scrollable
 				wireTarget = fittingInputAt(point);
 				repaint();
 			}
-			else if (dragNode != null)
+			else if (boxStart != null)
 			{
-				graph.move(dragNode, Math.max(0, point.x - dragOffset.x), Math.max(0, point.y - dragOffset.y));
+				boxEnd = point;
+				boxPreview = selection.withBox(SelectionBox.nodesIn(nodeBounds(), SelectionBox.of(boxStart, point)), boxShift);
+				repaint();
+			}
+			else if (dragStart != null)
+			{
+				Point step = graph.moveAll(selection.ids(), point.x - dragStart.x - dragApplied.x, point.y - dragStart.y - dragApplied.y);
+				dragApplied.translate(step.x, step.y);
+				moved = true;
 				revalidate();
 				repaint();
 			}
@@ -835,11 +912,31 @@ class GraphCanvas extends JPanel implements Scrollable
 				hint.accept(null);
 				changed.run();
 			}
-			else if (dragNode != null)
+			else if (boxStart != null)
 			{
+				if (boxPreview == null)
+				{
+					selection.press(null, boxShift);
+				}
+				else
+				{
+					selection.replace(boxPreview);
+				}
+				boxStart = null;
+				boxEnd = null;
+				boxPreview = null;
+				selectionChanged();
+			}
+			else if (dragStart != null)
+			{
+				if (!moved && pressedNode != null)
+				{
+					select(pressedNode);
+				}
 				changed.run();
 			}
-			dragNode = null;
+			dragStart = null;
+			pressedNode = null;
 			repaint();
 		}
 
@@ -851,7 +948,10 @@ class GraphCanvas extends JPanel implements Scrollable
 				addMenu(model(e.getPoint())).show(GraphCanvas.this, e.getX(), e.getY());
 				return;
 			}
-			select(node.getId());
+			if (!selection.ids().contains(node.getId()))
+			{
+				select(node.getId());
+			}
 			nodeMenu(node).show(GraphCanvas.this, e.getX(), e.getY());
 		}
 	}

@@ -17,6 +17,7 @@ import java.awt.Point;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -112,7 +113,7 @@ class EditorView extends JPanel
 		syncing = false;
 		styleFlow();
 		palette.markUsed(usedTypes());
-		showSettings(null);
+		showSettings(Collections.emptySet());
 	}
 
 	boolean previewOn()
@@ -434,18 +435,25 @@ class EditorView extends JPanel
 		Theme.wrap(previewText, "Turn on to see what this filter does to the stacks on the ground near you.", TEXT_WIDTH);
 	}
 
-	private void showSettings(String id)
+	private void showSettings(Set<String> ids)
 	{
 		settings.removeAll();
 		GraphNode node = null;
 		for (GraphNode each : graph.nodes())
 		{
-			if (each.getId().equals(id))
+			if (ids.size() == 1 && ids.contains(each.getId()))
 			{
 				node = each;
 			}
 		}
-		if (node == null)
+		if (ids.size() > 1)
+		{
+			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
+			settings.add(Box.createVerticalStrut(8));
+			settings.add(Theme.left(Theme.wrapped(ids.size() + " nodes selected. Drag one of them to move them all.",
+				Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+		}
+		else if (node == null)
 		{
 			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
 			settings.add(Box.createVerticalStrut(8));

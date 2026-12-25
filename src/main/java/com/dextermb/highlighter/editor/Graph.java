@@ -6,11 +6,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.awt.Point;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class Graph
@@ -59,6 +64,18 @@ public class Graph
 
 	public String addNode(String type, int x, int y)
 	{
+		String id = freeId(type);
+		JsonObject node = NodeCatalog.defaults(type);
+		node.addProperty("id", id);
+		node.addProperty("type", type);
+		node.addProperty("x", x);
+		node.addProperty("y", y);
+		array("nodes").add(node);
+		return id;
+	}
+
+	private String freeId(String type)
+	{
 		String base = type.substring(type.lastIndexOf('.') + 1);
 		Set<String> taken = new HashSet<>();
 		nodes().forEach(node -> taken.add(node.getId()));
@@ -67,13 +84,33 @@ public class Graph
 		{
 			id = base + "-" + n;
 		}
-		JsonObject node = NodeCatalog.defaults(type);
-		node.addProperty("id", id);
-		node.addProperty("type", type);
-		node.addProperty("x", x);
-		node.addProperty("y", y);
-		array("nodes").add(node);
 		return id;
+	}
+
+	public List<String> duplicate(Collection<String> ids, int dx, int dy)
+	{
+		Map<String, String> copies = new LinkedHashMap<>();
+		for (GraphNode node : nodes())
+		{
+			if (ids.contains(node.getId()))
+			{
+				String id = freeId(node.getType());
+				JsonObject copy = nodeJson(node.getId()).deepCopy();
+				copy.addProperty("id", id);
+				copy.addProperty("x", node.getX() + dx);
+				copy.addProperty("y", node.getY() + dy);
+				array("nodes").add(copy);
+				copies.put(node.getId(), id);
+			}
+		}
+		for (Wire wire : wires())
+		{
+			if (copies.containsKey(wire.getFromNode()) && copies.containsKey(wire.getToNode()))
+			{
+				connect(copies.get(wire.getFromNode()), copies.get(wire.getToNode()), wire.getToPort());
+			}
+		}
+		return new ArrayList<>(copies.values());
 	}
 
 	public boolean connect(String fromNode, String toNode, String toPort)
@@ -189,6 +226,25 @@ public class Graph
 		}
 	}
 
+	public Point moveAll(Collection<String> ids, int dx, int dy)
+	{
+		List<GraphNode> group = new ArrayList<>();
+		for (GraphNode node : nodes())
+		{
+			if (ids.contains(node.getId()))
+			{
+				group.add(node);
+				dx = Math.max(dx, -node.getX());
+				dy = Math.max(dy, -node.getY());
+			}
+		}
+		for (GraphNode node : group)
+		{
+			move(node.getId(), node.getX() + dx, node.getY() + dy);
+		}
+		return new Point(dx, dy);
+	}
+
 	private JsonObject nodeJson(String id)
 	{
 		for (JsonElement element : array("nodes"))
@@ -238,12 +294,17 @@ public class Graph
 
 	public void deleteNode(String id)
 	{
+		deleteNodes(Collections.singleton(id));
+	}
+
+	public void deleteNodes(Collection<String> ids)
+	{
 		undo.push(file.deepCopy());
 		JsonArray nodes = array("nodes");
 		for (int i = nodes.size() - 1; i >= 0; i--)
 		{
 			JsonElement node = nodes.get(i);
-			if (node.isJsonObject() && text(node.getAsJsonObject(), "id").equals(id))
+			if (node.isJsonObject() && ids.contains(text(node.getAsJsonObject(), "id")))
 			{
 				nodes.remove(i);
 			}
@@ -252,7 +313,7 @@ public class Graph
 		for (int i = wires.size() - 1; i >= 0; i--)
 		{
 			Wire wire = wire(wires.get(i));
-			if (wire != null && (wire.getFromNode().equals(id) || wire.getToNode().equals(id)))
+			if (wire != null && (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode())))
 			{
 				wires.remove(i);
 			}
