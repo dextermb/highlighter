@@ -18,6 +18,7 @@ import com.dextermb.highlighter.library.LibraryRow;
 import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
 import com.dextermb.highlighter.library.StateFiles;
+import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.tracker.Alerts;
 import com.dextermb.highlighter.tracker.Despawn;
 import com.dextermb.highlighter.tracker.StackTracker;
@@ -46,6 +47,7 @@ import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.Point;
+import net.runelite.api.SoundEffectVolume;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
 import net.runelite.api.events.BeforeRender;
@@ -127,6 +129,7 @@ public class HighlighterPlugin extends Plugin
 	private Filepath directory;
 	private FilepathStore store;
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
+	private SoundNames soundNames;
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
 	private MenuEntry hoveredEntry;
 
@@ -327,6 +330,20 @@ public class HighlighterPlugin extends Plugin
 		}
 	}
 
+	private SoundNames soundNames()
+	{
+		if (soundNames == null)
+		{
+			soundNames = SoundNames.load();
+		}
+		return soundNames;
+	}
+
+	private void playFromEditor(int soundId)
+	{
+		clientThread.invoke(() -> client.playSoundEffect(soundId, SoundEffectVolume.MEDIUM_HIGH));
+	}
+
 	private void openEditor(String file, String json)
 	{
 		EditorWindow open = editors.get(file);
@@ -339,7 +356,7 @@ public class HighlighterPlugin extends Plugin
 		{
 			List<ItemValues> values = tracker.currentValues();
 			SwingUtilities.invokeLater(() -> done.accept(values));
-		}), () ->
+		}), soundNames(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
 			panel.showOpen(editors.keySet());

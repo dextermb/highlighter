@@ -165,6 +165,8 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   in the list, the dropdown also shows that value, as it is in the file.
 - A test loads each choice of each setting, so the list in `NodeCatalog`
   and the parse in `Nodes` cannot disagree.
+- `soundId` of "Sound" shows the sound field (see
+  [The sound field](#the-sound-field)).
 - The port colours give the type: teal for text, blue for number, light
   grey for boolean, and dark grey for `any`, which takes each type. A wire
   has the colour of its output.
@@ -175,6 +177,49 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   back all of a group delete. Only a delete can be undone.
 - A setting keeps the JSON type of its old value: `true` or `false` for a
   boolean, and a number when the text is a number.
+
+### The sound field
+
+The setting `soundId` of a Sound node shows a search field and a Play
+button, not a number field.
+
+```
+Sound
+┌ ⌕ Coins jingle 1            2114 ┐ [▶]
+├ Coin single 1               2112 ▶ ┤   the list scrolls, 8 rows in view
+├ Coins jingle 1              2114 ▶ ┤   orange: the active row
+├ Coins                       2115 ▶ ┤
+└ 13,562 sounds                      ┘
+```
+
+- At rest, the field shows the name of the sound and its ID. An ID with
+  no name shows "No name".
+- When the field gets focus, it selects its text and opens the list. The
+  list holds each sound in ID order (`SoundNames.all`). The chosen sound
+  is the active row, in the middle of the view, so the sounds near it in
+  ID order show above and below it. An ID with no name gets a "No name"
+  row at the top, and that row is active.
+- To type replaces the text, and the list then holds the matches only,
+  500 at most. `SoundNames.search` gives them: for a text, the names that
+  start with it, then the names that hold it. For digits, the exact ID,
+  then the IDs that start with those digits. Each group is in ID order.
+  The first match is active. To delete all the text shows the full list
+  again.
+- A number from 0 to 65535 with no name gets a "No name" row at the top,
+  because a new game sound has a number before the file has its name.
+- ↑ and ↓ move the active row. Enter chooses it. Esc closes the list and
+  shows the chosen sound again. To leave the field does the same. With the
+  list closed, ↓, ↑, or a click in the field opens it again.
+- A click on a row chooses it. A click on the ▶ at the right end of a row
+  plays that sound, and the list stays open.
+- Play plays the chosen sound. The button is orange for 1.4 seconds.
+  `HighlighterPlugin` plays it on the client thread with
+  `client.playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`, so the
+  sound plays also when the game sounds are muted (see
+  [decisions.md](./decisions.md#the-sound-field)).
+- A choice saves the number in the graph, as a typed number did before.
+- The names come from `sounds.tsv` in the plugin jar (see
+  [development.md](./development.md#the-sound-names)).
 
 ### Edit as JSON
 

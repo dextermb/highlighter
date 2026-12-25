@@ -45,6 +45,26 @@ On macOS, the `run` task adds the JVM flag
 - The `run` task of the RuneLite `example-plugin` template has no such flag,
   so the template has the same fault on macOS with Java 17.
 
+## The sound names
+
+`src/main/resources/com/dextermb/highlighter/sound/sounds.tsv` holds one
+line for each sound: the ID, a tab, and the name of the constant in
+`net.runelite.api.gameval.SoundEffectID`. The editor shows these names
+(see [editor.md](./editor.md#the-sound-field)).
+
+To make the file again for a new RuneLite version:
+
+1. Run `./gradlew test`, so that Gradle downloads the new `runelite-api`
+   jar.
+2. Run `./scripts/sound-names.sh`. It reads the newest `runelite-api` jar
+   in the Gradle cache with `javap`, and writes the file. To use a
+   different jar, give its path as the first argument.
+3. Run `./gradlew test`. `SoundNamesTest` checks the file against
+   constants of `SoundEffectID`.
+
+The plugin does not make the file at build time (see
+[decisions.md](./decisions.md#the-sound-field)).
+
 ## The logs
 
 `src/test/resources/logback-test.xml` sets the log levels of the

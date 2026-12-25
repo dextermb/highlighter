@@ -56,6 +56,28 @@ public final class Icons
 		});
 	}
 
+	public static Icon play(Color colour, int size)
+	{
+		return icon(size, size, colour, g ->
+		{
+			Path2D path = new Path2D.Double();
+			path.moveTo(size * 0.25, size * 0.15);
+			path.lineTo(size * 0.25, size * 0.85);
+			path.lineTo(size * 0.85, size * 0.5);
+			path.closePath();
+			g.fill(path);
+		});
+	}
+
+	public static Icon search(Color colour)
+	{
+		return icon(14, 14, colour, g ->
+		{
+			g.draw(new Ellipse2D.Double(1.75, 1.75, 8.5, 8.5));
+			g.drawLine(9, 9, 12, 12);
+		});
+	}
+
 	public static Icon code(Color colour)
 	{
 		return icon(14, 14, colour, g ->

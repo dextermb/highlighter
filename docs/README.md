@@ -44,6 +44,8 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
+| The sound field, `SoundNames`, Play in the editor | [editor.md](./editor.md#the-sound-field) |
+| `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
 | `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
 
 ## The labels

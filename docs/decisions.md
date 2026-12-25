@@ -151,3 +151,27 @@ option that was rejected when the choice was close.
     deprioritised entry is not sorted. An entry cannot tell which of two
     stacks of one item on one tile it takes, so it gets the highest
     priority of the two.
+
+## The sound field
+
+43. **The names come from `SoundEffectID`.** The class
+    `net.runelite.api.gameval.SoundEffectID` has a name for almost each
+    sound: 13,562 names for the IDs 0 to 13682, in `runelite-api` 1.13.10.
+    Rejected: the OSRS Wiki list of sound IDs. It stops at 26 February
+    2025, and its licence does not let the plugin copy it.
+44. **A resource file, not reflection.** The hub forbids reflection, so
+    the plugin cannot read the fields of the class at run time.
+    `scripts/sound-names.sh` writes the names into `sounds.tsv`, and the
+    file is in the repository (see
+    [development.md](./development.md#the-sound-names)). Rejected: a Gradle
+    task that writes the file at build time, because the hub builds the
+    plugin, and a custom task makes the review harder.
+45. **Play plays when the game sounds are muted.** The Play button uses
+    `playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`. The Javadoc says
+    that this overload plays "even if the player's sound effect volume is
+    muted", and uses the volume of the player when it is not muted. So a
+    user always hears the sound that they test. The alert of a Sound node
+    still uses `playSoundEffect(id)`.
+46. **The file keeps the number.** The search only helps the user to find
+    the ID. A filter file still holds `"soundId": 2114`, so no saved filter
+    changes.

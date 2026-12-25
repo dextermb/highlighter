@@ -3,6 +3,7 @@ package com.dextermb.highlighter.editor;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.sound.SoundNames;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
@@ -14,6 +15,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
@@ -53,7 +55,8 @@ public class EditorWindow extends JFrame
 	private Graph graph;
 	private String savedJson;
 
-	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks, Runnable closed)
+	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks,
+		SoundNames sounds, IntConsumer play, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
@@ -82,7 +85,7 @@ public class EditorWindow extends JFrame
 				closed.run();
 			}
 		});
-		view = new EditorView(file, new EditorView.Listener()
+		view = new EditorView(file, sounds, new EditorView.Listener()
 		{
 			@Override
 			public void changed()
@@ -113,6 +116,12 @@ public class EditorWindow extends JFrame
 			public void deleteFilter()
 			{
 				EditorWindow.this.deleteFilter();
+			}
+
+			@Override
+			public void play(int soundId)
+			{
+				play.accept(soundId);
 			}
 
 			@Override
