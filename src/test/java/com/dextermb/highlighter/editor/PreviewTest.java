@@ -108,4 +108,31 @@ public class PreviewTest
 			new Preview.Line("Nature rune x10", "text colour #FF00FF, label 'rune!'", new Color(255, 0, 255), false),
 			new Preview.Line("Bones", "no style", null, false)), lines);
 	}
+
+	@Test
+	public void theInventoryOutlineAndLabelAreInThePreview()
+	{
+		String json = ("{'format': 1, 'name': 'Tags', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true},"
+			+ "{'id': 'outline', 'type': 'inventory.outline', 'colour': '#AA00FF'},"
+			+ "{'id': 'tag', 'type': 'inventory.label', 'text': 'Rune', 'colour': '#FFFFFF', 'position': 'topRight'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'outline.when'}, {'from': 'yes.out', 'to': 'tag.when'}]}").replace('\'', '"');
+
+		List<String> lines = Preview.run(loader, engine, json,
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
+
+		assertEquals(Arrays.asList("Bones: inventory outline #AA00FF, inventory label 'Rune'"), lines);
+	}
+
+	@Test
+	public void anInventoryItemHasInventoryAfterItsName()
+	{
+		List<String> lines = Preview.run(loader, engine, RUNES, Arrays.asList(
+			ItemValues.builder().name("Nature rune").quantity(10).build(),
+			ItemValues.builder().name("Nature rune").quantity(10).onGround(false).build()));
+
+		assertEquals(Arrays.asList(
+			"Nature rune x10: text colour #FF00FF, label 'rune!'",
+			"Nature rune x10 (inventory): text colour #FF00FF, label 'rune!'"), lines);
+	}
 }

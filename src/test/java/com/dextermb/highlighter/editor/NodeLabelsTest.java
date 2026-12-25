@@ -126,4 +126,17 @@ public class NodeLabelsTest
 		assertEquals("A >= B", NodeLabels.output("compare.greaterOrEqual"));
 		assertEquals("A <= B", NodeLabels.output("compare.lessOrEqual"));
 	}
+
+	@Test
+	public void theInventoryNodesHaveTheirOwnHeadingAndOnGroundIsAnItemValue()
+	{
+		assertEquals(Arrays.asList("inventory.label", "inventory.outline"),
+			NodeLabels.palette(NodeCatalog.types(), "inventory").get("Inventory"));
+		assertEquals("Inventory outline", NodeLabels.name("inventory.outline"));
+		assertEquals("Inventory label", NodeLabels.name("inventory.label"));
+		assertEquals("On ground", NodeLabels.name("item.onGround"));
+		assertEquals("Item", NodeLabels.heading("item.onGround"));
+		assertEquals("Bottom left", NodeLabels.choice("bottomLeft"));
+		assertEquals("Top right", NodeLabels.choice("topRight"));
+	}
 }

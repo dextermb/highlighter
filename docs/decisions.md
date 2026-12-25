@@ -206,3 +206,41 @@ option that was rejected when the choice was close.
     groups, and `apply(filters, item)` runs one list as one group. Java
     erases `List<Filter>` and `List<FilterGroup>` to one type, so the two
     calls cannot share a name.
+
+## The inventory
+
+56. **The same filters style the inventory.** One graph styles the ground
+    and the inventory, so the user does not build a condition twice.
+    Rejected: a filter with a `target` of `ground` or `inventory`.
+57. **Their own nodes.** `inventory.outline` and `inventory.label` draw in
+    the inventory only, and the ground nodes on the ground only. A slot is
+    36 × 32 pixels, so a ground label does not fit. Rejected: the ground
+    nodes also draw in the inventory.
+58. **`item.onGround`, not a place value.** It keeps a filter on the
+    ground only, or in the interfaces only. Rejected: "In inventory",
+    because the bank and the equipment are also not the ground. Rejected:
+    a "Place" value from the group names, because a group name is free
+    text (decision 47).
+59. **The flow does not change.** A `stop` filter that matches an
+    inventory item stops its group for that item. A user who wants a
+    ground-only stop adds `item.onGround`.
+60. **No state change from the inventory.** It does not call `appeared`,
+    so no counter, sound, or notification comes from it (decision 20).
+61. **The result once for each tick.** `InventoryStyles` keeps a `Display`
+    for each item ID and quantity, and clears at each tick, as decision 29
+    asks. It clears at 2,048 results.
+62. **Our own outline cache.** `OutlineCache` keeps 1,024 images, the
+    image used longest ago first to go. Rejected:
+    `ItemManager.getItemOutline`, because its 128 images are too few for
+    the bank, and other plugins share them.
+63. **Three places.** The inventory with its side panels, the equipment,
+    and the bank. No style on a bank placeholder. Rejected: the values of
+    the real item with a quantity of 0, because a "quantity at least 1"
+    condition then fails for a reason that the user does not see.
+64. **Three label corners.** `bottomLeft` (the default, as Item
+    Identification), `bottomRight`, and `topRight`. The game draws the
+    quantity in the top-left corner. The label is not cut.
+65. **A value is a ground stack by default.** `ItemValues.onGround` is
+    `true` unless the code sets it. Only the inventory sets `false`, so a
+    test or a call site that does not know about the inventory stays
+    correct.

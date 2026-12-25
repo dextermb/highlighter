@@ -12,6 +12,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
+| [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, `item.onGround`, and the two caches. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
@@ -28,6 +29,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |
+| `inventory.outline`, `inventory.label`, `item.onGround`, `WidgetItemOverlay`, bank placeholders | [inventory.md](./inventory.md) |
 | Filter groups, a stop in a group | [filters/README.md](./filters/README.md#groups) |
 | The group header, the group menu, rename, delete a group | [editor/sidebar.md](./editor/sidebar.md) |
 | `StackTracker`, `FilterLibrary`, threads, `shutDown()` | [architecture.md](./architecture.md) |

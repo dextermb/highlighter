@@ -13,7 +13,7 @@ editor uses for a new node.
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
 | item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText` | none | text or number |
-| item flags | `item.noted`, `item.ownership` | none | boolean |
+| item flags | `item.noted`, `item.ownership`, `item.onGround` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
 | logic | `logic.and`, `logic.or` | `a`, `b`: boolean | boolean |
@@ -28,6 +28,11 @@ editor uses for a new node.
 | style | `style.label`, `style.notification` | `when`: boolean, `text`: text | none |
 | style | the other `style.*` nodes | `when`: boolean | none |
 | menu | `menu.deprioritise`, `menu.prioritise`, `menu.mute`, `menu.textColour` | `when`: boolean | none |
+| inventory | `inventory.outline` | `when`: boolean | none |
+| inventory | `inventory.label` | `when`: boolean, `text`: text | none |
+
+The inventory nodes and `item.onGround` are in
+[inventory.md](../inventory.md).
 
 There is no colour constant, because no input takes a colour.
 

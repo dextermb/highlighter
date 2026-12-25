@@ -45,6 +45,10 @@ public final class Preview
 		{
 			Display display = engine.apply(Collections.singletonList(result.getFilter()), stack);
 			String name = stack.getQuantity() > 1 ? stack.getName() + " x" + stack.getQuantity() : stack.getName();
+			if (!stack.isOnGround())
+			{
+				name += " (inventory)";
+			}
 			lines.add(new Line(name, describe(display), display.getTextColour(), false));
 		}
 		return lines;
@@ -120,6 +124,14 @@ public final class Preview
 		if (display.getMenuTextColour() != null)
 		{
 			parts.add("menu text " + hex(display.getMenuTextColour()));
+		}
+		if (display.getInventoryOutline() != null)
+		{
+			parts.add("inventory outline " + hex(display.getInventoryOutline()));
+		}
+		if (display.getInventoryLabel() != null)
+		{
+			parts.add("inventory label '" + display.getInventoryLabel().getText() + "'");
 		}
 		return parts.isEmpty() ? "no style" : String.join(", ", parts);
 	}

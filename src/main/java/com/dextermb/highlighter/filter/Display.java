@@ -20,4 +20,6 @@ public class Display
 	private boolean deprioritised;
 	private Color menuTextColour;
 	private Integer menuPriority;
+	private Color inventoryOutline;
+	private InventoryLabel inventoryLabel;
 }

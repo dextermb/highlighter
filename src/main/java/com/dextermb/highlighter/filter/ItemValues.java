@@ -16,4 +16,6 @@ public class ItemValues
 	int haPrice;
 	Ownership ownership;
 	Integer ticksToDespawn;
+	@Builder.Default
+	boolean onGround = true;
 }

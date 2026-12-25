@@ -8,18 +8,19 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | Package | Holds | RuneLite or Swing types |
 | --- | --- | --- |
 | `filter` | The loader, the nodes, the engine, `Display`, the state | none |
-| `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts` | none |
+| `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts`, `InventoryStyles` | none |
 | `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
 | `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | `sound` | `SoundNames`: the name of each sound ID, and the search | none |
-| root | `HighlighterPlugin`, the overlay, the beams, the panel, `FilepathStore` | yes |
+| root | `HighlighterPlugin`, the two overlays, `OutlineCache`, the beams, the panel, `FilepathStore` | yes |
 
 The packages `filter`, `tracker`, `library`, and `sound`, and the model classes of
 `editor`, have unit tests. Each takes its boundaries as parameters: the
 tracker gets the key and the location as type parameters, and the library
-gets a `FileStore`. The tests use `MemoryStore` for the files. The Swing
-classes and the root package have no unit tests, and only a test in the
+gets a `FileStore`. The tests use `MemoryStore` for the files. `OutlineCache` takes its loader as a parameter, so it has unit
+tests too. The Swing
+classes and the rest of the root package have no unit tests, and only a test in the
 game can check them.
 
 ## Threads
@@ -42,7 +43,8 @@ game can check them.
 - After each change of the library, `publish()` sends a `GroupRow` for
   each group to the panel on the Swing thread, and the enabled filters of
   each group (`FilterLibrary.enabledGroups()`) to the tracker on the
-  client thread, through `StackTracker.groupsChanged`.
+  client thread, through `StackTracker.groupsChanged` and
+  `InventoryStyles.setGroups`.
 - The first editor window reads `sounds.tsv` from the plugin jar, on the
   Swing thread. The plugin keeps the names after that. The file is in the
   jar, not on the disk, so the read does not go through `Filepath`.
@@ -60,7 +62,7 @@ ItemSpawned          ──▶ tracker.spawned(item, worldViewId, tile, values, 
 ItemQuantityChanged  ──▶ tracker.quantityChanged(item, newQuantity)
 ItemDespawned        ──▶ tracker.despawned(item)
 WorldViewUnloaded    ──▶ tracker.worldViewUnloaded(worldViewId)
-GameTick             ──▶ tracker.tick(tickCount)
+GameTick             ──▶ tracker.tick(tickCount), inventoryStyles.clear()
 GameStateChanged     ──▶ LOGIN_SCREEN: clear logout state, run the filters again
 WidgetLoaded         ──▶ a bank group: clear bank state, run the filters again
 RuneScapeProfileChanged ──▶ save the old account, load the new one
@@ -91,7 +93,9 @@ BeforeRender         ──▶ menu open: colour each kept entry that the mouse 
 
 A filter runs when a stack changes, not in the overlay. The tracker keeps
 the `Display` of each stack, and the overlay only draws it. `loot-filters`
-works the same way.
+works the same way. The inventory overlay asks `InventoryStyles`, which
+runs the filters once for each item ID and quantity in a tick (see
+[inventory.md](./inventory.md#the-two-caches)).
 
 The tracker gives each sound and notification through `Alerts`, once for
 each stack. The plugin plays the sound with `client.playSoundEffect`, and
