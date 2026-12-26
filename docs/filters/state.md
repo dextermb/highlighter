@@ -8,7 +8,9 @@ tells how that state changes, when it clears, and how the plugin saves it.
 - `state.counter` adds 1 when a stack appears while its input `count` is
   `true`. It starts at 0.
 - `state.variable` keeps its input `value` when a stack appears while its
-  input `set` is `true`. It gives no value before that.
+  input `set` is `true`. It gives no value before that, or 0 when "No
+  value gives 0" is ticked (see
+  [nodes.md](./nodes.md#no-value-gives-0)).
 
 Each node has its own state, by its `id`. A change of the `id` clears that
 state.

@@ -20,6 +20,9 @@ All text nodes that compare or match ignore case.
 - `text.fromNumber` ("Number to text"): shows a number with digit groups,
   as `text.format` does, for example `1,234`. No value gives no value. So
   `text.toNumber` reads its text back.
+- `text.toNumber` and `text.fromNumber` give 0 and `"0"` in place of no
+  value when "No value gives 0" is ticked (see
+  [nodes.md](../nodes.md#no-value-gives-0)).
 
 ## The group of a regex group
 

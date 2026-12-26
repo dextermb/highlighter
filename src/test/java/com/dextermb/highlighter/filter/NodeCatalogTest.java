@@ -5,8 +5,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
@@ -119,5 +122,26 @@ public class NodeCatalogTest
 		assertEquals(561, NodeCatalog.defaults("lookup.gePrice").get("item").getAsInt());
 		assertEquals(561, NodeCatalog.defaults("lookup.haPrice").get("item").getAsInt());
 		assertEquals(561, NodeCatalog.defaults("lookup.tradeable").get("item").getAsInt());
+	}
+
+	@Test
+	public void eachNodeThatCanGiveNoValueOffersNoValueIsZeroTurnedOff()
+	{
+		Set<String> expected = new HashSet<>(Arrays.asList(
+			"item.charges", "item.chargesText", "item.gePrice", "item.stackGeValue", "lookup.gePrice",
+			"item.ticksToDespawn", "state.variable", "text.toNumber", "text.fromNumber",
+			"math.add", "math.subtract", "math.multiply", "math.minimum", "math.maximum", "math.divide"));
+		Set<String> offered = new HashSet<>();
+		for (String type : NodeCatalog.types())
+		{
+			JsonObject defaults = NodeCatalog.defaults(type);
+			if (defaults.has("noValueIsZero"))
+			{
+				assertFalse(type, defaults.get("noValueIsZero").getAsBoolean());
+				offered.add(type);
+			}
+		}
+
+		assertEquals(expected, offered);
 	}
 }

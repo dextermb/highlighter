@@ -15,12 +15,14 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class Nodes
 {
 	static final String ANY = "any";
+	static final String NO_VALUE_IS_ZERO = "noValueIsZero";
 	private static final String[] FORMAT_PORTS = {"a", "b", "c", "d"};
 	private static final Color MUTED_MENU_TEXT = new Color(0x80, 0x80, 0x80);
 
@@ -28,6 +30,7 @@ final class Nodes
 	private static final Pattern WHOLE_NUMBER = Pattern.compile("-?[0-9]+");
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
+	private static final Set<String> NO_VALUE_IS_ZERO_TYPES = new TreeSet<>();
 
 	static
 	{
@@ -353,6 +356,15 @@ final class Nodes
 			Color colour = Fields.colour(json, "colour");
 			return display -> display.setMenuTextColour(colour);
 		});
+		noValueIsZero("item.charges", Nodes::unlimited);
+		noValueIsZero("item.chargesText", Nodes::unlimited);
+		noValueIsZero("item.gePrice", evaluation -> false);
+		noValueIsZero("item.stackGeValue", evaluation -> false);
+		noValueIsZero("lookup.gePrice", evaluation -> false);
+		noValueIsZero("item.ticksToDespawn", evaluation -> false);
+		noValueIsZero("state.variable", evaluation -> false);
+		noValueIsZero("text.toNumber", evaluation -> false);
+		noValueIsZero("text.fromNumber", evaluation -> false);
 	}
 
 	private Nodes()
@@ -376,6 +388,47 @@ final class Nodes
 			default:
 				return "No owner";
 		}
+	}
+
+	private static boolean unlimited(Evaluation evaluation)
+	{
+		return evaluation.item().isUnlimitedCharges();
+	}
+
+	private static void noValueIsZero(String type, Predicate<Evaluation> keepsNoValue)
+	{
+		NO_VALUE_IS_ZERO_TYPES.add(type);
+		Object zero = "text".equals(OUTPUT_TYPES.get(type)) ? "0" : 0L;
+		Function<JsonObject, Node> factory = FACTORIES.get(type);
+		FACTORIES.put(type, json ->
+		{
+			Node node = factory.apply(json);
+			if (!json.has(NO_VALUE_IS_ZERO) || !Fields.bool(json, NO_VALUE_IS_ZERO))
+			{
+				return node;
+			}
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					Object value = node.output(evaluation);
+					return value == null && !keepsNoValue.test(evaluation) ? zero : value;
+				}
+
+				@Override
+				public Runnable appeared(Evaluation evaluation)
+				{
+					return node.appeared(evaluation);
+				}
+
+				@Override
+				public Integer lookupId()
+				{
+					return node.lookupId();
+				}
+			};
+		});
 	}
 
 	private static Long gePrice(long price)
@@ -472,6 +525,7 @@ final class Nodes
 				return calculate.apply((Long) left, (Long) right);
 			}
 		});
+		noValueIsZero(type, evaluation -> false);
 	}
 
 	private static void putLogic(String type, BiPredicate<Boolean, Boolean> test)
@@ -668,6 +722,11 @@ final class Nodes
 	static Set<String> types()
 	{
 		return new TreeSet<>(FACTORIES.keySet());
+	}
+
+	static Set<String> noValueIsZeroTypes()
+	{
+		return Collections.unmodifiableSet(NO_VALUE_IS_ZERO_TYPES);
 	}
 
 	static Map<String, String> inputs(String type)

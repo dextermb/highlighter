@@ -14,6 +14,7 @@ import net.runelite.api.gameval.SoundEffectID;
 public final class NodeCatalog
 {
 	public static final String ANY = Nodes.ANY;
+	public static final String NO_VALUE_IS_ZERO = Nodes.NO_VALUE_IS_ZERO;
 
 	private static final Map<String, JsonObject> DEFAULTS = new HashMap<>();
 	private static final Map<String, List<String>> CHOICES = new HashMap<>();
@@ -49,6 +50,10 @@ public final class NodeCatalog
 		settings("inventory.outline", "colour", "#FFFF00");
 		settings("inventory.label", "text", "Label", "colour", "#FFFF00", "position", "bottomLeft");
 		settings("menu.prioritise", "priority", 1);
+		for (String type : Nodes.noValueIsZeroTypes())
+		{
+			DEFAULTS.computeIfAbsent(type, key -> new JsonObject()).addProperty(NO_VALUE_IS_ZERO, false);
+		}
 	}
 
 	private NodeCatalog()
