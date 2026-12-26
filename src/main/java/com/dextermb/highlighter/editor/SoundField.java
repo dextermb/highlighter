@@ -13,6 +13,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
@@ -113,7 +115,7 @@ final class SoundField extends JPanel
 
 		buildPopup();
 		listen();
-		showChosen();
+		showChosen(true);
 	}
 
 	private void buildPopup()
@@ -217,6 +219,7 @@ final class SoundField extends JPanel
 			public void focusGained(FocusEvent e)
 			{
 				box.setBorder(Theme.box(Theme.ACCENT, 4, 8, 4, 8));
+				showChosen(false);
 				input.selectAll();
 				showAll();
 			}
@@ -226,7 +229,18 @@ final class SoundField extends JPanel
 			{
 				box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
 				popup.setVisible(false);
-				showChosen();
+				showChosen(true);
+			}
+		});
+		input.addComponentListener(new ComponentAdapter()
+		{
+			@Override
+			public void componentResized(ComponentEvent e)
+			{
+				if (!input.isFocusOwner())
+				{
+					showChosen(true);
+				}
 			}
 		});
 		input.addMouseListener(new MouseAdapter()
@@ -275,7 +289,7 @@ final class SoundField extends JPanel
 						break;
 					case KeyEvent.VK_ESCAPE:
 						popup.setVisible(false);
-						showChosen();
+						showChosen(false);
 						input.selectAll();
 						e.consume();
 						break;
@@ -491,7 +505,7 @@ final class SoundField extends JPanel
 	{
 		chosen = sound.getId();
 		popup.setVisible(false);
-		showChosen();
+		showChosen(false);
 		input.selectAll();
 		apply.accept(String.valueOf(chosen));
 	}
@@ -512,11 +526,14 @@ final class SoundField extends JPanel
 		playButton.getAccessibleContext().setAccessibleName("Play " + (name == null ? "sound " + chosen : name));
 	}
 
-	private void showChosen()
+	private void showChosen(boolean cut)
 	{
 		String name = names.name(chosen);
+		String text = name == null ? NO_NAME : name;
+		int room = input.getWidth() - input.getInsets().left - input.getInsets().right;
 		syncing = true;
-		input.setText(name == null ? NO_NAME : name);
+		input.setText(cut && room > 0 ? TextFit.fit(text, input.getFontMetrics(input.getFont())::stringWidth, room) : text);
+		input.setToolTipText(text);
 		input.setCaretPosition(0);
 		syncing = false;
 		input.setForeground(name == null ? Theme.MUTED : Theme.TEXT);
@@ -581,6 +598,7 @@ final class SoundField extends JPanel
 			super(new BorderLayout(8, 0));
 			name.setFont(Theme.font(Font.PLAIN, 13));
 			name.setIconTextGap(6);
+			name.setPreferredSize(new Dimension(1, ROW_HEIGHT - 14));
 			id.setFont(Theme.mono(12));
 			id.setForeground(Theme.MUTED);
 			play.setPreferredSize(new Dimension(ROW_PLAY_WIDTH - 8, 20));

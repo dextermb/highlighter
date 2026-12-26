@@ -591,7 +591,11 @@ class EditorView extends JPanel
 		JPanel field = column();
 		field.add(Theme.left(Theme.label("Sound", Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
-		field.add(Theme.left(new SoundField(sounds, folders, sound -> listener.play(sound, SoundVolume.toClient(volume(id))), value.getAsInt(), text -> applySetting(id, key, value, text))));
+		SoundField sound = new SoundField(sounds, folders, each -> listener.play(each, SoundVolume.toClient(volume(id))), value.getAsInt(),
+			text -> applySetting(id, key, value, text));
+		sound.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
+		sound.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
+		field.add(Theme.left(sound));
 		return field;
 	}
 
