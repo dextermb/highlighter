@@ -17,6 +17,11 @@ Sound
 
 - At rest, the field shows the name of the sound and its ID. An ID with
   no name shows "No name".
+- The field and its Play button have a fixed width of 280 pixels, the
+  width of the settings column. At rest, a name that is too long ends
+  with "…" (`TextFit.fit`), and the tooltip shows the full name. When the
+  field gets focus, it shows the full name. A row of the list also cuts a
+  long name, so the ID and ▶ stay in view.
 - When the field gets focus, it selects its text and opens the list. The
   list holds each sound in ID order (`SoundNames.all`). The chosen sound
   is the active row, in the middle of the view, so the sounds near it in
