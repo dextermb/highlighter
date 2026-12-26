@@ -469,9 +469,6 @@ class EditorView extends JPanel
 		header.add(Theme.label(NodeLabels.heading(node.getType()).toUpperCase(Locale.ROOT) + " NODE", Theme.FAINT, Font.BOLD, 11), BorderLayout.EAST);
 		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 		settings.add(Theme.left(header));
-		JLabel id = Theme.label("id " + node.getId(), Theme.FAINT, Font.PLAIN, 11);
-		id.setFont(Theme.mono(11));
-		settings.add(Theme.left(id));
 
 		for (Map.Entry<String, JsonElement> setting : node.getSettings().entrySet())
 		{
