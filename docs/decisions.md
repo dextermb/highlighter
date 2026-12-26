@@ -6,6 +6,7 @@ number, and the numbers run across all the pages.
 
 | Page | Decisions | Read it when you need |
 | --- | --- | --- |
-| [decisions/filters.md](./decisions/filters.md) | 1 to 30 | Why a filter is a node graph, how state, storage, and the runtime work. |
+| [decisions/filters.md](./decisions/filters.md) | 1 to 30, and 122 to 127 | Why a filter is a node graph, how state, storage, and the runtime work, and why "No value gives 0" is a node setting. |
 | [decisions/editor.md](./decisions/editor.md) | 31 to 55, and 100 to 110 | Why the editor, the menu nodes, the sound field, and the groups have their shape. |
-| [decisions/items.md](./decisions/items.md) | 56 to 99, and 111 and up | Why the inventory styles, the place nodes, the charges, the Barrows wear, the charge kind nodes, the item lookup nodes, and "No value gives 0" work as they do. |
+| [decisions/items.md](./decisions/items.md) | 56 to 65, 84 to 86, and 111 to 121 | Why the inventory styles, the place nodes, and the item lookup nodes work as they do. |
+| [decisions/charges.md](./decisions/charges.md) | 66 to 83, and 87 to 99 | Why the charges come from two lists and the name rule, how the Barrows wear works, and why the charge kind nodes are two nodes. |

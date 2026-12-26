@@ -9,7 +9,7 @@ text editor. This folder tells what a filter is and how the plugin runs it.
 | Page | Read it when you need |
 | --- | --- |
 | [format.md](./format.md) | The JSON of a filter file and of `order.json`, the storage folder, and the load errors. |
-| [nodes.md](./nodes.md) | Each node type, its ports and settings, and the rules for a missing value. It has its own index: the text nodes, the style nodes, and the item lookup nodes. |
+| [nodes.md](./nodes.md) | Each node type, its ports and settings, and the rules for a missing value. It has its own index: the item values, the text nodes, the style nodes, and the item lookup nodes. |
 | [menu.md](./menu.md) | The menu nodes: move down or up in the menu, mute menu text, and menu text colour, and how the plugin finds the hovered entry. |
 | [state.md](./state.md) | Counters and variables, the four state scopes, and the saved state of each account. |
 
@@ -88,9 +88,9 @@ The overlay draws only what a filter sets. A stack that no filter styles
 shows nothing, so the core Ground Items plugin can still show it.
 
 - A stack with a text style (text colour, background, border, label,
-  icon, or despawn countdown) shows its label. With no label, it shows its name, and its
-  quantity if that is more than 1. The text is white if no filter sets a
-  colour.
+  icon, or despawn countdown) shows its label. With no label, it shows
+  its name, and its quantity if that is more than 1. The text is white if
+  no filter sets a colour.
 - Two stacks on one tile go on two lines.
 - In the label box, the order is the icon, the countdown at the start,
   the text, then the countdown at the end.

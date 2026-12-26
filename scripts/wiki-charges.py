@@ -128,7 +128,7 @@ def main():
             continue
         counts[item_id] = count
 
-    lines = ["// Made by scripts/wiki-charges.py from the OSRS Wiki, so do not edit it; see docs/charges.md.",
+    lines = ["// Made by scripts/wiki-charges.py from the OSRS Wiki, so do not edit it; see docs/charges/lists.md.",
              "package com.dextermb.highlighter.filter;", "",
              "import java.util.HashMap;", "import java.util.Map;",
              "import net.runelite.api.gameval.ItemID;", "", "final class WikiCharges", "{",

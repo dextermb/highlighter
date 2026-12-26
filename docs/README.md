@@ -13,9 +13,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
 | [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
-| [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, "Infinity", what the charge plugins do, the measurement, how to add a missing item, and how to make the wiki list again. |
-| [charges/barrows.md](./charges/barrows.md) | The charges of a Barrows piece: the Check, the count down in combat, the degrade, the save, and the measurement. |
-| [charges/measure.md](./charges/measure.md) | How a tester measures an item that degrades with the `DEBUG` logs of Highlighter, and what to send. |
+| [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, a measurement by a tester, why the name rule, and the charge lists. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
@@ -29,11 +27,14 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
+| `item.gePrice`, `item.ticksToDespawn`, `item.ownership`, `item.ownershipText`, the values of a noted stack | [filters/nodes/item.md](./filters/nodes/item.md) |
 | A regex group, text to number, number to text | [filters/nodes/text.md](./filters/nodes/text.md#the-group-of-a-regex-group) |
 | `lookup.gePrice`, `lookup.haPrice`, `lookup.tradeable`, `item.tradeable`, `ItemLookup`, the price of another item | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md) |
 | `ItemManager.getItemPrice`, the price table, no GE price | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md#the-facts) |
 | The item field, `ItemNames` | [editor/item-field.md](./editor/item-field.md) |
-| `item.charges`, `item.chargesText`, `item.canHaveCharges`, `item.canDegrade`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
+| `item.charges`, `item.chargesText`, `item.canHaveCharges`, `item.canDegrade`, `Charges.of` | [charges.md](./charges.md) |
+| Item Charges, Charges Improved, the measurement of the name rule | [charges/name-rule.md](./charges/name-rule.md) |
+| Add a missing item, `KnownCharges`, `WikiCharges`, `scripts/wiki-charges.py`, the wiki credit | [charges/lists.md](./charges/lists.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
 | "No value gives 0", `noValueIsZero`, a node that gives 0 in place of no value | [filters/nodes.md](./filters/nodes.md#no-value-gives-0) |
@@ -68,7 +69,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 
 ## The labels
 
-Each statement in these pages has one of these labels:
+Each statement about RuneLite or the game has one of these labels:
 
 - **API**: the class signature or the Javadoc states it.
 - **Source**: the RuneLite client source or bytecode shows it.
@@ -76,6 +77,9 @@ Each statement in these pages has one of these labels:
   [ground-items/measurements.md](./ground-items/measurements.md) and
   [client-signals.md](./client-signals.md)).
 - **Not verified**: an inference. Test it in the game before you use it.
+
+A statement about the plugin itself has no label. The code and the tests
+are its source.
 
 The facts come from `runelite-api` and `client` 1.13.10, from the RuneLite
 source, and from a test in the game on 2026-12-20.
@@ -85,6 +89,6 @@ source, and from a test in the game on 2026-12-20.
 - One page for each subject. A new page goes into the index of its folder
   in the same change.
 - No page may pass 300 lines. Split a page near 250 lines into a folder
-  with a `README.md` index, and repoint every link to it in the same
-  change.
+  of the same name. The page keeps its path and becomes the index of the
+  folder, so each link to it stays correct.
 - When a change makes a statement wrong, fix the statement in that change.

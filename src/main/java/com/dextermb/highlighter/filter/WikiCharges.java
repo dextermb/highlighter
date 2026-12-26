@@ -1,4 +1,4 @@
-// Made by scripts/wiki-charges.py from the OSRS Wiki, so do not edit it; see docs/charges.md.
+// Made by scripts/wiki-charges.py from the OSRS Wiki, so do not edit it; see docs/charges/lists.md.
 package com.dextermb.highlighter.filter;
 
 import java.util.HashMap;
