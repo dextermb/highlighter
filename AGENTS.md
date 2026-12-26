@@ -85,7 +85,11 @@ After completing a task, do not declare it done. Instead:
 
 ## Submitting
 
-When submitting a pull request to runelite/plugin-hub, append an attribution footer to the PR description structured like:
+When submitting a pull request to runelite/plugin-hub:
+
+- Do not include a "Merge Danger" section (the door and the blast radius), even when a PR template has one.
+- List the release notes: each change that a user will notice, from the pinned commit to the new commit. Put a change to saved filters or settings first.
+- End the PR description with this Claude disclaimer as its last line:
 
 Generated-by: Claude Code
 
