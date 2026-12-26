@@ -68,4 +68,23 @@ public class SoundFoldersTest
 		assertEquals(2, top.get(1).getCount());
 		assertEquals(1, top.get(2).getCount());
 	}
+
+	@Test
+	public void aColumnWithNoValueThatThrowsInTheClientReadsAsEmpty()
+	{
+		SoundFolders folders = new FakeSynth().game().readLikeTheClient();
+
+		assertEquals(Arrays.asList("atmospherics", "interfaces", "No folder"), names(folders.top().getFolders()));
+		assertEquals(Arrays.asList("interfaces", "grandexchange"), names(folders.path(3925)));
+	}
+
+	@Test
+	public void eachSoundOfAFolderReadsAlsoWhenEachTupleIsOneNameAndIdPair()
+	{
+		SoundFolders folders = new FakeSynth().eachTupleIsOnePair().game().readLikeTheClient();
+
+		SoundFolder grandExchange = folders.path(3925).get(1);
+		assertEquals(Arrays.asList(new Sound(3924, "Ge collect coins"), new Sound(3925, "Ge trade ok")), grandExchange.getSounds());
+		assertEquals(Arrays.asList(new Sound(2741, "Default")), folders.top().getSounds());
+	}
 }

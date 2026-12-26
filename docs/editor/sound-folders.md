@@ -43,8 +43,15 @@ The API has no call that reads a whole row. So the plugin calls
 row, on the client thread.
 
 - `COL_NAME` and `COL_PARENT_DIRECTORY` use `tupleIndex` 0.
-- `COL_SYNTH` uses `tupleIndex` 1, because the cache holds each pair as
-  (name, ID). This is not verified in the game yet.
+- A row with no value in a column makes `getDBTableField` throw a
+  `NullPointerException` (seen in the game on 26 December 2026, for the
+  parent of the root). So `SoundFolders.read` reads each field on its
+  own, and a field that throws reads as empty.
+- For `COL_SYNTH`, it is not known if `tupleIndex` selects a field of
+  each pair (0 for the names, 1 for the IDs) or one pair of the list. So
+  the read takes the IDs from tuple 0, 1, 2, and on, and stops at a tuple
+  that throws, is empty, or gives no new ID. Both shapes give the same
+  IDs. Tests cover the two shapes.
 - The tree uses the parent links, not `COL_SUB_MENU`.
 
 ```
@@ -68,4 +75,5 @@ SoundField ──▶ SoundTree ──▶ the visible rows of the list
   folder holds go in a last top folder, "No folder".
 - After the read, a `DEBUG` log line gives the number of rows, the
   sounds in all, and the sounds in "No folder". If the sounds in "No
-  folder" are all 13,562, the `tupleIndex` of `COL_SYNTH` is wrong.
+  folder" are all 13,562, the read of `COL_SYNTH` gives no IDs. The
+  line "Could not read the sound folder table" gives the exception.

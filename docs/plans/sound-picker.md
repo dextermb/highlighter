@@ -30,8 +30,10 @@ This plan keeps only the tests in the game. Delete it when they pass.
 ## Test in the game: flat list or folders
 
 1. Open the editor and a Sound node. Look for the `DEBUG` log line "Read
-   668 rows of the sound folder table". If the sounds in "No folder" are
-   all 13,562, the `tupleIndex` of `COL_SYNTH` is wrong.
+   668 rows of the sound folder table: 13,562 sounds in all, ...". The
+   number in "No folder" must be near 2,100. The first test gave "Could
+   not read the sound folder table", because a missing column throws in
+   the client. The read now catches it.
 2. In the plugin settings, "Sound list in folders" is under "Track
    Barrows wear". Turn it on. Open the list. The folders show, and the
    path to the chosen sound is open.
