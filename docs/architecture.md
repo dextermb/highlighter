@@ -14,15 +14,20 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | `sound` | `SoundNames`: the name of each sound ID, and the search | none |
 | `item` | `ItemNames`: the name of each item of the price table, and the search | none |
-| root | `HighlighterPlugin`, the two overlays, `OutlineCache`, the beams, the panel, `FilepathStore`, `PluginItemLookup` | yes |
+| root | `HighlighterPlugin`, `HighlighterConfig`, the two overlays, `OutlineCache`, the beams, the panel and `PanelActions`, `FilepathStore`, `PluginItemLookup`, `Places`, `WearLog`, and the menu helpers `MenuHover`, `MenuOrder`, and `MenuText` | yes |
 
-The packages `filter`, `tracker`, `library`, `sound`, and `item`, and the model classes of
-`editor`, have unit tests. Each takes its boundaries as parameters: the
-tracker gets the key and the location as type parameters, and the library
-gets a `FileStore`. The tests use `MemoryStore` for the files. `OutlineCache` takes its loader as a parameter, so it has unit
-tests too. The Swing
-classes and the rest of the root package have no unit tests, and only a test in the
-game can check them.
+The packages `filter`, `tracker`, `library`, `sound`, and `item`, and the
+model classes of `editor`, have unit tests. Each takes its boundaries as
+parameters: the tracker gets the key and the location as type parameters,
+and the library gets a `FileStore`. The tests use `MemoryStore` for the
+files.
+
+In the root package, `OutlineCache`, `Places`, `MenuHover`, `MenuOrder`,
+and `MenuText` have unit tests. `OutlineCache` takes its loader as a
+parameter, and the other four take plain values. The Swing classes and the
+rest of the root package have no unit tests, and only a test in the game
+can check them. `HighlighterPluginTest` is not a unit test. It starts the
+development client (see [development.md](./development.md)).
 
 ## Threads
 
