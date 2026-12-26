@@ -88,9 +88,9 @@ The overlay draws only what a filter sets. A stack that no filter styles
 shows nothing, so the core Ground Items plugin can still show it.
 
 - A stack with a text style (text colour, background, border, label,
-  icon, or despawn countdown) shows its label. With no label, it shows its name, and its
-  quantity if that is more than 1. The text is white if no filter sets a
-  colour.
+  icon, or despawn countdown) shows its label. With no label, it shows
+  its name, and its quantity if that is more than 1. The text is white if
+  no filter sets a colour.
 - Two stacks on one tile go on two lines.
 - In the label box, the order is the icon, the countdown at the start,
   the text, then the countdown at the end.
