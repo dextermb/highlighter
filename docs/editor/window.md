@@ -83,6 +83,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 | Zoom | Click - or + at the bottom right of the canvas. The zoom goes from 50% to 200%. |
 | Pan | Hold Space and drag with the left mouse button. |
 | Change a setting | Type in its field, then press Enter or leave the field. A tick box and a dropdown change at once. |
+| Choose a colour | Click the swatch of a colour setting. Then drag on the colour wheel, or move the brightness slider. |
 
 - While the user drags a wire, each input that can take it has a ring.
   The wire is dashed. Over an input that fits, a card says "Release to
@@ -133,6 +134,8 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   and the parse in `Nodes` cannot disagree.
 - `soundId` of "Sound" shows the sound field, and `volume` shows a slider
   (see [sound-field.md](./sound-field.md)).
+- A colour setting shows the colour field: a swatch, the hex code, and a
+  popover with a colour wheel (see [colour-field.md](./colour-field.md)).
 - The port colours give the type: teal for text, blue for number, light
   grey for boolean, and dark grey for `any`, which takes each type. A wire
   has the colour of its output.
