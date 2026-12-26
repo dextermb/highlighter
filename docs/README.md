@@ -68,7 +68,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 
 ## The labels
 
-Each statement in these pages has one of these labels:
+Each statement about RuneLite or the game has one of these labels:
 
 - **API**: the class signature or the Javadoc states it.
 - **Source**: the RuneLite client source or bytecode shows it.
@@ -76,6 +76,9 @@ Each statement in these pages has one of these labels:
   [ground-items/measurements.md](./ground-items/measurements.md) and
   [client-signals.md](./client-signals.md)).
 - **Not verified**: an inference. Test it in the game before you use it.
+
+A statement about the plugin itself has no label. The code and the tests
+are its source.
 
 The facts come from `runelite-api` and `client` 1.13.10, from the RuneLite
 source, and from a test in the game on 2026-12-20.
@@ -85,6 +88,6 @@ source, and from a test in the game on 2026-12-20.
 - One page for each subject. A new page goes into the index of its folder
   in the same change.
 - No page may pass 300 lines. Split a page near 250 lines into a folder
-  with a `README.md` index, and repoint every link to it in the same
-  change.
+  of the same name. The page keeps its path and becomes the index of the
+  folder, so each link to it stays correct.
 - When a change makes a statement wrong, fix the statement in that change.
