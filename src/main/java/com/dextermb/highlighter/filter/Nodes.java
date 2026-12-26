@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.filter;
 
+import com.dextermb.highlighter.sound.SoundVolume;
 import com.google.gson.JsonObject;
 import java.awt.Color;
 import java.util.Collections;
@@ -320,7 +321,9 @@ final class Nodes
 		putStyle("style.sound", json ->
 		{
 			int sound = (int) Fields.range(json, "soundId", 0, 65535);
-			return display -> display.setSound(sound);
+			int volume = json.has("volume") ? Fields.range(json, "volume", 1, 100) : SoundVolume.DEFAULT_PERCENT;
+			SoundAlert alert = new SoundAlert(sound, volume);
+			return display -> display.setSound(alert);
 		});
 		putTextStyle("style.notification", "message", Display::setNotification);
 		putStyle("menu.deprioritise", json -> display -> display.setDeprioritised(true));

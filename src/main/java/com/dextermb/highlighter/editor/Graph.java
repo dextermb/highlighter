@@ -359,6 +359,13 @@ public class Graph
 			settings.remove("type");
 			settings.remove("x");
 			settings.remove("y");
+			for (Map.Entry<String, JsonElement> setting : NodeCatalog.defaults(text(node, "type")).entrySet())
+			{
+				if (!settings.has(setting.getKey()))
+				{
+					settings.add(setting.getKey(), setting.getValue());
+				}
+			}
 			nodes.add(new GraphNode(text(node, "id"), text(node, "type"), number(node, "x"), number(node, "y"), settings));
 		}
 		return nodes;

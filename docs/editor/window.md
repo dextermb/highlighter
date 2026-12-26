@@ -117,6 +117,10 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   other nodes. The copies become the selection.
 - A new node gets the default settings of its type from `NodeCatalog`.
   So a new node never gives a load error.
+- A node from the file that has no value for a setting shows the default
+  value of `NodeCatalog`. So a Sound node saved before the volume
+  setting shows its volume at 75%. The file gets the value only when the
+  user changes it.
 - A setting with a fixed list of values shows a dropdown, not a text
   field. `NodeCatalog.choices(type, key)` gives the list, and
   `NodeLabels.choice` gives the words, for example "Start of label" for
@@ -125,8 +129,8 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   in the list, the dropdown also shows that value, as it is in the file.
 - A test loads each choice of each setting, so the list in `NodeCatalog`
   and the parse in `Nodes` cannot disagree.
-- `soundId` of "Sound" shows the sound field (see
-  [sound-field.md](./sound-field.md)).
+- `soundId` of "Sound" shows the sound field, and `volume` shows a slider
+  (see [sound-field.md](./sound-field.md)).
 - The port colours give the type: teal for text, blue for number, light
   grey for boolean, and dark grey for `any`, which takes each type. A wire
   has the colour of its output.

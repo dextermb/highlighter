@@ -63,7 +63,7 @@ public class PreviewTest
 			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()));
 
 		assertEquals(Arrays.asList("Bones: background #000000, border #FFFF00 1px, ground marker, hide label,"
-			+ " loot beam #FFFF00, icon, countdown seconds at end #FFFF00, sound 3925, notification 'A highlighted item appeared', menu down"), lines);
+			+ " loot beam #FFFF00, icon, countdown seconds at end #FFFF00, sound 3925 at 75%, notification 'A highlighted item appeared', menu down"), lines);
 	}
 
 	@Test

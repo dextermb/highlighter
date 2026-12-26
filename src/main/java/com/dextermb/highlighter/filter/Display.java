@@ -15,7 +15,7 @@ public class Display
 	private Color lootBeam;
 	private boolean icon;
 	private Countdown countdown;
-	private Integer sound;
+	private SoundAlert sound;
 	private String notification;
 	private boolean deprioritised;
 	private Color menuTextColour;

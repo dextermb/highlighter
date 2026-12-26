@@ -220,4 +220,16 @@ public class GraphTest
 			new Wire("wildcard-2", "label-2", "when")), graph.wires());
 		assertTrue(load().getErrors().toString(), load().getErrors().isEmpty());
 	}
+
+	@Test
+	public void aSoundNodeSavedBeforeTheVolumeSettingShowsTheDefaultVolume()
+	{
+		Graph old = Graph.parse(gson, "{\"format\": 1, \"nodes\": [{\"id\": \"ding\", \"type\": \"style.sound\", \"soundId\": 2114}]}");
+
+		GraphNode node = old.nodes().get(0);
+
+		assertEquals(Arrays.asList("soundId", "volume"), new ArrayList<>(node.getSettings().keySet()));
+		assertEquals(2114, node.getSettings().get("soundId").getAsInt());
+		assertEquals(75, node.getSettings().get("volume").getAsInt());
+	}
 }

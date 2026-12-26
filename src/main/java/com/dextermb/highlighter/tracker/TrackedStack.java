@@ -2,6 +2,7 @@ package com.dextermb.highlighter.tracker;
 
 import com.dextermb.highlighter.filter.Display;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.sound.SoundVolume;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -41,7 +42,7 @@ public class TrackedStack<K, L>
 		if (display.getSound() != null && !sounded)
 		{
 			sounded = true;
-			alerts.sound(display.getSound());
+			alerts.sound(display.getSound().getId(), SoundVolume.toClient(display.getSound().getPercent()));
 		}
 		if (display.getNotification() != null && !notified)
 		{

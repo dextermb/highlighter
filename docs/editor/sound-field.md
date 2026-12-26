@@ -35,11 +35,29 @@ Sound
   list closed, ↓, ↑, or a click in the field opens it again.
 - A click on a row chooses it. A click on the ▶ at the right end of a row
   plays that sound, and the list stays open.
-- Play plays the chosen sound. The button is orange for 1.4 seconds.
-  `HighlighterPlugin` plays it on the client thread with
-  `client.playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`, so the
-  sound plays also when the game sounds are muted (see
+- Play plays the chosen sound at the volume of the node. The button is
+  orange for 1.4 seconds. `HighlighterPlugin` plays it on the client
+  thread with `client.playSoundEffect(id, volume)`, so the sound plays
+  also when the game sounds are muted (see
   [decisions/editor.md](../decisions/editor.md#the-sound-field)).
+  The alert of the node uses the same call.
 - A choice saves the number in the graph, as a typed number did before.
+
+## The volume
+
+```
+Volume
+[━━━━━━━━━━━━━━━━━●━━━━━━]  75%
+```
+
+- The setting `volume` shows a slider from 1% to 100%, and the value
+  next to it. The default is 75%. A node with no `volume` in the file
+  shows 75%.
+- The value changes while the user drags. It saves in the graph when the
+  user releases the slider, or for each step of an arrow key.
+- `SoundVolume.toClient` changes the percent to the volume of the client,
+  0 to 127. The Javadoc of `playSoundEffect(id, volume)` says that the
+  volume applies when the game sounds are muted. When they are on, the
+  volume of the player applies. The hint of the node says so.
 - The names come from `sounds.tsv` in the plugin jar (see
   [development.md](../development.md#the-sound-names)).

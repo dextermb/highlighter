@@ -108,7 +108,7 @@ public final class Preview
 		}
 		if (display.getSound() != null)
 		{
-			parts.add("sound " + display.getSound());
+			parts.add("sound " + display.getSound().getId() + " at " + display.getSound().getPercent() + "%");
 		}
 		if (display.getNotification() != null)
 		{
