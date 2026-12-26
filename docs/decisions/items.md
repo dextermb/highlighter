@@ -57,7 +57,7 @@ pages of [decisions.md](../decisions.md).
     when neither list holds the ID (decision 75). Rejected: a copy
     of all 827 known counts, because the rule reads 626 of them right
     and none wrong. Rejected: `(\d+)`, because it gives a number for 1,068
-    other names (see [charges.md](../charges.md#the-measurement)).
+    other names (see [charges/name-rule.md](../charges/name-rule.md#the-measurement)).
 68. **No charges is no value, not 0,** unless the node has
     `noValueIsZero` (decision 122). A watering can with 0 charges is a
     real 0, and a bone has no charges.
@@ -110,7 +110,7 @@ pages of [decisions.md](../decisions.md).
 82. **The wiki rules are narrow.** Only "Uncharged" and "(N)" as a
     version. A number or a word such as "Broken" as a version gives many
     numbers that are not charges (see
-    [charges.md](../charges.md#the-third-measurement-the-wiki-rules)).
+    [charges/name-rule.md](../charges/name-rule.md#the-third-measurement-the-wiki-rules)).
 83. **The script waits between requests.** At least 1 second, and the
     `Retry-After` time on a 429, so that a run does not use up the quota
     of the wiki.
