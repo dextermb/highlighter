@@ -204,11 +204,19 @@ public class FilterEngineTest
 	}
 
 	@Test
-	public void aSoundNodeSetsTheSoundToPlay()
+	public void aSoundNodeSetsTheSoundToPlayAndItsVolume()
+	{
+		Display display = styleEveryItem("\"type\": \"style.sound\", \"soundId\": 2114, \"volume\": 100");
+
+		assertEquals(new SoundAlert(2114, 100), display.getSound());
+	}
+
+	@Test
+	public void aSoundNodeSavedBeforeTheVolumeSettingPlaysAt75Percent()
 	{
 		Display display = styleEveryItem("\"type\": \"style.sound\", \"soundId\": 3925");
 
-		assertEquals(Integer.valueOf(3925), display.getSound());
+		assertEquals(new SoundAlert(3925, 75), display.getSound());
 	}
 
 	@Test

@@ -197,7 +197,7 @@ format.out ──▶ label.text
 | loot beam | `style.lootBeam` | `colour` |
 | icon | `style.icon` | none: shows the item image next to the label |
 | despawn countdown | `style.despawnCountdown` | `show`: `"seconds"`, `"ticks"`, or `"pie"`. `position`: `"start"` or `"end"` of the label. `colour` |
-| sound | `style.sound` | `soundId` from 0 to 65535 |
+| sound | `style.sound` | `soundId` from 0 to 65535. `volume`, a percent from 1 to 100. A missing `volume` reads as 75. |
 | notification | `style.notification` | `message`. A text wired into the input `text` replaces it. |
 
 - A colour is text such as `"#FF00FF"`.
@@ -205,8 +205,11 @@ format.out ──▶ label.text
   percent easily.
 - A value out of its range is a load error.
 - The sound and the notification come once for each stack.
-- The editor shows `soundId` as a search field with a Play button (see
-  [editor/sound-field.md](../editor/sound-field.md)). The file holds the number only.
+- The editor shows `soundId` as a search field with a Play button, and
+  `volume` as a slider (see [editor/sound-field.md](../editor/sound-field.md)).
+  The file holds the numbers only.
+- `SoundVolume.toClient` changes the percent to the volume of the client,
+  0 to 127: `round(percent × 127 / 100)`. So 100 is 127, and 75 is 95.
 - The loot beam uses the model and the animation of the light beam of the
   core Ground Items plugin: model 5809 with colour 6371 changed, and
   `AnimationID.ENAKH_LIGHT_STREAMING`. The core `Lootbeam` class is not

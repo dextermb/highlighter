@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.filter;
 
+import com.dextermb.highlighter.sound.SoundVolume;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,7 +39,7 @@ public final class NodeCatalog
 		CHOICES.put("style.despawnCountdown.show", Arrays.asList("seconds", "ticks", "pie"));
 		CHOICES.put("style.despawnCountdown.position", Arrays.asList("start", "end"));
 		CHOICES.put("inventory.label.position", Arrays.asList("bottomLeft", "bottomRight", "topRight"));
-		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK);
+		settings("style.sound", "soundId", SoundEffectID.GE_TRADE_OK, "volume", SoundVolume.DEFAULT_PERCENT);
 		settings("style.notification", "message", "A highlighted item appeared");
 		settings("menu.textColour", "colour", "#FFFF00");
 		settings("inventory.outline", "colour", "#FFFF00");

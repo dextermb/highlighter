@@ -91,15 +91,30 @@ pages of [decisions.md](../decisions.md).
     [development.md](../development.md#the-sound-names)). Rejected: a Gradle
     task that writes the file at build time, because the hub builds the
     plugin, and a custom task makes the review harder.
-45. **Play plays when the game sounds are muted.** The Play button uses
-    `playSoundEffect(id, SoundEffectVolume.MEDIUM_HIGH)`. The Javadoc says
-    that this overload plays "even if the player's sound effect volume is
-    muted", and uses the volume of the player when it is not muted. So a
-    user always hears the sound that they test. The alert of a Sound node
-    still uses `playSoundEffect(id)`.
+45. **The sound plays when the game sounds are muted.** Play and the
+    alert of a Sound node use `playSoundEffect(id, volume)`. The Javadoc
+    says that this overload plays "even if the player's sound effect
+    volume is muted", and uses the volume of the player when it is not
+    muted. So a user always hears the sound that they test, and the alert
+    that they set.
 46. **The file keeps the number.** The search only helps the user to find
     the ID. A filter file still holds `"soundId": 2114`, so no saved filter
     changes.
+103. **Each Sound node has its own volume.** One fixed volume is not
+    correct for all alerts. Play uses the volume of the node, so the test
+    sounds the same as the alert.
+104. **The volume is a slider, in percent from 1 to 100.** A percent is
+    easy to read in the file, as an opacity is. 0% is not on the slider,
+    because a muted Sound node has no use. Rejected: the four levels of
+    `SoundEffectVolume` (32, 64, 96, 127), because a user cannot set a
+    value between them.
+105. **A missing volume reads as 75%.** Filters saved before the setting
+    have no `volume`, and they must load with no error. 75% is 95 of 127,
+    near `MEDIUM_HIGH` (96), which Play used before. The editor shows the
+    default, and the file gets the value only when the user changes it.
+106. **The slider saves on release.** Each save loads the filter again
+    for the status line and the preview. So a drag saves one time, not
+    one time for each step.
 
 ## Groups
 

@@ -98,8 +98,9 @@ runs the filters once for each item ID and quantity in a tick (see
 [inventory.md](./inventory.md#the-two-caches)).
 
 The tracker gives each sound and notification through `Alerts`, once for
-each stack. The plugin plays the sound with `client.playSoundEffect`, and
-sends the notification through `Notifier`.
+each stack. The plugin plays the sound with
+`client.playSoundEffect(id, volume)`, and sends the notification through
+`Notifier`.
 
 ## The files
 

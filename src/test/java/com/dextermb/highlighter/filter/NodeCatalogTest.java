@@ -103,4 +103,13 @@ public class NodeCatalogTest
 	{
 		assertEquals(Arrays.asList("bottomLeft", "bottomRight", "topRight"), NodeCatalog.choices("inventory.label", "position"));
 	}
+
+	@Test
+	public void aNewSoundNodePlaysTheGeTradeSoundAt75Percent()
+	{
+		JsonObject sound = NodeCatalog.defaults("style.sound");
+
+		assertEquals(3925, sound.get("soundId").getAsInt());
+		assertEquals(75, sound.get("volume").getAsInt());
+	}
 }

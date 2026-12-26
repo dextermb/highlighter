@@ -16,7 +16,6 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
@@ -35,6 +34,11 @@ public class EditorWindow extends JFrame
 	public interface Deleter
 	{
 		void delete(String file);
+	}
+
+	public interface SoundPlayer
+	{
+		void play(int soundId, int volume);
 	}
 
 	public interface StackSource
@@ -57,7 +61,7 @@ public class EditorWindow extends JFrame
 	private String savedJson;
 
 	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks,
-		SoundNames sounds, IntConsumer play, Runnable closed)
+		SoundNames sounds, SoundPlayer play, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
@@ -120,9 +124,9 @@ public class EditorWindow extends JFrame
 			}
 
 			@Override
-			public void play(int soundId)
+			public void play(int soundId, int volume)
 			{
-				play.accept(soundId);
+				play.play(soundId, volume);
 			}
 
 			@Override

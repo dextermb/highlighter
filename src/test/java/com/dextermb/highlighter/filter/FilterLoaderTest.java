@@ -426,4 +426,19 @@ public class FilterLoaderTest
 
 		assertEquals("Big runes", result.getFilter().getName());
 	}
+
+	@Test
+	public void aSoundVolumeOutOf1To100GivesAnError()
+	{
+		for (int volume : new int[]{0, 101})
+		{
+			LoadResult result = loader.load("{\"format\": 1, \"flow\": \"pass\", \"stateScope\": \"session\","
+				+ "\"nodes\": [{\"id\": \"ding\", \"type\": \"style.sound\", \"soundId\": 3925, \"volume\": " + volume + "}],"
+				+ "\"connections\": []}");
+
+			assertEquals(1, result.getErrors().size());
+			String error = result.getErrors().get(0);
+			assertTrue(error, error.contains("'volume'") && error.contains("from 1 to 100"));
+		}
+	}
 }

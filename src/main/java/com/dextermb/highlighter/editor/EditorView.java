@@ -2,6 +2,7 @@ package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.NodeCatalog;
 import com.dextermb.highlighter.sound.SoundNames;
+import com.dextermb.highlighter.sound.SoundVolume;
 import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
@@ -35,6 +36,7 @@ import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSlider;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.JViewport;
@@ -57,7 +59,7 @@ class EditorView extends JPanel
 
 		void deleteFilter();
 
-		void play(int soundId);
+		void play(int soundId, int volume);
 	}
 
 	private static final int TEXT_WIDTH = 280;
@@ -493,6 +495,10 @@ class EditorView extends JPanel
 		{
 			return soundField(id, key, value);
 		}
+		if ("style.sound".equals(type) && "volume".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		{
+			return volumeField(id, type, key, value);
+		}
 		List<String> choices = NodeCatalog.choices(type, key);
 		if (!choices.isEmpty())
 		{
@@ -583,8 +589,51 @@ class EditorView extends JPanel
 		JPanel field = column();
 		field.add(Theme.left(Theme.label("Sound", Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
-		field.add(Theme.left(new SoundField(sounds, listener::play, value.getAsInt(), text -> applySetting(id, key, value, text))));
+		field.add(Theme.left(new SoundField(sounds, sound -> listener.play(sound, SoundVolume.toClient(volume(id))), value.getAsInt(), text -> applySetting(id, key, value, text))));
 		return field;
+	}
+
+	private JComponent volumeField(String id, String type, String key, JsonElement value)
+	{
+		int percent = Math.max(1, Math.min(100, value.getAsInt()));
+		JSlider slider = new JSlider(1, 100, percent);
+		slider.setOpaque(false);
+		slider.setForeground(Theme.BODY);
+		slider.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
+		JLabel shown = Theme.label(percent + "%", Theme.BODY, Font.PLAIN, 13);
+		shown.setPreferredSize(new Dimension(44, 20));
+		shown.setHorizontalAlignment(JLabel.RIGHT);
+		slider.addChangeListener(e ->
+		{
+			shown.setText(slider.getValue() + "%");
+			if (!slider.getValueIsAdjusting())
+			{
+				applySetting(id, key, value, String.valueOf(slider.getValue()));
+			}
+		});
+		JPanel line = new JPanel(new BorderLayout(8, 0));
+		line.setOpaque(false);
+		line.add(slider, BorderLayout.CENTER);
+		line.add(shown, BorderLayout.EAST);
+		line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+		JPanel field = column();
+		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		field.add(Theme.left(line));
+		return field;
+	}
+
+	private int volume(String id)
+	{
+		for (GraphNode node : graph.nodes())
+		{
+			JsonElement volume = node.getSettings().get("volume");
+			if (node.getId().equals(id) && volume != null && volume.isJsonPrimitive() && volume.getAsJsonPrimitive().isNumber())
+			{
+				return Math.max(1, Math.min(100, volume.getAsInt()));
+			}
+		}
+		return SoundVolume.DEFAULT_PERCENT;
 	}
 
 	private static void recolour(JLabel swatch, String text)
@@ -659,7 +708,8 @@ class EditorView extends JPanel
 			case "item.ownershipText":
 				return "Gives Mine, My group, Other player or No owner. Wire it into Format text to show it in a label.";
 			case "style.sound":
-				return "Search by name, or type an ID. Play uses medium volume, so you hear the sound when game sounds are muted.";
+				return "Search by name, or type an ID. The sound plays also when game sounds are muted."
+					+ " The volume applies only when game sounds are muted. When they are on, the game volume applies.";
 			case "style.despawnCountdown":
 				return "A stack with no timer shows no countdown.";
 			case "style.label":

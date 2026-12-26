@@ -64,7 +64,6 @@ import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.Point;
-import net.runelite.api.SoundEffectVolume;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
 import net.runelite.api.events.BeforeRender;
@@ -197,9 +196,9 @@ public class HighlighterPlugin extends Plugin
 		tracker.setAlerts(new Alerts()
 		{
 			@Override
-			public void sound(int soundId)
+			public void sound(int soundId, int volume)
 			{
-				client.playSoundEffect(soundId);
+				client.playSoundEffect(soundId, volume);
 			}
 
 			@Override
@@ -449,9 +448,9 @@ public class HighlighterPlugin extends Plugin
 		return soundNames;
 	}
 
-	private void playFromEditor(int soundId)
+	private void playFromEditor(int soundId, int volume)
 	{
-		clientThread.invoke(() -> client.playSoundEffect(soundId, SoundEffectVolume.MEDIUM_HIGH));
+		clientThread.invoke(() -> client.playSoundEffect(soundId, volume));
 	}
 
 	private void openEditor(String file, String json)

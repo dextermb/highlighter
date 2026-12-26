@@ -21,7 +21,7 @@ public class StackTracker<K, L>
 	private Alerts alerts = new Alerts()
 	{
 		@Override
-		public void sound(int soundId)
+		public void sound(int soundId, int volume)
 		{
 		}
 
