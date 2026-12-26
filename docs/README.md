@@ -36,6 +36,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | `item.charges`, `item.chargesText`, `item.canHaveCharges`, `item.canDegrade`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
+| "No value gives 0", `noValueIsZero`, a node that gives 0 in place of no value | [filters/nodes.md](./filters/nodes.md#no-value-gives-0) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |

@@ -66,7 +66,9 @@ most 1" does not match it.
 - A name with no such number gives no value, as `item.ticksToDespawn` does
   for a stack with no timer. A compare node with no value gives `false`,
   so "Charges at most 1" does not match Bones. A real 0 is not the same as
-  no value.
+  no value. With "No value gives 0" ticked, Bones gives 0, but an
+  unlimited item keeps no value (see
+  [filters/nodes.md](./filters/nodes.md#no-value-gives-0)).
 - The count is for one item, not the stack. 3 × "Prayer potion(4)" gives
   4. For the total, wire Charges and Quantity into `math.multiply`.
 - The plugin reads the charges once, with the other values of an item

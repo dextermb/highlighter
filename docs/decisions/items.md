@@ -58,7 +58,8 @@ pages of [decisions.md](../decisions.md).
     of all 827 known counts, because the rule reads 626 of them right
     and none wrong. Rejected: `(\d+)`, because it gives a number for 1,068
     other names (see [charges.md](../charges.md#the-measurement)).
-68. **No charges is no value, not 0.** A watering can with 0 charges is a
+68. **No charges is no value, not 0,** unless the node has
+    `noValueIsZero` (decision 122). A watering can with 0 charges is a
     real 0, and a bone has no charges.
 69. **The charges of one item, not of the stack.** A filter that wants
     the total uses `math.multiply` with `item.quantity`.
@@ -191,7 +192,8 @@ See [charges/barrows.md](../charges/barrows.md).
      `item.tradeable` and `lookup.tradeable` read `isGeTradeable()`,
      because a filter that tests "Tradeable" wants to know if the GE price
      is real. Rejected: `isTradeable()`, trade between two players.
-113. **No GE price is no value, not 0,** for `item.gePrice`,
+113. **No GE price is no value, not 0,** unless the node has
+     `noValueIsZero` (decision 122), for `item.gePrice`,
      `item.stackGeValue`, and `lookup.gePrice`. The three GE nodes agree.
      A saved filter such as "GE value less than 100" stops matching an
      item with no price. The rule follows the price table, not the
@@ -220,3 +222,25 @@ See [charges/barrows.md](../charges/barrows.md).
 121. **No new network request.** `ItemManager` already holds the price
      table from the RuneLite service, so the plugin needs no opt-in
      setting.
+
+## No value gives 0
+
+122. **A checkbox on each node gives 0 in place of no value** (the user,
+     2026-12-26). The key is `noValueIsZero`, and it goes into the filter
+     file, so a shared filter acts the same for each user. Rejected: one
+     switch in the RuneLite settings, because it changes every saved
+     filter of one user at the same time.
+123. **Off by default.** A file without the key reads as `false`, so a
+     saved filter does not change.
+124. **Each node that can give no value has the checkbox,** except
+     `text.regexGroup` and `item.ownershipText`, which give words, not
+     numbers. A regex group usually goes into `text.toNumber`.
+125. **An unlimited item keeps no value** at `item.charges`, and
+     "Infinity" at `item.chargesText`, so "Charges at most 1" does not
+     match Ardougne cloak 1.
+126. **The rule is on the output, not the inputs.** A math node with a
+     missing input gives 0, so each node has the same rule. A filter can
+     tick the checkbox on the node before it to get the other result.
+     Rejected: a missing input reads as 0.
+127. **Divide by 0 gives 0** with the checkbox, because the node gives no
+     value for it without the checkbox.

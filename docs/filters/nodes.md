@@ -128,6 +128,42 @@ say who dropped it (see
   gives no value. A divide drops the remainder.
 - A style node whose `when` is not `true` does nothing.
 
+## No value gives 0
+
+A node that can give no value has the setting `noValueIsZero`. The editor
+shows it as the checkbox "No value gives 0".
+
+```json
+{ "id": "price", "type": "item.gePrice", "noValueIsZero": true }
+```
+
+- When the setting is `true`, the node gives 0 in place of no value. A
+  node with a text output gives `"0"`.
+- The setting is `false` by default. A file without the key reads as
+  `false`, so an old filter does not change. A value that is not `true`
+  or `false` is a load error.
+- The rule is on the output of the node. A math node with a missing input
+  gives 0, not the value of its other input. So "GE value + HA value"
+  gives 0 for an item with no GE price. To get the HA value, tick the
+  checkbox on the GE node.
+- An item with unlimited charges keeps no value at `item.charges`, and
+  `"Infinity"` at `item.chargesText`. So "Charges at most 1" does not
+  match it.
+- `text.regexGroup` and `item.ownershipText` give words, so they have no
+  checkbox. A regex group usually goes into `text.toNumber`, which has
+  one.
+
+| Node | No value when |
+| --- | --- |
+| `item.gePrice`, `item.stackGeValue`, `lookup.gePrice` | the item has no GE price |
+| `item.ticksToDespawn` | the stack has no timer |
+| `item.charges`, `item.chargesText` | the item has no known count |
+| `state.variable` | no stack has set it |
+| `text.toNumber` | the text is not a whole number |
+| `text.fromNumber` | the input has no value |
+| `math.add`, `math.subtract`, `math.multiply`, `math.minimum`, `math.maximum` | an input has no value |
+| `math.divide` | an input has no value, or the divide is by 0 |
+
 ## The menu nodes
 
 `menu.deprioritise`, `menu.prioritise`, `menu.mute`, and `menu.textColour`

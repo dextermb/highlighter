@@ -694,6 +694,17 @@ class EditorView extends JPanel
 
 	private static String help(String type)
 	{
+		String help = typeHelp(type);
+		if (!NodeCatalog.defaults(type).has(NodeCatalog.NO_VALUE_IS_ZERO))
+		{
+			return help;
+		}
+		String zero = "Tick No value gives 0 to get 0 in place of no value.";
+		return help == null ? zero : help + " " + zero;
+	}
+
+	private static String typeHelp(String type)
+	{
 		switch (type)
 		{
 			case "text.wildcard":
@@ -711,7 +722,8 @@ class EditorView extends JPanel
 			case "item.charges":
 				return "The charges of one item, for example 4 for Amulet of glory(4) and 0 for Amulet of glory."
 					+ " A Barrows piece gives its charges after you click Check on it."
-					+ " An item with unlimited charges, or with no known count, gives no value.";
+					+ " An item with unlimited charges, or with no known count, gives no value."
+					+ " An item with unlimited charges gives no value also when No value gives 0 is ticked.";
 			case "item.canHaveCharges":
 				return "Yes for an item that has charges, even 0 or unlimited charges, for example Amulet of glory and Prayer potion(3)."
 					+ " A Barrows piece gives yes also before you click Check on it.";

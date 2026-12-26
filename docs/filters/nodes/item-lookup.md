@@ -33,7 +33,9 @@ good.out     ──▶ tag.when     style.label
 ```
 
 A stack with no GE price gives no value at `item.gePrice`, so `math.add`
-gives no value, and the compare does not match.
+gives no value, and the compare does not match. With "No value gives 0"
+ticked on `item.gePrice`, the cost is the price of the rune only (see
+[nodes.md](../nodes.md#no-value-gives-0)).
 
 ## The values
 

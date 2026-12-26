@@ -174,6 +174,13 @@ public class NodeLabelsTest
 	}
 
 	@Test
+	public void theNoValueIsZeroSettingReadsNoValueGivesZero()
+	{
+		assertEquals("No value gives 0", NodeLabels.setting("item.charges", "noValueIsZero"));
+		assertEquals("No value gives 0", NodeLabels.setting("math.add", "noValueIsZero"));
+	}
+
+	@Test
 	public void chargesTextIsAnItemValueNextToCharges()
 	{
 		assertEquals("Charges text", NodeLabels.name("item.chargesText"));

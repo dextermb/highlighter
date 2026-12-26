@@ -236,6 +236,10 @@ final class NodeLabels
 		{
 			return "Anyone's";
 		}
+		if (NodeCatalog.NO_VALUE_IS_ZERO.equals(key))
+		{
+			return "No value gives 0";
+		}
 		String words = key.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
 		return port(words);
 	}
