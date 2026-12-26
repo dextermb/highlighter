@@ -14,7 +14,8 @@ This plan keeps only the tests in the game. Delete it when they pass.
 3. **No keyboard way to play the active row.** Rejected.
 4. **The volume is a slider, in percent.** Rejected: the four levels of
    `SoundEffectVolume`.
-5. **The list can show folders.** A toggle in the list changes the view.
+5. **The list can show folders.** A switch in the plugin settings,
+   "Sound list in folders", changes the view.
 
 ## Test in the game: the volume slider
 
@@ -31,8 +32,9 @@ This plan keeps only the tests in the game. Delete it when they pass.
 1. Open the editor and a Sound node. Look for the `DEBUG` log line "Read
    668 rows of the sound folder table". If the sounds in "No folder" are
    all 13,562, the `tupleIndex` of `COL_SYNTH` is wrong.
-2. Open the list. Click "Folders". The folders show, and the path to the
-   chosen sound is open.
+2. In the plugin settings, "Sound list in folders" is under "Track
+   Barrows wear". Turn it on. Open the list. The folders show, and the
+   path to the chosen sound is open.
 3. Open `interfaces` and then `grandexchange`. `Ge trade ok` (3925) is
    there. Play it.
 4. Use ↑, ↓, →, ←, and Enter to move in the tree and to choose a sound.
@@ -40,5 +42,4 @@ This plan keeps only the tests in the game. Delete it when they pass.
    again.
 6. Close and open RuneLite. The list opens in the view that you chose.
 7. Open "No folder". It holds sounds.
-8. A click on "Flat" or "Folders" keeps the list open, and the focus
-   stays in the search field.
+8. Turn the switch off. Open the list again. It is flat.

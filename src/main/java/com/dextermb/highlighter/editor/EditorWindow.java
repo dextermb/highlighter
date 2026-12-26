@@ -47,8 +47,6 @@ public class EditorWindow extends JFrame
 		SoundFolders folders();
 
 		boolean foldersShown();
-
-		void showFolders(boolean shown);
 	}
 
 	public interface StackSource

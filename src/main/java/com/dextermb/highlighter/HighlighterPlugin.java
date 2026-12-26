@@ -495,12 +495,6 @@ public class HighlighterPlugin extends Plugin
 			{
 				return config.soundListFolders();
 			}
-
-			@Override
-			public void showFolders(boolean shown)
-			{
-				configManager.setConfiguration(HighlighterConfig.GROUP, HighlighterConfig.SOUND_LIST_FOLDERS, shown);
-			}
 		};
 	}
 

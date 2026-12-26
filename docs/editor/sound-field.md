@@ -12,7 +12,7 @@ Sound
 ├ Coin single 1               2112 ▶ ┤   the list scrolls, 8 rows in view
 ├ Coins jingle 1              2114 ▶ ┤   orange: the active row
 ├ Coins                       2115 ▶ ┤
-└ 13,562 sounds        [Flat│Folders] ┘
+└ 13,562 sounds                      ┘
 ```
 
 - At rest, the field shows the name of the sound and its ID. An ID with
@@ -50,15 +50,13 @@ Sound
 ├ ▾ interfaces                  11 ┤
 ├   ▾ grandexchange              7 ┤
 ├       Ge trade ok         3925 ▶ ┤   orange: the active row
-└ 13,562 sounds        [Flat│Folders] ┘
+└ 13,562 sounds                      ┘
 ```
 
-- The footer of the list has a toggle, "Flat" and "Folders". A click
-  changes the list at once. The list stays open, and the active sound
-  stays active.
-- The choice is the hidden config item `soundListFolders` (default
-  `false`, so flat). It is the same for all Sound nodes, and it stays
-  after a restart.
+- The RuneLite settings of the plugin have the switch "Sound list in
+  folders", under "Track Barrows wear" (config group `highlighter`, key
+  `soundListFolders`). It is off by default, so the list is flat. It is
+  the same for all Sound nodes. The list reads it each time it opens.
 - A folder row shows ▸ (closed) or ▾ (open), the folder name, and the
   number of sounds in it and in its child folders. Each level has a
   larger indent. In a folder, the child folders come first, then the
@@ -74,9 +72,9 @@ Sound
   folder row does the same.
 - To type gives the flat list of matches in both views. To delete all the
   text shows the folders again.
-- If the plugin has no folders, "Folders" is off, and its tooltip says
-  "The game has not loaded the sound folders." The folders come from a
-  table of the game (see [sound-folders.md](./sound-folders.md)).
+- If the plugin has no folders, the list is flat, also when the switch
+  is on. The folders come from a table of the game (see
+  [sound-folders.md](./sound-folders.md)).
 
 ## The volume
 

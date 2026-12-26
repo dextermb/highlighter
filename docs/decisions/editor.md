@@ -115,10 +115,11 @@ pages of [decisions.md](../decisions.md).
 106. **The slider saves on release.** Each save loads the filter again
     for the status line and the preview. So a drag saves one time, not
     one time for each step.
-107. **The sound list can show folders.** A toggle in the list changes it
-    from a flat list to the folders of the game, and back. The toggle is
-    in the list, not in the plugin settings, so the user sees it where
-    the choice matters.
+107. **The sound list can show folders.** A switch in the plugin
+    settings, under "Track Barrows wear", changes the list from a flat
+    list to the folders of the game. Rejected after a review: a toggle in
+    the footer of the list, because the choice is a preference that a
+    user sets one time, not a control for each search.
 108. **The plugin reads the folders in the game, one time.** It reads the
     `Synth` table on the client thread when an editor first opens.
     Rejected: a resource file made from the cache, because the folders

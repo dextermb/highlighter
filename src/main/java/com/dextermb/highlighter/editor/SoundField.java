@@ -5,13 +5,11 @@ import com.dextermb.highlighter.sound.SoundFolder;
 import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.sound.SoundTree;
-import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Theme;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -28,7 +26,6 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import javax.swing.AbstractListModel;
 import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -36,7 +33,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.ScrollPaneConstants;
@@ -56,7 +52,6 @@ final class SoundField extends JPanel
 	private static final int MAX_ID = 65535;
 	private static final int PLAYING_MILLIS = 1400;
 	private static final int INDENT = 14;
-	private static final String NO_FOLDERS = "The game has not loaded the sound folders.";
 
 	private final SoundNames names;
 	private final IntConsumer play;
@@ -71,13 +66,10 @@ final class SoundField extends JPanel
 	private final JScrollPane scroll = new JScrollPane(list);
 	private final JLabel empty = Theme.label("No sound has this name.", Theme.MUTED, Font.PLAIN, 12);
 	private final JLabel count = Theme.label(" ", Theme.FAINT, Font.PLAIN, 11);
-	private final JToggleButton flatButton = new FilledToggle("Flat");
-	private final JToggleButton folderButton = new FilledToggle("Folders");
 	private final JPopupMenu popup = new JPopupMenu();
 	private final Timer playing = new Timer(PLAYING_MILLIS, e -> showPlaying(false));
 	private int chosen;
 	private boolean syncing;
-	private boolean searching;
 	private SoundTree tree;
 	private SoundFolders treeSource;
 	private boolean treeShown;
@@ -163,12 +155,8 @@ final class SoundField extends JPanel
 		});
 
 		empty.setBorder(BorderFactory.createEmptyBorder(10, 8, 10, 8));
-		JPanel footer = new JPanel(new BorderLayout(8, 0));
-		footer.setBackground(Theme.FIELD);
-		footer.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.DIVIDER),
-			BorderFactory.createEmptyBorder(4, 8, 4, 6)));
-		footer.add(count, BorderLayout.CENTER);
-		footer.add(viewToggle(), BorderLayout.EAST);
+		count.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(6, 8, 6, 8)));
 
 		scroll.setBorder(BorderFactory.createEmptyBorder());
 		scroll.setFocusable(false);
@@ -179,62 +167,11 @@ final class SoundField extends JPanel
 		JPanel content = new JPanel(new BorderLayout());
 		content.setBackground(Theme.FIELD);
 		content.add(scroll, BorderLayout.CENTER);
-		content.add(footer, BorderLayout.SOUTH);
+		content.add(count, BorderLayout.SOUTH);
 		popup.setFocusable(false);
 		popup.setBorder(BorderFactory.createLineBorder(Theme.MENU_LINE));
 		popup.setBackground(Theme.FIELD);
 		popup.add(content);
-	}
-
-	private JPanel viewToggle()
-	{
-		JPanel toggle = new JPanel(new FlowLayout(FlowLayout.LEFT, 1, 1));
-		toggle.setBackground(Theme.FIELD);
-		toggle.setBorder(BorderFactory.createLineBorder(Theme.LINE));
-		ButtonGroup group = new ButtonGroup();
-		for (JToggleButton button : new JToggleButton[]{flatButton, folderButton})
-		{
-			button.setFocusable(false);
-			button.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
-			group.add(button);
-			toggle.add(button);
-		}
-		flatButton.setToolTipText("Show the sounds as one list");
-		flatButton.addActionListener(e -> showView(false));
-		folderButton.addActionListener(e -> showView(true));
-		return toggle;
-	}
-
-	private void showView(boolean inFolders)
-	{
-		if (syncing)
-		{
-			return;
-		}
-		folders.showFolders(inFolders);
-		if (searching)
-		{
-			styleToggle();
-			return;
-		}
-		SoundTree.Row active = list.getSelectedValue();
-		showAll(active != null && active.getSound() != null ? active.getSound().getId() : chosen);
-	}
-
-	private void styleToggle()
-	{
-		boolean available = tree() != null;
-		syncing = true;
-		(available && folders.foldersShown() ? folderButton : flatButton).setSelected(true);
-		syncing = false;
-		folderButton.setEnabled(available);
-		folderButton.setToolTipText(available ? "Show the sounds in folders" : NO_FOLDERS);
-		for (JToggleButton button : new JToggleButton[]{flatButton, folderButton})
-		{
-			button.setBackground(button.isSelected() ? Theme.ACCENT : Theme.FIELD);
-			button.setForeground(button.isSelected() ? Theme.ON_ACCENT : button.isEnabled() ? Theme.MUTED : Theme.FAINT);
-			button.setFont(Theme.font(button.isSelected() ? Font.BOLD : Font.PLAIN, 11));
-		}
 	}
 
 	private SoundTree tree()
@@ -362,9 +299,7 @@ final class SoundField extends JPanel
 			showAll();
 			return;
 		}
-		searching = true;
 		treeShown = false;
-		styleToggle();
 		List<Sound> found = new ArrayList<>(names.search(text, SEARCH_LIMIT));
 		Integer number = number(text);
 		if (number != null && (found.isEmpty() || found.get(0).getId() != number))
@@ -392,8 +327,6 @@ final class SoundField extends JPanel
 
 	private void showAll(int active)
 	{
-		searching = false;
-		styleToggle();
 		SoundTree shown = folders.foldersShown() ? tree() : null;
 		treeShown = shown != null;
 		if (shown != null)
