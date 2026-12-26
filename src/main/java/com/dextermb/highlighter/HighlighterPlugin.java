@@ -8,7 +8,9 @@ import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.FilterState;
 import com.dextermb.highlighter.filter.FilterStates;
+import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.item.ItemNames;
 import com.dextermb.highlighter.tracker.InventoryStyles;
 import com.dextermb.highlighter.filter.Ownership;
 import com.dextermb.highlighter.filter.Place;
@@ -51,6 +53,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import lombok.Value;
@@ -95,6 +98,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -177,6 +181,8 @@ public class HighlighterPlugin extends Plugin
 	private FilepathStore store;
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
 	private SoundNames soundNames;
+	private ItemNames itemNames;
+	private PluginItemLookup lookup;
 	private volatile SoundFolders soundFolders;
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
 	private MenuEntry hoveredEntry;
@@ -196,7 +202,8 @@ public class HighlighterPlugin extends Plugin
 		states = new FilterStates();
 		wear = new WearState();
 		combat = new CombatClock();
-		tracker = new StackTracker<>(new FilterEngine());
+		lookup = new PluginItemLookup(client, itemManager);
+		tracker = new StackTracker<>(new FilterEngine(lookup));
 		tracker.setAlerts(new Alerts()
 		{
 			@Override
@@ -214,7 +221,7 @@ public class HighlighterPlugin extends Plugin
 		beams = new Beams(client);
 		overlay = new HighlighterOverlay(client, itemManager, () -> tracker);
 		overlayManager.add(overlay);
-		inventoryStyles = new InventoryStyles(new FilterEngine(), this::inventoryValues);
+		inventoryStyles = new InventoryStyles(new FilterEngine(lookup), this::inventoryValues);
 		outlines = new OutlineCache((id, quantity, colour) ->
 			client.createItemSprite(id, quantity, 1, 0, 0, false, Constants.CLIENT_DEFAULT_ZOOM).toBufferedOutline(colour));
 		inventoryOverlay = new InventoryOverlay(itemManager, inventoryStyles, outlines);
@@ -480,6 +487,37 @@ public class HighlighterPlugin extends Plugin
 		});
 	}
 
+	private EditorWindow.ItemSource itemSource()
+	{
+		return new EditorWindow.ItemSource()
+		{
+			@Override
+			public ItemNames names()
+			{
+				if (itemNames == null || itemNames.size() == 0)
+				{
+					Map<Integer, String> names = new HashMap<>();
+					for (ItemPrice price : itemManager.search(""))
+					{
+						names.put(price.getId(), price.getName());
+					}
+					itemNames = ItemNames.of(names);
+				}
+				return itemNames;
+			}
+
+			@Override
+			public void name(int id, Consumer<String> done)
+			{
+				clientThread.invoke(() ->
+				{
+					String name = lookup.name(id);
+					SwingUtilities.invokeLater(() -> done.accept(name));
+				});
+			}
+		};
+	}
+
 	private EditorWindow.SoundFolderSource soundFolderSource()
 	{
 		return new EditorWindow.SoundFolderSource()
@@ -513,12 +551,13 @@ public class HighlighterPlugin extends Plugin
 		}
 		SoundNames names = soundNames();
 		readSoundFolders(names);
-		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, done -> clientThread.invoke(() ->
+		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, (lookupIds, done) -> clientThread.invoke(() ->
 		{
 			List<ItemValues> values = new ArrayList<>(tracker.currentValues());
 			values.addAll(inventoryItems());
-			SwingUtilities.invokeLater(() -> done.accept(values));
-		}), names, soundFolderSource(), this::playFromEditor, () ->
+			ItemLookup snapshot = ItemLookup.snapshot(lookup, lookupIds);
+			SwingUtilities.invokeLater(() -> done.accept(values, snapshot));
+		}), names, soundFolderSource(), itemSource(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
 			panel.showOpen(editors.keySet());
@@ -1049,6 +1088,7 @@ public class HighlighterPlugin extends Plugin
 			.noted(noted)
 			.gePrice((int) Math.min(Integer.MAX_VALUE, itemManager.getItemPrice(unnotedId)))
 			.haPrice(unnoted.getHaPrice())
+			.tradeable(unnoted.isGeTradeable())
 			.charges(charges(unnotedId, unnoted.getName()))
 			.unlimitedCharges(Charges.unlimited(unnotedId))
 			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear()))

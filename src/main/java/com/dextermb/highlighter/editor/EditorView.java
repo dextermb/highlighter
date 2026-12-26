@@ -67,6 +67,7 @@ class EditorView extends JPanel
 	private final Listener listener;
 	private final SoundNames sounds;
 	private final EditorWindow.SoundFolderSource folders;
+	private final EditorWindow.ItemSource items;
 	private final Palette palette;
 	private final JScrollPane scroll = new JScrollPane();
 	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
@@ -88,12 +89,13 @@ class EditorView extends JPanel
 	private String message;
 	private String hint;
 
-	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, Listener listener)
+	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, EditorWindow.ItemSource items, Listener listener)
 	{
 		super(new BorderLayout());
 		this.listener = listener;
 		this.sounds = sounds;
 		this.folders = folders;
+		this.items = items;
 		setBackground(Theme.WINDOW);
 		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
 		add(toolbar(), BorderLayout.NORTH);
@@ -497,6 +499,10 @@ class EditorView extends JPanel
 		{
 			return soundField(id, key, value);
 		}
+		if (type.startsWith("lookup.") && "item".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		{
+			return itemField(id, key, value);
+		}
 		if ("style.sound".equals(type) && "volume".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
 		{
 			return volumeField(id, type, key, value);
@@ -596,6 +602,18 @@ class EditorView extends JPanel
 		sound.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
 		sound.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
 		field.add(Theme.left(sound));
+		return field;
+	}
+
+	private JComponent itemField(String id, String key, JsonElement value)
+	{
+		JPanel field = column();
+		field.add(Theme.left(Theme.label("Item", Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		ItemField item = new ItemField(items, value.getAsInt(), text -> applySetting(id, key, value, text));
+		item.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
+		item.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
+		field.add(Theme.left(item));
 		return field;
 	}
 
@@ -706,6 +724,17 @@ class EditorView extends JPanel
 			case "item.chargesText":
 				return "Gives Infinity for an item with unlimited charges, or the charges as text, for example 2,500."
 					+ " Wire it into the Text input of a label.";
+			case "item.gePrice":
+			case "item.stackGeValue":
+				return "An item with no Grand Exchange price gives no value, so no compare matches it.";
+			case "item.tradeable":
+			case "lookup.tradeable":
+				return "Yes for an item that you can sell on the Grand Exchange. A noted item gives the answer for the item itself.";
+			case "lookup.gePrice":
+				return "The Grand Exchange price of the chosen item, for example Nature rune for the profit of High Alchemy."
+					+ " An item with no price gives no value. A noted item gives the price of the item itself.";
+			case "lookup.haPrice":
+				return "The High Alchemy price of the chosen item. A noted item gives the price of the item itself.";
 			case "text.format":
 				return "Write {a}, {b}, {c} or {d} in the template. Each one shows the value on that input."
 					+ " A number shows with digit groups, for example 1,234.";

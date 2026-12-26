@@ -180,3 +180,43 @@ See [charges/barrows.md](../charges/barrows.md).
     showed its default text "Label" when the switch was off, because the
     count had no value (the user, 2026-12-25). Rejected: nodes that tell
     only a fact of the item ID.
+
+## Item lookup
+
+111. **Two value nodes, to match `item.gePrice` and `item.haPrice`.**
+     `lookup.gePrice` and `lookup.haPrice` read an item that is not the
+     stack, under the heading "Item lookup". Rejected: one node with a
+     choice of `ge` or `ha`.
+112. **A tradeable flag for the stack and for the lookup.**
+     `item.tradeable` and `lookup.tradeable` read `isGeTradeable()`,
+     because a filter that tests "Tradeable" wants to know if the GE price
+     is real. Rejected: `isTradeable()`, trade between two players.
+113. **No GE price is no value, not 0,** for `item.gePrice`,
+     `item.stackGeValue`, and `lookup.gePrice`. The three GE nodes agree.
+     A saved filter such as "GE value less than 100" stops matching an
+     item with no price. The rule follows the price table, not the
+     tradeable flag, because the price table also prices some items that
+     you cannot trade. Rejected: 0 for the stack, because the GE nodes
+     would then disagree for the same item.
+114. **The HA value is always a number,** as `item.haPrice` was before.
+115. **A noted ID reads the unnoted item,** as the item values do.
+116. **No input port for the ID.** The setting is the only source. A port
+     that replaces the setting waits until a filter needs one.
+117. **The values are read at run time, through `ItemLookup`.** Rejected:
+     a `number` constant made at load, because the load runs on the
+     executor, not on the client thread, and the price changes every 30
+     minutes. Rejected: a price table in `ItemValues`, because each stack
+     would hold the same table.
+118. **The preview gets a snapshot.** The plugin copies the values of the
+     IDs of the graph on the client thread, because the preview runs on
+     the Swing thread and `ItemManager` reads a composition.
+119. **A search field chooses the item, over the price table.** It is safe
+     on the Swing thread and adds no work on the client thread. A typed
+     ID gets its name from the client thread. Rejected: a number field.
+     Rejected: a list of all items, read on the client thread, because
+     its cost is not measured.
+120. **A new lookup node names Nature rune,** because High Alchemy is the
+     main use.
+121. **No new network request.** `ItemManager` already holds the price
+     table from the RuneLite service, so the plugin needs no opt-in
+     setting.

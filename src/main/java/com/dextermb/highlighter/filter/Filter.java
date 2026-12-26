@@ -2,6 +2,7 @@ package com.dextermb.highlighter.filter;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,18 +57,32 @@ public class Filter
 		this.state = state;
 	}
 
-	void appeared(ItemValues item)
+	void appeared(ItemValues item, ItemLookup lookup)
 	{
 		List<Runnable> changes = new ArrayList<>();
 		for (Map.Entry<String, Node> entry : nodes.entrySet())
 		{
-			Runnable change = entry.getValue().appeared(new Evaluation(this, entry.getKey(), item));
+			Runnable change = entry.getValue().appeared(new Evaluation(this, entry.getKey(), item, lookup));
 			if (change != null)
 			{
 				changes.add(change);
 			}
 		}
 		changes.forEach(Runnable::run);
+	}
+
+	public Set<Integer> lookupIds()
+	{
+		Set<Integer> ids = new HashSet<>();
+		for (Node node : nodes.values())
+		{
+			Integer id = node.lookupId();
+			if (id != null)
+			{
+				ids.add(id);
+			}
+		}
+		return ids;
 	}
 
 	public boolean stops()
@@ -85,12 +100,12 @@ public class Filter
 		return sources.get(nodeId + "." + port);
 	}
 
-	boolean style(ItemValues item, Display display)
+	boolean style(ItemValues item, Display display, ItemLookup lookup)
 	{
 		boolean matched = false;
 		for (Map.Entry<String, Node> entry : nodes.entrySet())
 		{
-			matched |= entry.getValue().style(new Evaluation(this, entry.getKey(), item), display);
+			matched |= entry.getValue().style(new Evaluation(this, entry.getKey(), item, lookup), display);
 		}
 		return matched;
 	}

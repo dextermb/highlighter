@@ -17,7 +17,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(67, NodeCatalog.types().size());
+		assertEquals(71, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);
@@ -111,5 +111,13 @@ public class NodeCatalogTest
 
 		assertEquals(3925, sound.get("soundId").getAsInt());
 		assertEquals(75, sound.get("volume").getAsInt());
+	}
+
+	@Test
+	public void aNewLookupNodeNamesNatureRune()
+	{
+		assertEquals(561, NodeCatalog.defaults("lookup.gePrice").get("item").getAsInt());
+		assertEquals(561, NodeCatalog.defaults("lookup.haPrice").get("item").getAsInt());
+		assertEquals(561, NodeCatalog.defaults("lookup.tradeable").get("item").getAsInt());
 	}
 }

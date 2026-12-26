@@ -9,7 +9,7 @@ text editor. This folder tells what a filter is and how the plugin runs it.
 | Page | Read it when you need |
 | --- | --- |
 | [format.md](./format.md) | The JSON of a filter file and of `order.json`, the storage folder, and the load errors. |
-| [nodes.md](./nodes.md) | Each node type, its ports and settings, the rules for a missing value, and the limit on a regular expression. |
+| [nodes.md](./nodes.md) | Each node type, its ports and settings, and the rules for a missing value. It has its own index: the text nodes, the style nodes, and the item lookup nodes. |
 | [menu.md](./menu.md) | The menu nodes: move down or up in the menu, mute menu text, and menu text colour, and how the plugin finds the hovered entry. |
 | [state.md](./state.md) | Counters and variables, the four state scopes, and the saved state of each account. |
 

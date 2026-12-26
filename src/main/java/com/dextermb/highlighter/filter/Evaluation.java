@@ -5,12 +5,14 @@ class Evaluation
 	private final Filter filter;
 	private final String nodeId;
 	private final ItemValues item;
+	private final ItemLookup lookup;
 
-	Evaluation(Filter filter, String nodeId, ItemValues item)
+	Evaluation(Filter filter, String nodeId, ItemValues item, ItemLookup lookup)
 	{
 		this.filter = filter;
 		this.nodeId = nodeId;
 		this.item = item;
+		this.lookup = lookup;
 	}
 
 	FilterState state()
@@ -28,6 +30,11 @@ class Evaluation
 		return item;
 	}
 
+	ItemLookup lookup()
+	{
+		return lookup;
+	}
+
 	Object input(String port)
 	{
 		String source = filter.source(nodeId, port);
@@ -35,7 +42,7 @@ class Evaluation
 		{
 			return null;
 		}
-		return filter.node(source).output(new Evaluation(filter, source, item));
+		return filter.node(source).output(new Evaluation(filter, source, item, lookup));
 	}
 
 	void error(String message)

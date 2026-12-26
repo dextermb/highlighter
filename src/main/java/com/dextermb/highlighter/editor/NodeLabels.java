@@ -13,7 +13,7 @@ import java.util.Map;
 final class NodeLabels
 {
 	private static final List<String> HEADINGS = Arrays.asList(
-		"Place", "Item", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
+		"Place", "Item", "Item lookup", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
 	private static final Map<String, String> NAMES = new HashMap<>();
 	private static final Map<String, String> SYMBOLS = new HashMap<>();
 	private static final List<String> PLACES = Arrays.asList(
@@ -41,6 +41,10 @@ final class NodeLabels
 		name("item.chargesText", "Charges text");
 		name("item.canHaveCharges", "Can have charges");
 		name("item.canDegrade", "Can degrade");
+		name("item.tradeable", "Tradeable");
+		name("lookup.gePrice", "GE value");
+		name("lookup.haPrice", "HA value");
+		name("lookup.tradeable", "Tradeable");
 		name("number", "Number");
 		name("text", "Text");
 		name("boolean", "Yes / no");
@@ -127,6 +131,8 @@ final class NodeLabels
 				return "Constant";
 			case "item":
 				return "Item";
+			case "lookup":
+				return "Item lookup";
 			case "compare":
 				return "Compare";
 			case "logic":

@@ -20,6 +20,7 @@ public class ItemValues
 	boolean unlimitedCharges;
 	boolean canHaveCharges;
 	boolean canDegrade;
+	boolean tradeable;
 	@Builder.Default
 	Place place = Place.GROUND;
 }
