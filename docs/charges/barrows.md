@@ -79,7 +79,7 @@ ItemContainerChanged, the equipment
 
 ## The switch
 
-The RuneLite settings of the plugin have one switch, "Track Barrows wear"
+The RuneLite settings of the plugin have the switch "Track Barrows wear"
 (config group `highlighter`, key `trackBarrowsWear`). It is on by default.
 When it is off, the plugin ignores the Check, the hitsplats, and the
 degrades, and a piece at 100 to 25 gives no value. "Can degrade" then

@@ -12,6 +12,7 @@ public interface HighlighterConfig extends Config
 	@ConfigItem(
 		keyName = "trackBarrowsWear",
 		name = "Track Barrows wear",
+		position = 0,
 		description = "Count the charges of a Barrows piece after you click Check on it, and count them down in combat."
 	)
 	default boolean trackBarrowsWear()
@@ -19,13 +20,12 @@ public interface HighlighterConfig extends Config
 		return true;
 	}
 
-	String SOUND_LIST_FOLDERS = "soundListFolders";
-
 	@ConfigItem(
-		keyName = SOUND_LIST_FOLDERS,
+		keyName = "soundListFolders",
 		name = "Sound list in folders",
-		description = "The sound list of the editor shows the sounds in folders, not as one list.",
-		hidden = true
+		description = "The sound list of the editor shows the sounds in the folders of the game, not as one list."
+			+ " To type a search still gives one list of matches.",
+		position = 1
 	)
 	default boolean soundListFolders()
 	{
