@@ -10,6 +10,7 @@ is in `HighlighterPanel` and the package `editor`.
 | [editor/sidebar.md](./editor/sidebar.md) | The sidebar panel: the groups, the group menu, the rows of filters, New group, Import, the drag handles, and the on and off box. |
 | [editor/window.md](./editor/window.md) | The editor window: the toolbar, the palette, the canvas, the nodes, the selection, the wires, and the settings. |
 | [editor/sound-field.md](./editor/sound-field.md) | The search field, the Play button, the flat list or folders, and the volume slider of a Sound node. |
+| [editor/item-field.md](./editor/item-field.md) | The search field that chooses the item of an item lookup node, and where its names come from. |
 | [editor/sound-folders.md](./editor/sound-folders.md) | The `Synth` table of the game, its columns, and how the plugin reads the sound folders. |
 | [editor/file-actions.md](./editor/file-actions.md) | Edit as JSON, Save and its results, the unsaved-changes warning on close, and Delete filter. |
 | [editor/preview.md](./editor/preview.md) | The preview of the open graph on the stacks on the ground. |

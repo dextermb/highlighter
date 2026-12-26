@@ -191,4 +191,25 @@ public class NodeLabelsTest
 		assertEquals("Item", NodeLabels.heading("item.canDegrade"));
 		assertEquals("Yes / no", NodeLabels.output("item.canHaveCharges"));
 	}
+
+	@Test
+	public void theLookupNodesHaveTheirOwnHeadingAfterItem()
+	{
+		Map<String, List<String>> palette = NodeLabels.palette(NodeCatalog.types(), "");
+		assertEquals(Arrays.asList("Place", "Item", "Item lookup"), new ArrayList<>(palette.keySet()).subList(0, 3));
+		assertEquals(Arrays.asList("lookup.gePrice", "lookup.haPrice", "lookup.tradeable"), palette.get("Item lookup"));
+		assertEquals("GE value", NodeLabels.name("lookup.gePrice"));
+		assertEquals("HA value", NodeLabels.name("lookup.haPrice"));
+		assertEquals("Tradeable", NodeLabels.name("lookup.tradeable"));
+		assertEquals("Yes / no", NodeLabels.output("lookup.tradeable"));
+		assertEquals("Number", NodeLabels.output("lookup.gePrice"));
+	}
+
+	@Test
+	public void tradeableIsAYesOrNoItemValue()
+	{
+		assertEquals("Tradeable", NodeLabels.name("item.tradeable"));
+		assertEquals("Item", NodeLabels.heading("item.tradeable"));
+		assertEquals("Yes / no", NodeLabels.output("item.tradeable"));
+	}
 }

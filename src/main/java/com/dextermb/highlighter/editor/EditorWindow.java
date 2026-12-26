@@ -1,8 +1,11 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.item.ItemNames;
 import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
@@ -15,7 +18,10 @@ import java.awt.Container;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -51,7 +57,14 @@ public class EditorWindow extends JFrame
 
 	public interface StackSource
 	{
-		void current(Consumer<List<ItemValues>> done);
+		void current(Set<Integer> lookupIds, BiConsumer<List<ItemValues>, ItemLookup> done);
+	}
+
+	public interface ItemSource
+	{
+		ItemNames names();
+
+		void name(int id, Consumer<String> done);
 	}
 
 	private static final int PREVIEW_MILLIS = 2000;
@@ -62,14 +75,13 @@ public class EditorWindow extends JFrame
 	private final Deleter deleter;
 	private final StackSource stacks;
 	private final FilterLoader loader;
-	private final FilterEngine engine = new FilterEngine();
 	private final Timer previewTimer = new Timer(PREVIEW_MILLIS, e -> refreshPreview());
 	private final EditorView view;
 	private Graph graph;
 	private String savedJson;
 
 	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks,
-		SoundNames sounds, SoundFolderSource folders, SoundPlayer play, Runnable closed)
+		SoundNames sounds, SoundFolderSource folders, ItemSource items, SoundPlayer play, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
@@ -98,7 +110,7 @@ public class EditorWindow extends JFrame
 				closed.run();
 			}
 		});
-		view = new EditorView(file, sounds, folders, new EditorView.Listener()
+		view = new EditorView(file, sounds, folders, items, new EditorView.Listener()
 		{
 			@Override
 			public void changed()
@@ -198,11 +210,13 @@ public class EditorWindow extends JFrame
 			return;
 		}
 		String json = graph.toJson(gson);
-		stacks.current(values ->
+		Filter filter = loader.load(json).getFilter();
+		Set<Integer> lookupIds = filter == null ? Collections.emptySet() : filter.lookupIds();
+		stacks.current(lookupIds, (values, lookup) ->
 		{
 			if (view.previewOn())
 			{
-				view.preview(values.size(), Preview.lines(loader, engine, json, values));
+				view.preview(values.size(), Preview.lines(loader, new FilterEngine(lookup), json, values));
 			}
 		});
 	}

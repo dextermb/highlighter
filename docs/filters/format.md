@@ -84,7 +84,7 @@ errors. Each error names the node or the wire, and the field.
    'flow'`, or `Node 'min' has a 'value' that is not a number: abc`.
    One field is optional: `volume` of `style.sound` reads as 75 when it
    is missing, because filters saved before the volume setting do not
-   have it (see [nodes.md](./nodes.md#the-style-nodes)).
+   have it (see [nodes/style.md](./nodes/style.md)).
 3. **An unknown node type** gives an error that names the node.
 4. **Type checks.** A wire from an output that does not exist, into an
    input that does not exist, or from a type that does not fit the input,

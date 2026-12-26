@@ -4,11 +4,23 @@ import java.util.List;
 
 public class FilterEngine
 {
+	private final ItemLookup lookup;
+
+	public FilterEngine()
+	{
+		this(ItemLookup.NONE);
+	}
+
+	public FilterEngine(ItemLookup lookup)
+	{
+		this.lookup = lookup;
+	}
+
 	public void appeared(List<Filter> filters, ItemValues item)
 	{
 		for (Filter filter : filters)
 		{
-			filter.appeared(item);
+			filter.appeared(item, lookup);
 		}
 	}
 
@@ -29,11 +41,11 @@ public class FilterEngine
 		return display;
 	}
 
-	private static void run(List<Filter> filters, ItemValues item, Display display)
+	private void run(List<Filter> filters, ItemValues item, Display display)
 	{
 		for (Filter filter : filters)
 		{
-			if (filter.style(item, display) && filter.stops())
+			if (filter.style(item, display, lookup) && filter.stops())
 			{
 				break;
 			}

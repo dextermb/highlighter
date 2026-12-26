@@ -24,4 +24,9 @@ interface Node
 	{
 		return false;
 	}
+
+	default Integer lookupId()
+	{
+		return null;
+	}
 }

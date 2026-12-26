@@ -87,7 +87,7 @@ most 1" does not match it.
 
 For a number that the rule does not read, a filter uses `text.regexGroup`
 and `text.toNumber` on `item.name` (see
-[filters/nodes.md](./filters/nodes.md#the-group-of-a-regex-group)).
+[filters/nodes/text.md](./filters/nodes/text.md#the-group-of-a-regex-group)).
 
 ## What a plugin can know
 

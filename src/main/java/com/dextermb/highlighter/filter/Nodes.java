@@ -36,9 +36,9 @@ final class Nodes
 		putItem("item.id", "number", item -> (long) item.getId());
 		putItem("item.unnotedId", "number", item -> (long) item.getUnnotedId());
 		putItem("item.noted", "boolean", ItemValues::isNoted);
-		putItem("item.gePrice", "number", item -> (long) item.getGePrice());
+		putItem("item.gePrice", "number", item -> gePrice(item.getGePrice()));
 		putItem("item.haPrice", "number", item -> (long) item.getHaPrice());
-		putItem("item.stackGeValue", "number", item -> (long) item.getGePrice() * item.getQuantity());
+		putItem("item.stackGeValue", "number", item -> gePrice((long) item.getGePrice() * item.getQuantity()));
 		putItem("item.stackHaValue", "number", item -> (long) item.getHaPrice() * item.getQuantity());
 		putItem("item.ticksToDespawn", "number", item -> item.getTicksToDespawn() == null ? null : (long) item.getTicksToDespawn());
 		putItem("item.ownershipText", "text", item -> ownershipWord(item.getOwnership()));
@@ -50,6 +50,10 @@ final class Nodes
 		putItem("item.chargesText", "text", Nodes::chargesText);
 		putItem("item.canHaveCharges", "boolean", ItemValues::isCanHaveCharges);
 		putItem("item.canDegrade", "boolean", ItemValues::isCanDegrade);
+		putItem("item.tradeable", "boolean", ItemValues::isTradeable);
+		putLookup("lookup.gePrice", "number", (lookup, id) -> gePrice(lookup.gePrice(id)));
+		putLookup("lookup.haPrice", "number", (lookup, id) -> (long) lookup.haPrice(id));
+		putLookup("lookup.tradeable", "boolean", ItemLookup::tradeable);
 		OUTPUT_TYPES.put("item.ownership", "boolean");
 		FACTORIES.put("item.ownership", json ->
 		{
@@ -372,6 +376,34 @@ final class Nodes
 			default:
 				return "No owner";
 		}
+	}
+
+	private static Long gePrice(long price)
+	{
+		return price == 0 ? null : price;
+	}
+
+	private static void putLookup(String type, String outputType, BiFunction<ItemLookup, Integer, Object> read)
+	{
+		OUTPUT_TYPES.put(type, outputType);
+		FACTORIES.put(type, json ->
+		{
+			int id = Fields.range(json, "item", 0, Integer.MAX_VALUE);
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					return read.apply(evaluation.lookup(), id);
+				}
+
+				@Override
+				public Integer lookupId()
+				{
+					return id;
+				}
+			};
+		});
 	}
 
 	private static void putItem(String type, String outputType, Function<ItemValues, Object> read)

@@ -29,7 +29,10 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
-| A regex group, text to number, number to text | [filters/nodes.md](./filters/nodes.md#the-group-of-a-regex-group) |
+| A regex group, text to number, number to text | [filters/nodes/text.md](./filters/nodes/text.md#the-group-of-a-regex-group) |
+| `lookup.gePrice`, `lookup.haPrice`, `lookup.tradeable`, `item.tradeable`, `ItemLookup`, the price of another item | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md) |
+| `ItemManager.getItemPrice`, the price table, no GE price | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md#the-facts) |
+| The item field, `ItemNames` | [editor/item-field.md](./editor/item-field.md) |
 | `item.charges`, `item.chargesText`, `item.canHaveCharges`, `item.canDegrade`, `KnownCharges`, `WikiCharges`, Item Charges, Charges Improved | [charges.md](./charges.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |

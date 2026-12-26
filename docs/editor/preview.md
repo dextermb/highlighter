@@ -7,9 +7,14 @@ The switch next to "Preview" runs the open graph, with the changes
 that are not saved, on each stack on the ground now.
 
 ```
-toggle on, each change, each 2 s ──▶ clientThread.invoke(): StackTracker.currentValues()
+toggle on, each change, each 2 s ──▶ clientThread.invoke(): StackTracker.currentValues(),
+                                       and ItemLookup.snapshot of the lookup IDs of the graph
                                   ──▶ the Swing thread: Preview.lines(graph JSON, values)
 ```
+
+- The item lookup nodes read a copy of their values, made on the client
+  thread at the same time as the values of the stacks (see
+  [filters/nodes/item-lookup.md](../filters/nodes/item-lookup.md#when-the-values-are-read)).
 
 - Each row gives one stack, for example `Nature rune x10`, and under it
   the styles that the graph sets, for example

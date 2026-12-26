@@ -13,9 +13,10 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | `sound` | `SoundNames`: the name of each sound ID, and the search | none |
-| root | `HighlighterPlugin`, the two overlays, `OutlineCache`, the beams, the panel, `FilepathStore` | yes |
+| `item` | `ItemNames`: the name of each item of the price table, and the search | none |
+| root | `HighlighterPlugin`, the two overlays, `OutlineCache`, the beams, the panel, `FilepathStore`, `PluginItemLookup` | yes |
 
-The packages `filter`, `tracker`, `library`, and `sound`, and the model classes of
+The packages `filter`, `tracker`, `library`, `sound`, and `item`, and the model classes of
 `editor`, have unit tests. Each takes its boundaries as parameters: the
 tracker gets the key and the location as type parameters, and the library
 gets a `FileStore`. The tests use `MemoryStore` for the files. `OutlineCache` takes its loader as a parameter, so it has unit
@@ -33,6 +34,8 @@ game can check them.
 | Each event, and each tick | the client thread |
 | The sidebar, the editor, and the preview | the Swing event dispatch thread |
 | Play in the editor | the client thread, through `clientThread.invoke()` |
+| An item lookup value (`PluginItemLookup`) | the client thread. The preview gets a copy, `ItemLookup.snapshot`, made on the client thread |
+| The names of the item field, `ItemNames` | the Swing thread, from `ItemManager.search`. The name of a typed ID comes from the client thread |
 
 - `FilterLibrary` runs on the executor only, so it has no locks. Each
   sidebar action goes to the executor too.
@@ -86,7 +89,7 @@ BeforeRender         ──▶ menu open: colour each kept entry that the mouse 
 - Each `TrackedStack` keeps `firstTick`, the tick when the tracker first
   saw it. `StackTracker.ticksLeft(stack)` gives the ticks before the
   despawn, or `null` with no timer. The despawn countdown uses both (see
-  [filters/nodes.md](./filters/nodes.md#the-despawn-countdown)).
+  [filters/nodes/style.md](./filters/nodes/style.md#the-despawn-countdown)).
 - After each event, `Beams.update` makes or removes the loot beams.
 
 ## The result once, at each change

@@ -8,12 +8,22 @@ type `any`.
 `NodeCatalog` gives each type, its ports, and the default settings that the
 editor uses for a new node.
 
+## The pages
+
+| Page | Read it when you need |
+| --- | --- |
+| [nodes/text.md](./nodes/text.md) | How the text nodes match, the group of a regex group, the limit on a regular expression, and the format node. |
+| [nodes/style.md](./nodes/style.md) | The settings of each style node, and the despawn countdown. |
+| [nodes/item-lookup.md](./nodes/item-lookup.md) | The GE value, the HA value, and the tradeable flag of an item that is not the stack. |
+
 ## The ports
 
 | Nodes | `type` | Inputs | Output |
 | --- | --- | --- | --- |
 | item values | `item.name`, `item.quantity`, `item.id`, `item.unnotedId`, `item.gePrice`, `item.haPrice`, `item.stackGeValue`, `item.stackHaValue`, `item.ticksToDespawn`, `item.ownershipText`, `item.charges`, `item.chargesText` | none | text or number |
-| item flags | `item.noted`, `item.ownership`, `item.canHaveCharges`, `item.canDegrade` | none | boolean |
+| item flags | `item.noted`, `item.ownership`, `item.canHaveCharges`, `item.canDegrade`, `item.tradeable` | none | boolean |
+| item lookup | `lookup.gePrice`, `lookup.haPrice`, each with the setting `item` | none | number |
+| item lookup | `lookup.tradeable`, with the setting `item` | none | boolean |
 | place | `item.onGround`, `item.inBank`, `item.inInventory`, `item.equipped` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
@@ -49,10 +59,19 @@ The plugin reads the values of a stack once, when it appears.
 - The name and the prices come from the unnoted item, so a noted stack has
   the name and the price of the item itself (see
   [notes.md](../ground-items/notes.md)). `item.noted` tells which it is.
-- `item.gePrice` is `ItemManager.getItemPrice`. `item.haPrice` is the High
-  Alchemy price.
+- `item.gePrice` is `ItemManager.getItemPrice`. An item with no price,
+  for which `getItemPrice` gives 0, gives no value. So "GE value less
+  than 100" does not match it. `item.haPrice` is the High Alchemy price,
+  and is always a number.
 - `item.stackGeValue` and `item.stackHaValue` are the price times the
-  quantity, as a `long`, so a large stack does not overflow.
+  quantity, as a `long`, so a large stack does not overflow. With no GE
+  price, `item.stackGeValue` gives no value.
+- `item.tradeable` is `ItemComposition.isGeTradeable()` of the unnoted
+  item: yes for an item that you can sell on the Grand Exchange. Some
+  items that you cannot trade still have a price, because RuneLite gives
+  them the price of a tradeable item (see
+  [nodes/item-lookup.md](./nodes/item-lookup.md#the-facts)). So the flag
+  and the price are two tests.
 - `item.ticksToDespawn` gives the ticks left before the stack despawns, and
   no value for a stack with no timer. An owned stack despawns one tick
   before its despawn time, and a stack with no owner at its despawn time
@@ -108,141 +127,6 @@ say who dropped it (see
 - A math node with a missing value gives no value. `math.divide` by 0 also
   gives no value. A divide drops the remainder.
 - A style node whose `when` is not `true` does nothing.
-
-## The text nodes
-
-All text nodes that compare or match ignore case.
-
-- `text.wildcard`: `*` matches any text, and `?` matches one character.
-  The match does not go back, so it needs no work limit.
-- `text.regex`: a Java regular expression, compiled once at load, with no
-  case. A pattern that does not compile is a load error. `find()` is used,
-  so the pattern can match part of the text.
-- `text.regexGroup`: the same pattern rules as `text.regex`. It gives
-  the text of one group, with the case of the input. Group 0 is the whole
-  match. No match, or a group that is not in the match, gives no value.
-- `text.toNumber`: removes the spaces at each end and each `,`, then
-  reads an optional `-` and digits. Any other text, or a number that does
-  not fit in a `long`, gives no value. So `1,234` from `text.format`
-  reads back as 1234.
-- `text.fromNumber` ("Number to text"): shows a number with digit groups,
-  as `text.format` does, for example `1,234`. No value gives no value. So
-  `text.toNumber` reads its text back.
-
-### The group of a regex group
-
-`group` is a number from 0 to the number of groups in the pattern. The
-loader checks it against `Matcher.groupCount()`, so a bad group is a load
-error:
-
-```
-Node 'count' has a 'group' of 3, but its pattern has 1 group
-```
-
-A group name is not possible. Java 11 cannot list the names of a
-pattern, so a bad name shows only at run time.
-
-```
-name.out    ──▶ count.text     pattern "\(t(\d)\)", group 1
-count.out   ──▶ format.a       template "{a} left"
-format.out  ──▶ tag.text       ──▶ "4 left" on "Amulet of glory (t4)"
-
-name.out    ──▶ wear.text      pattern "(\d+)$", group 1
-wear.out    ──▶ number.text    text.toNumber
-number.out  ──▶ most.left      compare.lessOrEqual, right 25
-most.out    ──▶ tag.when       ──▶ a label on "Ahrim's hood 25"
-```
-
-### The limit on a regular expression
-
-A regular expression can take a very long time on some input, and a filter
-runs on the client thread. So the matcher reads its input through
-`LimitedText`, a `CharSequence` that counts each `charAt` call. After
-100,000 calls it stops the match. `text.regex` then gives `false`, and
-`text.regexGroup` gives no value. `Filter.getRuntimeErrors()` names the
-node.
-
-The test uses `^(a|a)+\1x` on 30 `a` characters and `!`. JDK 17 runs the
-usual example `(a+)+b` fast, but a back-reference stops that optimisation.
-
-There is no cache of results for each text. The limit bounds each run, and
-a cache would have no size limit.
-
-### The format node
-
-`text.format` builds a text from the values of other nodes. Each of `{a}`,
-`{b}`, `{c}`, and `{d}` in the `template` takes the value of that input.
-
-```
-name.out   ──▶ format.a        template "{a} ({b} gp)"
-alch.out   ──▶ format.b        ──▶ "Nature rune (1,234 gp)"
-format.out ──▶ label.text
-```
-
-- A number shows with digit groups: `1,234,567`.
-- A boolean shows as `true` or `false`.
-- An input with no wire, or with no value, shows as empty text.
-- Text in `{ }` that does not name `a` to `d` stays as it is.
-
-## The style nodes
-
-| Node | `type` | Settings |
-| --- | --- | --- |
-| text colour | `style.textColour` | `colour` |
-| text background | `style.textBackground` | `colour`, `opacity` from 0 to 100 |
-| border | `style.border` | `colour`, `width` from 1 to 10 |
-| ground marker | `style.groundMarker` | `fillColour`, `fillOpacity` from 0 to 100, `outlineColour` |
-| label | `style.label` | `text`. A text wired into the input `text` replaces it. |
-| hide label | `style.hideLabel` | `hide`: `"label"`, or `"labelAndBeam"` for the label and the beam |
-| loot beam | `style.lootBeam` | `colour` |
-| icon | `style.icon` | none: shows the item image next to the label |
-| despawn countdown | `style.despawnCountdown` | `show`: `"seconds"`, `"ticks"`, or `"pie"`. `position`: `"start"` or `"end"` of the label. `colour` |
-| sound | `style.sound` | `soundId` from 0 to 65535. `volume`, a percent from 1 to 100. A missing `volume` reads as 75. |
-| notification | `style.notification` | `message`. A text wired into the input `text` replaces it. |
-
-- A colour is text such as `"#FF00FF"`.
-- An opacity is a percent, because a user who edits the file can read a
-  percent easily.
-- A value out of its range is a load error.
-- The sound and the notification come once for each stack.
-- The editor shows `soundId` as a search field with a Play button, and
-  `volume` as a slider (see [editor/sound-field.md](../editor/sound-field.md)).
-  The file holds the numbers only.
-- `SoundVolume.toClient` changes the percent to the volume of the client,
-  0 to 127: `round(percent × 127 / 100)`. So 100 is 127, and 75 is 95.
-- The loot beam uses the model and the animation of the light beam of the
-  core Ground Items plugin: model 5809 with colour 6371 changed, and
-  `AnimationID.ENAKH_LIGHT_STREAMING`. The core `Lootbeam` class is not
-  public, so `Beams` makes its own `RuneLiteObject` for each stack.
-
-## The despawn countdown
-
-`style.despawnCountdown` shows the time left before the stack despawns,
-in the label box, at the start or at the end of the text. Its colour is
-the setting `colour`.
-
-| `show` | 300 ticks | 75 ticks |
-| --- | --- | --- |
-| `seconds` | `3:00` | `45s` |
-| `ticks` | `300` | `75` |
-| `pie` | a full pie | a part of the pie |
-
-- The seconds are `ceil(ticks × 0.6)`. From one minute, the text is
-  minutes and seconds. Below one minute, it is the seconds and `s`.
-- The pie is the `ProgressPieComponent` of RuneLite, 10 pixels wide, as
-  the core Ground Items plugin draws it. It is full at the first tick that
-  the plugin sees the stack, and empty at the despawn. So a stack that is
-  on the ground when the plugin starts shows a full pie at that time. The
-  API gives no tick for the spawn of a stack.
-- The countdown changes once each tick, not each frame. The tracker counts
-  in ticks only (see [architecture.md](../architecture.md#the-events)).
-- A stack with no timer, for example a world spawn, shows no countdown.
-  Its label still shows.
-- The filters set only the settings of the countdown. The overlay reads
-  the ticks left from the tracker, so the countdown does not make the
-  filters run again.
-- `CountdownText` gives the text and the fraction of the pie. It has no
-  I/O, so the unit tests reach it.
 
 ## The menu nodes
 

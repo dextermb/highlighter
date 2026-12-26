@@ -441,4 +441,20 @@ public class FilterLoaderTest
 			assertTrue(error, error.contains("'volume'") && error.contains("from 1 to 100"));
 		}
 	}
+
+	@Test
+	public void aLookupItemBelowZeroOrTooLargeGivesAnErrorThatNamesTheField()
+	{
+		for (String item : new String[]{"-1", "3000000000"})
+		{
+			LoadResult result = loader.load("{"
+				+ "\"format\": 1, \"name\": \"Bad item\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+				+ "\"nodes\": [{\"id\": \"price\", \"type\": \"lookup.gePrice\", \"item\": " + item + "}],"
+				+ "\"connections\": []}");
+
+			assertEquals(item, 1, result.getErrors().size());
+			String error = result.getErrors().get(0);
+			assertTrue(error, error.contains("'price'") && error.contains("'item'"));
+		}
+	}
 }

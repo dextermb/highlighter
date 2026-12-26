@@ -605,4 +605,31 @@ public class NodeTableTest
 		assertTrue(flagMatches("item.canDegrade", ahrim));
 		assertFalse(flagMatches("item.canDegrade", bones));
 	}
+
+	@Test
+	public void tradeableIsTrueForAStackOnTheGrandExchangeOnly()
+	{
+		assertTrue(flagMatches("item.tradeable", ItemValues.builder().name("Nature rune").quantity(1).tradeable(true).build()));
+		assertFalse(flagMatches("item.tradeable", ItemValues.builder().name("Bones").quantity(1).build()));
+	}
+
+	private boolean hasAValue(String type, ItemValues item)
+	{
+		return matches(item,
+			"{'id': 'test', 'type': '" + type + "'},"
+				+ "{'id': 'zero', 'type': 'number', 'value': 0},"
+				+ "{'id': 'check', 'type': 'compare.greaterOrEqual'}",
+			"{'from': 'test.out', 'to': 'check.left'},"
+				+ "{'from': 'zero.out', 'to': 'check.right'},"
+				+ "{'from': 'check.out', 'to': 'hit.when'}");
+	}
+
+	@Test
+	public void aStackWithNoGePriceHasNoGeValue()
+	{
+		ItemValues bones = ItemValues.builder().name("Bones").quantity(5).haPrice(1).build();
+		assertFalse(hasAValue("item.gePrice", bones));
+		assertFalse(hasAValue("item.stackGeValue", bones));
+		assertTrue(hasAValue("item.haPrice", bones));
+	}
 }

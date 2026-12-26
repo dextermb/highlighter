@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SoundEffectID;
 
 public final class NodeCatalog
@@ -20,6 +21,9 @@ public final class NodeCatalog
 	static
 	{
 		settings("item.ownership", "mine", true, "group", true, "anyone", false);
+		settings("lookup.gePrice", "item", ItemID.NATURERUNE);
+		settings("lookup.haPrice", "item", ItemID.NATURERUNE);
+		settings("lookup.tradeable", "item", ItemID.NATURERUNE);
 		settings("number", "value", 0);
 		settings("boolean", "value", true);
 		settings("text", "value", "");
