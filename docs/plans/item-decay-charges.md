@@ -3,7 +3,7 @@
 **Status:** in progress. Phase 1 (Barrows) is built, tested in the game,
 and merged. Ahead: phases 2 and 3, which wait for a tester.
 Phase 1 is specified in `docs/charges/barrows.md`, and its decisions are
-87 to 95 in `docs/decisions/items.md`.
+87 to 95 in `docs/decisions/charges.md`.
 
 ## What the test of phase 1 left open
 

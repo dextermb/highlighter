@@ -1,4 +1,4 @@
-# Decisions: filters, state, storage, and the runtime
+# Decisions: filters, state, storage, the runtime, and no value
 
 Each decision gives the reason for a choice, and the option that was
 rejected when the choice was close. The numbers run across all the
@@ -101,3 +101,25 @@ pages of [decisions.md](../decisions.md).
 30. **The last save ends.** `shutDown()` calls `shutdown()`, not
     `shutdownNow()`, so that the last save of `persisted` state ends. It
     does not wait for it.
+
+## No value gives 0
+
+122. **A checkbox on each node gives 0 in place of no value** (the user,
+     2026-12-26). The key is `noValueIsZero`, and it goes into the filter
+     file, so a shared filter acts the same for each user. Rejected: one
+     switch in the RuneLite settings, because it changes every saved
+     filter of one user at the same time.
+123. **Off by default.** A file without the key reads as `false`, so a
+     saved filter does not change.
+124. **Each node that can give no value has the checkbox,** except
+     `text.regexGroup` and `item.ownershipText`, which give words, not
+     numbers. A regex group usually goes into `text.toNumber`.
+125. **An unlimited item keeps no value** at `item.charges`, and
+     "Infinity" at `item.chargesText`, so "Charges at most 1" does not
+     match Ardougne cloak 1.
+126. **The rule is on the output, not the inputs.** A math node with a
+     missing input gives 0, so each node has the same rule. A filter can
+     tick the checkbox on the node before it to get the other result.
+     Rejected: a missing input reads as 0.
+127. **Divide by 0 gives 0** with the checkbox, because the node gives no
+     value for it without the checkbox.
