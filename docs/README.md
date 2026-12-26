@@ -14,7 +14,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
 | [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
 | [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, a measurement by a tester, why the name rule, and the charge lists. |
-| [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, save and close, and the preview. It has its own index. |
+| [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, the colour field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
 | [client-signals.md](./client-signals.md) | Login, world hop, the tick counter, the account key, the account type, or the bank interfaces. |
@@ -61,6 +61,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | Varbit `IRONMAN`, `AccountType` | [client-signals.md](./client-signals.md#the-account-type) |
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
+| The colour field, the colour wheel, `ColourField`, `ColourWheel` | [editor/colour-field.md](./editor/colour-field.md) |
 | The sound field, `SoundNames`, Play in the editor | [editor/sound-field.md](./editor/sound-field.md) |
 | The sound folders, `SoundFolders`, `SoundTree`, `DBTableID.Synth` | [editor/sound-folders.md](./editor/sound-folders.md) |
 | Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |

@@ -160,3 +160,18 @@ pages of [decisions.md](../decisions.md).
     groups, and `apply(filters, item)` runs one list as one group. Java
     erases `List<Filter>` and `List<FilterGroup>` to one type, so the two
     calls cannot share a name.
+
+## The colour field
+
+128. **A popover with a colour wheel, the same as the list of the sound
+     field.** The user asked for it on 2026-12-26. Rejected: the RuneLite
+     picker `ColorPickerManager`, because it opens a separate dialog with
+     a square, not a wheel.
+129. **The plugin draws the wheel itself.** Swing has no colour wheel, and
+     `JColorChooser` does not use the RuneLite theme.
+130. **The wheel and the slider write the setting at each change.** So
+     the user sees the colour on the node and in the preview before they
+     choose it. The user chose this on 2026-12-26. Rejected: a write only
+     when the popover closes.
+131. **No alpha in the popover.** The file holds `#RRGGBB` only, and each
+     colour with an opacity has its own opacity setting.

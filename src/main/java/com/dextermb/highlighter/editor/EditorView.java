@@ -522,35 +522,19 @@ class EditorView extends JPanel
 		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
 		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
-		JTextField input = Theme.field(text, true);
-		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
 		Color colour = GraphCanvas.colour(text);
 		if (colour != null)
 		{
-			input.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.LINE),
-				BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-			JLabel swatch = new JLabel(swatch(colour, 16));
-			JPanel line = new JPanel(new BorderLayout(8, 0));
-			line.setOpaque(false);
-			line.add(swatch, BorderLayout.WEST);
-			line.add(input, BorderLayout.CENTER);
-			input.addActionListener(e -> recolour(swatch, input.getText()));
-			input.addFocusListener(new FocusAdapter()
-			{
-				@Override
-				public void focusLost(FocusEvent e)
-				{
-					recolour(swatch, input.getText());
-				}
-			});
-			line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-			field.add(Theme.left(line));
+			ColourField picker = new ColourField(NodeLabels.setting(type, key), colour, hex -> applySetting(id, key, value, hex));
+			picker.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
+			picker.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
+			field.add(Theme.left(picker));
+			return field;
 		}
-		else
-		{
-			input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-			field.add(Theme.left(input));
-		}
+		JTextField input = Theme.field(text, true);
+		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
+		input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+		field.add(Theme.left(input));
 		input.addActionListener(e -> applySetting(id, key, value, input.getText()));
 		input.addFocusListener(new FocusAdapter()
 		{
@@ -655,15 +639,6 @@ class EditorView extends JPanel
 			}
 		}
 		return SoundVolume.DEFAULT_PERCENT;
-	}
-
-	private static void recolour(JLabel swatch, String text)
-	{
-		Color colour = GraphCanvas.colour(text);
-		if (colour != null)
-		{
-			swatch.setIcon(swatch(colour, 16));
-		}
 	}
 
 	private void applySetting(String id, String key, JsonElement old, String text)
