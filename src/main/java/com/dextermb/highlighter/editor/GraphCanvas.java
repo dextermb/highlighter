@@ -591,15 +591,9 @@ class GraphCanvas extends JPanel implements Scrollable
 
 		graphics.setColor(headingColour(node.getType()));
 		graphics.fill(new Ellipse2D.Double(x + 10, y + 10, 8, 8));
-		graphics.setFont(Theme.mono(11));
-		FontMetrics idMetrics = graphics.getFontMetrics();
-		String id = fit(node.getId(), idMetrics, 64);
-		int idWidth = idMetrics.stringWidth(id);
-		graphics.setColor(chosen ? Theme.ACCENT : Theme.FAINT);
-		graphics.drawString(id, x + WIDTH - 10 - idWidth, y + 18);
 		graphics.setFont(Theme.font(Font.BOLD, 12));
 		graphics.setColor(Theme.TEXT);
-		graphics.drawString(fit(NodeLabels.name(node.getType()), graphics.getFontMetrics(), WIDTH - 44 - idWidth), x + 24, y + 18);
+		graphics.drawString(fit(NodeLabels.name(node.getType()), graphics.getFontMetrics(), WIDTH - 34), x + 24, y + 18);
 
 		graphics.setFont(Theme.font(Font.PLAIN, 12));
 		FontMetrics metrics = graphics.getFontMetrics();

@@ -44,9 +44,11 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 
 ## A node on the canvas
 
-- The header has a dot in the colour of its heading, the name of the
-  type, and the `id` of the node on the right. The `id` is orange when the
-  node is selected, and the selected node has an orange outline.
+- The header has a dot in the colour of its heading, and the name of the
+  type. The selected node has an orange outline.
+- The canvas and the settings panel do not show the `id` of a node. The
+  file still holds it, because each wire names its nodes by `id`, and
+  Edit as JSON shows it (see [file-actions.md](./file-actions.md)).
 - Each input has a row, with its port on the left edge. The output port
   is on the right edge of the first row, with a word for what it gives:
   "Text", "Number", "Match", "Result", or "A > B" for a compare.
