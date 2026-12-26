@@ -24,6 +24,8 @@ import com.dextermb.highlighter.library.LibraryEntry;
 import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.library.StateFiles;
 import com.dextermb.highlighter.library.WearFiles;
+import com.dextermb.highlighter.sound.SoundFolder;
+import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.tracker.Alerts;
 import com.dextermb.highlighter.tracker.Despawn;
@@ -82,6 +84,7 @@ import net.runelite.api.events.MenuOpened;
 import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
+import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.SpotanimID;
@@ -174,6 +177,7 @@ public class HighlighterPlugin extends Plugin
 	private FilepathStore store;
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
 	private SoundNames soundNames;
+	private volatile SoundFolders soundFolders;
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
 	private MenuEntry hoveredEntry;
 
@@ -264,6 +268,7 @@ public class HighlighterPlugin extends Plugin
 			new ArrayList<>(editors.values()).forEach(EditorWindow::dispose);
 			editors.clear();
 		});
+		soundFolders = null;
 		if (poll != null)
 		{
 			poll.cancel(false);
@@ -448,6 +453,57 @@ public class HighlighterPlugin extends Plugin
 		return soundNames;
 	}
 
+	private void readSoundFolders(SoundNames names)
+	{
+		if (soundFolders != null)
+		{
+			return;
+		}
+		clientThread.invoke(() ->
+		{
+			try
+			{
+				List<Integer> rows = client.getDBTableRows(DBTableID.Synth.ID);
+				SoundFolders read = SoundFolders.read(rows, client::getDBTableField, names);
+				List<SoundFolder> top = read.top().getFolders();
+				int loose = top.isEmpty() ? 0 : top.get(top.size() - 1).getCount();
+				log.debug("Read {} rows of the sound folder table: {} sounds in all, {} in no folder", rows.size(), read.top().getCount(), loose);
+				if (!read.isEmpty())
+				{
+					soundFolders = read;
+				}
+			}
+			catch (RuntimeException e)
+			{
+				log.debug("Could not read the sound folder table", e);
+			}
+		});
+	}
+
+	private EditorWindow.SoundFolderSource soundFolderSource()
+	{
+		return new EditorWindow.SoundFolderSource()
+		{
+			@Override
+			public SoundFolders folders()
+			{
+				return soundFolders;
+			}
+
+			@Override
+			public boolean foldersShown()
+			{
+				return config.soundListFolders();
+			}
+
+			@Override
+			public void showFolders(boolean shown)
+			{
+				configManager.setConfiguration(HighlighterConfig.GROUP, HighlighterConfig.SOUND_LIST_FOLDERS, shown);
+			}
+		};
+	}
+
 	private void playFromEditor(int soundId, int volume)
 	{
 		clientThread.invoke(() -> client.playSoundEffect(soundId, volume));
@@ -461,12 +517,14 @@ public class HighlighterPlugin extends Plugin
 			open.toFront();
 			return;
 		}
+		SoundNames names = soundNames();
+		readSoundFolders(names);
 		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, done -> clientThread.invoke(() ->
 		{
 			List<ItemValues> values = new ArrayList<>(tracker.currentValues());
 			values.addAll(inventoryItems());
 			SwingUtilities.invokeLater(() -> done.accept(values));
-		}), soundNames(), this::playFromEditor, () ->
+		}), names, soundFolderSource(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
 			panel.showOpen(editors.keySet());

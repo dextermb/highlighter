@@ -18,4 +18,17 @@ public interface HighlighterConfig extends Config
 	{
 		return true;
 	}
+
+	String SOUND_LIST_FOLDERS = "soundListFolders";
+
+	@ConfigItem(
+		keyName = SOUND_LIST_FOLDERS,
+		name = "Sound list in folders",
+		description = "The sound list of the editor shows the sounds in folders, not as one list.",
+		hidden = true
+	)
+	default boolean soundListFolders()
+	{
+		return false;
+	}
 }

@@ -1,7 +1,7 @@
 # The sound field
 
 This page tells how the user chooses and plays the sound of a Sound node.
-The code is in `SoundField` and `SoundNames`.
+The code is in `SoundField`, `SoundNames`, and `SoundTree`.
 
 The setting `soundId` of a Sound node shows a search field and a Play
 button, not a number field.
@@ -12,7 +12,7 @@ Sound
 ├ Coin single 1               2112 ▶ ┤   the list scrolls, 8 rows in view
 ├ Coins jingle 1              2114 ▶ ┤   orange: the active row
 ├ Coins                       2115 ▶ ┤
-└ 13,562 sounds                      ┘
+└ 13,562 sounds        [Flat│Folders] ┘
 ```
 
 - At rest, the field shows the name of the sound and its ID. An ID with
@@ -42,6 +42,41 @@ Sound
   [decisions/editor.md](../decisions/editor.md#the-sound-field)).
   The alert of the node uses the same call.
 - A choice saves the number in the graph, as a typed number did before.
+
+## Flat list or folders
+
+```
+├ ▸ animationrefresh             4 ┤
+├ ▾ interfaces                  11 ┤
+├   ▾ grandexchange              7 ┤
+├       Ge trade ok         3925 ▶ ┤   orange: the active row
+└ 13,562 sounds        [Flat│Folders] ┘
+```
+
+- The footer of the list has a toggle, "Flat" and "Folders". A click
+  changes the list at once. The list stays open, and the active sound
+  stays active.
+- The choice is the hidden config item `soundListFolders` (default
+  `false`, so flat). It is the same for all Sound nodes, and it stays
+  after a restart.
+- A folder row shows ▸ (closed) or ▾ (open), the folder name, and the
+  number of sounds in it and in its child folders. Each level has a
+  larger indent. In a folder, the child folders come first, then the
+  sounds. The last top folder, "No folder", holds the named sounds that
+  no folder holds.
+- A sound row is the same as in the flat list, with the name from
+  `sounds.tsv`.
+- When the list opens, only the folders on the path of the chosen sound
+  are open, and the chosen sound is the active row.
+- ↑ and ↓ move the active row. → opens a closed folder, or moves to the
+  first child of an open folder. ← closes an open folder, or moves to the
+  parent folder. Enter on a folder opens or closes it. A click on a
+  folder row does the same.
+- To type gives the flat list of matches in both views. To delete all the
+  text shows the folders again.
+- If the plugin has no folders, "Folders" is off, and its tooltip says
+  "The game has not loaded the sound folders." The folders come from a
+  table of the game (see [sound-folders.md](./sound-folders.md)).
 
 ## The volume
 
