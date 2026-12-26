@@ -84,7 +84,7 @@ most 1" does not match it.
 - The count is for one item, not the stack. 3 × "Prayer potion(4)" gives
   4. For the total, wire Charges and Quantity into `math.multiply`.
 - The plugin reads the charges once, with the other values of an item
-  (see [filters/nodes.md](./filters/nodes.md#the-item-values)). So the
+  (see [filters/nodes/item.md](./filters/nodes/item.md#the-values)). So the
   value is the same on the ground and in the inventory.
 - A tier gives a wrong number only to a filter that does not also check
   the name.

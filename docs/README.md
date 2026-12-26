@@ -27,6 +27,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | --- | --- |
 | The JSON of a filter, `order.json`, the storage folder, load errors | [filters/format.md](./filters/format.md) |
 | Node types, ports, settings, the regex limit | [filters/nodes.md](./filters/nodes.md) |
+| `item.gePrice`, `item.ticksToDespawn`, `item.ownership`, `item.ownershipText`, the values of a noted stack | [filters/nodes/item.md](./filters/nodes/item.md) |
 | A regex group, text to number, number to text | [filters/nodes/text.md](./filters/nodes/text.md#the-group-of-a-regex-group) |
 | `lookup.gePrice`, `lookup.haPrice`, `lookup.tradeable`, `item.tradeable`, `ItemLookup`, the price of another item | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md) |
 | `ItemManager.getItemPrice`, the price table, no GE price | [filters/nodes/item-lookup.md](./filters/nodes/item-lookup.md#the-facts) |

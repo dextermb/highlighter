@@ -40,7 +40,7 @@ ticked on `item.gePrice`, the cost is the price of the rune only (see
 ## The values
 
 - `lookup.gePrice` is `ItemManager.getItemPrice`. A price of 0 gives no
-  value, the same as `item.gePrice` (see [nodes.md](../nodes.md#the-item-values)).
+  value, the same as `item.gePrice` (see [item.md](./item.md#the-values)).
 - `lookup.haPrice` is `ItemComposition.getHaPrice()`, the same as
   `item.haPrice`.
 - `lookup.tradeable` is `ItemComposition.isGeTradeable()`, the same as
@@ -78,7 +78,7 @@ The values are read at each run of the filters, not at load. So a lookup
 price follows the 30-minute reload of RuneLite.
 
 The price of the stack itself is from its spawn (see
-[nodes.md](../nodes.md#the-item-values)). The two prices of one item are
+[item.md](./item.md#the-values)). The two prices of one item are
 different only when the reload occurs between the spawn and the run.
 
 ```

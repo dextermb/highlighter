@@ -12,6 +12,7 @@ editor uses for a new node.
 
 | Page | Read it when you need |
 | --- | --- |
+| [nodes/item.md](./nodes/item.md) | What each item value gives, the prices of a noted stack, the despawn ticks, and the two ownership nodes. |
 | [nodes/text.md](./nodes/text.md) | How the text nodes match, the group of a regex group, the limit on a regular expression, and the format node. |
 | [nodes/style.md](./nodes/style.md) | The settings of each style node, and the despawn countdown. |
 | [nodes/item-lookup.md](./nodes/item-lookup.md) | The GE value, the HA value, and the tradeable flag of an item that is not the stack. |
@@ -51,72 +52,6 @@ The inventory nodes and the place nodes are in
 [charges.md](../charges.md).
 
 There is no colour constant, because no input takes a colour.
-
-## The item values
-
-The plugin reads the values of a stack once, when it appears.
-
-- The name and the prices come from the unnoted item, so a noted stack has
-  the name and the price of the item itself (see
-  [notes.md](../ground-items/notes.md)). `item.noted` tells which it is.
-- `item.gePrice` is `ItemManager.getItemPrice`. An item with no price,
-  for which `getItemPrice` gives 0, gives no value. So "GE value less
-  than 100" does not match it. `item.haPrice` is the High Alchemy price,
-  and is always a number.
-- `item.stackGeValue` and `item.stackHaValue` are the price times the
-  quantity, as a `long`, so a large stack does not overflow. With no GE
-  price, `item.stackGeValue` gives no value.
-- `item.tradeable` is `ItemComposition.isGeTradeable()` of the unnoted
-  item: yes for an item that you can sell on the Grand Exchange. Some
-  items that you cannot trade still have a price, because RuneLite gives
-  them the price of a tradeable item (see
-  [nodes/item-lookup.md](./nodes/item-lookup.md#the-facts)). So the flag
-  and the price are two tests.
-- `item.ticksToDespawn` gives the ticks left before the stack despawns, and
-  no value for a stack with no timer. An owned stack despawns one tick
-  before its despawn time, and a stack with no owner at its despawn time
-  (see [measurements.md](../ground-items/measurements.md#despawn)).
-- `item.charges` gives the charges of one item, from a table of
-  exceptions and then the number in parentheses at the end of the
-  unnoted name. For example, 0 for "Amulet of glory" and 4 for "Amulet of
-  glory(4)". An unlimited item, or an item with no known count, gives no
-  value. `item.chargesText` gives "Infinity" for an unlimited item (see
-  [charges.md](../charges.md)).
-
-Two nodes read the ownership of a stack. The editor calls them "Owned by"
-and "Ownership text". Both are under the heading Item, because each one
-reads a value of the stack and has no input.
-
-`item.ownership` ("Owned by") gives yes or no:
-
-```json
-{ "id": "owner", "type": "item.ownership", "mine": true, "group": true, "anyone": false }
-```
-
-| Option | Matches `getOwnership()` |
-| --- | --- |
-| `mine` | `OWNERSHIP_SELF` |
-| `group` | `OWNERSHIP_GROUP` |
-| `anyone` | every value, also a world spawn with no owner |
-
-`item.ownershipText` ("Ownership text") gives one word, for a label through
-`text.format`. It has no settings.
-
-| `getOwnership()` | Text |
-| --- | --- |
-| `OWNERSHIP_SELF` | `Mine` |
-| `OWNERSHIP_GROUP` | `My group` |
-| `OWNERSHIP_OTHER` | `Other player` |
-| `OWNERSHIP_NONE` | `No owner` |
-
-`Mine` and `My group` are the same words as the options of "Owned by". A
-stack with no ownership value gives no value. With `text.equals`, the word
-also makes a condition that "Owned by" cannot make, for example
-`Other player` only.
-
-A filter for one named player is not possible, because a stack does not
-say who dropped it (see
-[ownership.md](../ground-items/ownership.md#who-dropped-a-stack)).
 
 ## A missing value
 
