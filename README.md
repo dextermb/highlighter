@@ -135,28 +135,29 @@ minus the GE price of one Nature rune.
 | Rune platelegs | 38,400 | 37,400 | 864 |
 | Rune full helm | 21,120 | 20,039 | 945 |
 
+The profits in the table use a Nature rune at 136 gp.
+
 ```
-[ha]   HA value   ──▶ A ┐
-[ge]   GE value   ──▶ B ┴─ [margin] Subtract ──▶ A ┐
-[rune] Number 136 ───────────────────────────▶ B ┴─ [profit] Subtract ──┐
-                                                                         │
-[profit] ──┬──▶ A [gain]   Greater than  ◀── B [zero] Number 0          │
+[ha]   HA value                         ──▶ A ┐
+[ge]   GE value                         ──▶ B ┴─ [margin] Subtract ──▶ A ┐
+[rune] Item lookup GE value: Nature rune ─────────────────────────▶ B ┴─ [profit] Subtract
+
+[profit] ──┬──▶ A [gain]   Greater than  ◀── B [zero] Number 0
            └──▶ b [text]   Format text "{a}: alch +{b} gp"  ◀── a [name] Item name
 
-[ge]     ──▶ A [traded] Greater than  ◀── B [zero]
-
-[gain]   ──▶ a ┐
-[traded] ──▶ b ┴─ [both] And ──┬──▶ When  Text colour  #00FF00
-                               └──▶ When  Label        ◀── Text [text]
+[gain] ──┬──▶ When  Text colour  #00FF00
+         └──▶ When  Label        ◀── Text [text]
 
 Flow: Pass          State resets: At logout
 ```
 
-1. Set the **Number** in `[rune]` to the GE price of a Nature rune today.
+The `[rune]` node is the GE value node under **Item lookup**. A new one
+already names Nature rune, so it reads the price of today with no number to
+type.
 
-An item that you cannot trade has a GE value of 0. The `[traded]` node
-stops such an item from showing a false profit. A Rune full helm on the
-ground shows "Rune full helm: alch +945 gp" in green.
+An item with no GE price gives no GE value, so `[margin]` and `[profit]`
+give no value, and `[gain]` does not match. A Rune full helm on the ground
+shows "Rune full helm: alch +945 gp" in green.
 
 ## Example 4: Larran's keys on a Wilderness Slayer task
 

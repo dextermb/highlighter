@@ -81,8 +81,12 @@ pages of [decisions.md](../decisions.md).
 24. **Order and on/off are in `order.json`, next to the filters.**
     Rejected: the RuneLite config, because it moves with the RuneLite
     profile and the filter files do not, so the two could disagree.
-25. **The plugin has no config.** Each setting is in a filter file or in
-    `order.json`.
+25. **No filter setting is in the config.** Each setting of a filter is
+    in its file, and the order and on/off are in `order.json` (decision
+    24). The RuneLite config, group `highlighter`, holds only the choices
+    of the user that are not part of a filter: "Track Barrows wear"
+    (decision 95) and "Sound list in folders" (decision 107). This
+    replaces the first choice, a plugin with no config.
 
 ## The runtime
 
