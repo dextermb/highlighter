@@ -51,7 +51,8 @@ row, on the client thread.
   each pair (0 for the names, 1 for the IDs) or one pair of the list. So
   the read takes the IDs from tuple 0, 1, 2, and on, and stops at a tuple
   that throws, is empty, or gives no new ID. Both shapes give the same
-  IDs. Tests cover the two shapes.
+  IDs. Tests cover the two shapes. A test in the game on 26 December
+  2026 read the folders with this method.
 - The tree uses the parent links, not `COL_SUB_MENU`.
 
 ```
