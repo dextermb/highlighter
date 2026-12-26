@@ -57,6 +57,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | `WidgetLoaded` for the bank, deposit box, shared bank | [client-signals.md](./client-signals.md#the-bank) |
 | `getPluginDirectory()`, `Filepath`, `WatchService` | [plugin-files.md](./plugin-files.md) |
 | The sound field, `SoundNames`, Play in the editor | [editor/sound-field.md](./editor/sound-field.md) |
+| The sound folders, `SoundFolders`, `SoundTree`, `DBTableID.Synth` | [editor/sound-folders.md](./editor/sound-folders.md) |
 | Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |
 | `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
 | `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |

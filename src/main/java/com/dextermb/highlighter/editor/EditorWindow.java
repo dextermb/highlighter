@@ -4,6 +4,7 @@ import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.library.SaveResult;
+import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -41,6 +42,15 @@ public class EditorWindow extends JFrame
 		void play(int soundId, int volume);
 	}
 
+	public interface SoundFolderSource
+	{
+		SoundFolders folders();
+
+		boolean foldersShown();
+
+		void showFolders(boolean shown);
+	}
+
 	public interface StackSource
 	{
 		void current(Consumer<List<ItemValues>> done);
@@ -61,7 +71,7 @@ public class EditorWindow extends JFrame
 	private String savedJson;
 
 	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks,
-		SoundNames sounds, SoundPlayer play, Runnable closed)
+		SoundNames sounds, SoundFolderSource folders, SoundPlayer play, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
@@ -90,7 +100,7 @@ public class EditorWindow extends JFrame
 				closed.run();
 			}
 		});
-		view = new EditorView(file, sounds, new EditorView.Listener()
+		view = new EditorView(file, sounds, folders, new EditorView.Listener()
 		{
 			@Override
 			public void changed()

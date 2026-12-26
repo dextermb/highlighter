@@ -115,6 +115,19 @@ pages of [decisions.md](../decisions.md).
 106. **The slider saves on release.** Each save loads the filter again
     for the status line and the preview. So a drag saves one time, not
     one time for each step.
+107. **The sound list can show folders.** A toggle in the list changes it
+    from a flat list to the folders of the game, and back. The toggle is
+    in the list, not in the plugin settings, so the user sees it where
+    the choice matters.
+108. **The plugin reads the folders in the game, one time.** It reads the
+    `Synth` table on the client thread when an editor first opens.
+    Rejected: a resource file made from the cache, because the folders
+    change with each game update.
+109. **The folder names stay as the game gives them.** A name such as
+    `grandexchange` has no spaces. Rejected: a hand list of readable
+    names, because 668 names need care at each game update.
+110. **A search stays flat.** A match list with folder rows is hard to
+    read, and a user who types already knows the name.
 
 ## Groups
 

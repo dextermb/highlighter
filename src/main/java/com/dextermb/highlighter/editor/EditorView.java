@@ -66,6 +66,7 @@ class EditorView extends JPanel
 
 	private final Listener listener;
 	private final SoundNames sounds;
+	private final EditorWindow.SoundFolderSource folders;
 	private final Palette palette;
 	private final JScrollPane scroll = new JScrollPane();
 	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
@@ -87,11 +88,12 @@ class EditorView extends JPanel
 	private String message;
 	private String hint;
 
-	EditorView(String file, SoundNames sounds, Listener listener)
+	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, Listener listener)
 	{
 		super(new BorderLayout());
 		this.listener = listener;
 		this.sounds = sounds;
+		this.folders = folders;
 		setBackground(Theme.WINDOW);
 		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
 		add(toolbar(), BorderLayout.NORTH);
@@ -589,7 +591,7 @@ class EditorView extends JPanel
 		JPanel field = column();
 		field.add(Theme.left(Theme.label("Sound", Theme.MUTED, Font.PLAIN, 12)));
 		field.add(Box.createVerticalStrut(6));
-		field.add(Theme.left(new SoundField(sounds, sound -> listener.play(sound, SoundVolume.toClient(volume(id))), value.getAsInt(), text -> applySetting(id, key, value, text))));
+		field.add(Theme.left(new SoundField(sounds, folders, sound -> listener.play(sound, SoundVolume.toClient(volume(id))), value.getAsInt(), text -> applySetting(id, key, value, text))));
 		return field;
 	}
 
