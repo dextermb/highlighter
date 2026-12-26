@@ -14,14 +14,31 @@ final class FakeSynth
 
 	private final Map<String, Object[]> table = new HashMap<>();
 	private final List<Integer> rows = new ArrayList<>();
+	private boolean pairs;
+
+	FakeSynth eachTupleIsOnePair()
+	{
+		pairs = true;
+		return this;
+	}
 
 	FakeSynth row(int row, String name, Object[] folders, Object[] sounds, Object[] parent)
 	{
 		rows.add(row);
 		table.put(row + "/" + DBTableID.Synth.COL_NAME + "/0", new Object[]{name});
 		table.put(row + "/" + DBTableID.Synth.COL_SUB_MENU + "/0", folders);
-		table.put(row + "/" + DBTableID.Synth.COL_SYNTH + "/0", Arrays.stream(sounds).map(id -> "synth_" + id).toArray());
-		table.put(row + "/" + DBTableID.Synth.COL_SYNTH + "/1", sounds);
+		if (pairs)
+		{
+			for (int i = 0; i < sounds.length; i++)
+			{
+				table.put(row + "/" + DBTableID.Synth.COL_SYNTH + "/" + i, new Object[]{"synth_" + sounds[i], sounds[i]});
+			}
+		}
+		else
+		{
+			table.put(row + "/" + DBTableID.Synth.COL_SYNTH + "/0", Arrays.stream(sounds).map(id -> "synth_" + id).toArray());
+			table.put(row + "/" + DBTableID.Synth.COL_SYNTH + "/1", sounds);
+		}
 		table.put(row + "/" + DBTableID.Synth.COL_PARENT_DIRECTORY + "/0", parent);
 		return this;
 	}
@@ -37,6 +54,19 @@ final class FakeSynth
 	SoundFolders read()
 	{
 		return SoundFolders.read(rows, (row, column, tuple) -> table.getOrDefault(row + "/" + column + "/" + tuple, new Object[0]), NAMES);
+	}
+
+	SoundFolders readLikeTheClient()
+	{
+		return SoundFolders.read(rows, (row, column, tuple) ->
+		{
+			Object[] value = table.get(row + "/" + column + "/" + tuple);
+			if (value == null || value.length == 0)
+			{
+				throw new NullPointerException("Cannot load from object array");
+			}
+			return value;
+		}, NAMES);
 	}
 
 	static List<String> names(List<SoundFolder> folders)

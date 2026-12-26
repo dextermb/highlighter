@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -12,6 +13,8 @@ import net.runelite.api.gameval.DBTableID;
 public final class SoundFolders
 {
 	public static final String NO_FOLDER = "No folder";
+
+	private static final int MAX_TUPLES = 5000;
 
 	private final SoundFolder top;
 
@@ -27,22 +30,15 @@ public final class SoundFolders
 		List<Integer> roots = new ArrayList<>();
 		for (int row : rows)
 		{
-			Object[] name = field.get(row, DBTableID.Synth.COL_NAME, 0);
+			Object[] name = value(field, row, DBTableID.Synth.COL_NAME, 0);
 			SoundFolder folder = new SoundFolder(name != null && name.length > 0 ? String.valueOf(name[0]) : "");
-			Object[] sounds = field.get(row, DBTableID.Synth.COL_SYNTH, 1);
-			if (sounds != null)
+			for (int id : soundIds(field, row))
 			{
-				for (Object id : sounds)
-				{
-					if (id instanceof Integer)
-					{
-						folder.sounds().add(sound(names, (Integer) id));
-					}
-				}
+				folder.sounds().add(sound(names, id));
 			}
 			folder.sounds().sort(Comparator.comparingInt(Sound::getId));
 			folders.put(row, folder);
-			Object[] parent = field.get(row, DBTableID.Synth.COL_PARENT_DIRECTORY, 0);
+			Object[] parent = value(field, row, DBTableID.Synth.COL_PARENT_DIRECTORY, 0);
 			if (parent != null && parent.length > 0 && parent[0] instanceof Integer)
 			{
 				children.computeIfAbsent((Integer) parent[0], key -> new ArrayList<>()).add(row);
@@ -101,6 +97,44 @@ public final class SoundFolders
 	{
 		folder.getSounds().forEach(sound -> held.add(sound.getId()));
 		folder.getFolders().forEach(each -> collect(each, held));
+	}
+
+	private static Set<Integer> soundIds(DbField field, int row)
+	{
+		Set<Integer> ids = new LinkedHashSet<>();
+		for (int tuple = 0; tuple < MAX_TUPLES; tuple++)
+		{
+			Object[] values = value(field, row, DBTableID.Synth.COL_SYNTH, tuple);
+			if (values == null || values.length == 0)
+			{
+				break;
+			}
+			int before = ids.size();
+			for (Object id : values)
+			{
+				if (id instanceof Integer)
+				{
+					ids.add((Integer) id);
+				}
+			}
+			if (tuple > 0 && ids.size() == before)
+			{
+				break;
+			}
+		}
+		return ids;
+	}
+
+	private static Object[] value(DbField field, int row, int column, int tupleIndex)
+	{
+		try
+		{
+			return field.get(row, column, tupleIndex);
+		}
+		catch (RuntimeException e)
+		{
+			return null;
+		}
 	}
 
 	private static Sound sound(SoundNames names, int id)
