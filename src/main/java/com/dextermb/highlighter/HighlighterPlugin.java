@@ -10,7 +10,10 @@ import com.dextermb.highlighter.filter.FilterState;
 import com.dextermb.highlighter.filter.FilterStates;
 import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.item.ItemNames;
+import com.dextermb.highlighter.npc.NpcName;
+import com.dextermb.highlighter.npc.NpcNames;
 import com.dextermb.highlighter.tracker.InventoryStyles;
 import com.dextermb.highlighter.filter.Ownership;
 import com.dextermb.highlighter.filter.Place;
@@ -31,6 +34,7 @@ import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.tracker.Alerts;
 import com.dextermb.highlighter.tracker.Despawn;
+import com.dextermb.highlighter.tracker.NpcTracker;
 import com.dextermb.highlighter.tracker.StackTracker;
 import com.dextermb.highlighter.tracker.TrackedStack;
 import com.dextermb.highlighter.tracker.SavedWear;
@@ -78,6 +82,9 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.NpcChanged;
+import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.events.ItemQuantityChanged;
@@ -100,16 +107,26 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.slayer.SlayerPlugin;
+import net.runelite.client.plugins.slayer.SlayerPluginService;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
+import net.runelite.client.callback.Hooks;
+import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
+import net.runelite.api.Renderable;
+import net.runelite.api.WorldView;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.GameEventManager;
 import net.runelite.client.util.Text;
 import net.runelite.client.util.ImageUtil;
 
 @Slf4j
+@PluginDependency(SlayerPlugin.class)
 @PluginDescriptor(
 	name = "Highlighter",
 	internalName = "highlighter"
@@ -118,6 +135,7 @@ public class HighlighterPlugin extends Plugin
 {
 	private static final long POLL_SECONDS = 1;
 	private static final long SAVE_SECONDS = 60;
+	private static final int NPC_NAMES_EACH_FRAME = 1000;
 
 	@Inject
 	private Client client;
@@ -155,6 +173,15 @@ public class HighlighterPlugin extends Plugin
 	@Inject
 	private ClientToolbar clientToolbar;
 
+	@Inject
+	private Hooks hooks;
+
+	@Inject
+	private ModelOutlineRenderer modelOutlineRenderer;
+
+	@Inject
+	private SlayerPluginService slayer;
+
 	private ScheduledExecutorService executor;
 	private ScheduledFuture<?> poll;
 	private ScheduledFuture<?> save;
@@ -168,6 +195,9 @@ public class HighlighterPlugin extends Plugin
 	private int checkTick;
 	private boolean wearChanged;
 	private StackTracker<TileItem, Tile> tracker;
+	private NpcTracker<NPC> npcs;
+	private NpcOverlay npcOverlay;
+	private final Hooks.RenderableDrawListener hideNpcs = this::shouldDraw;
 	private FilterStates states;
 	private List<FilterGroup> groups = Collections.emptyList();
 	private Beams beams;
@@ -182,6 +212,9 @@ public class HighlighterPlugin extends Plugin
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
 	private SoundNames soundNames;
 	private ItemNames itemNames;
+	private NpcNames npcNames;
+	private boolean npcNamesAsked;
+	private final List<Runnable> npcNamesWaiting = new ArrayList<>();
 	private PluginItemLookup lookup;
 	private volatile SoundFolders soundFolders;
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
@@ -218,6 +251,10 @@ public class HighlighterPlugin extends Plugin
 				notifier.notify(message);
 			}
 		});
+		npcs = new NpcTracker<>(new FilterEngine(lookup));
+		npcOverlay = new NpcOverlay(client, modelOutlineRenderer, () -> npcs);
+		overlayManager.add(npcOverlay);
+		hooks.registerRenderableDrawListener(hideNpcs);
 		beams = new Beams(client);
 		overlay = new HighlighterOverlay(client, itemManager, () -> tracker);
 		overlayManager.add(overlay);
@@ -269,6 +306,8 @@ public class HighlighterPlugin extends Plugin
 		eventBus.unregister(wearLog);
 		overlayManager.remove(overlay);
 		overlayManager.remove(inventoryOverlay);
+		overlayManager.remove(npcOverlay);
+		hooks.unregisterRenderableDrawListener(hideNpcs);
 		clientToolbar.removeNavigation(navigationButton);
 		SwingUtilities.invokeLater(() ->
 		{
@@ -340,6 +379,7 @@ public class HighlighterPlugin extends Plugin
 			}
 			groups = enabled;
 			tracker.groupsChanged(enabled);
+			npcs.groupsChanged(enabled);
 			inventoryStyles.setGroups(enabled);
 			beams.update(tracker.stacks());
 		});
@@ -487,6 +527,73 @@ public class HighlighterPlugin extends Plugin
 		});
 	}
 
+	private EditorWindow.NpcSource npcSource()
+	{
+		return new EditorWindow.NpcSource()
+		{
+			@Override
+			public NpcNames names()
+			{
+				if (npcNames == null)
+				{
+					npcNames = NpcNames.load();
+				}
+				return npcNames;
+			}
+
+			@Override
+			public void named(Runnable done)
+			{
+				if (npcNamesAsked && npcNamesWaiting.isEmpty())
+				{
+					return;
+				}
+				npcNamesWaiting.add(done);
+				if (!npcNamesAsked)
+				{
+					npcNamesAsked = true;
+					List<Integer> ids = names().ids();
+					clientThread.invoke(() -> readNpcNames(ids, 0, new ArrayList<>()));
+				}
+			}
+
+			@Override
+			public void scene(Consumer<List<NpcValues>> done)
+			{
+				clientThread.invoke(() ->
+				{
+					List<NpcValues> scene = new ArrayList<>(npcs.currentValues());
+					SwingUtilities.invokeLater(() -> done.accept(scene));
+				});
+			}
+		};
+	}
+
+	private void readNpcNames(List<Integer> ids, int from, List<NpcName> read)
+	{
+		int to = Math.min(ids.size(), from + NPC_NAMES_EACH_FRAME);
+		for (int id : ids.subList(from, to))
+		{
+			NPCComposition definition = client.getNpcDefinition(id);
+			if (definition != null)
+			{
+				read.add(new NpcName(id, definition.getName(), definition.getCombatLevel(), null));
+			}
+		}
+		if (to < ids.size())
+		{
+			clientThread.invokeLater(() -> readNpcNames(ids, to, read));
+			return;
+		}
+		SwingUtilities.invokeLater(() ->
+		{
+			npcNames = npcNames.named(read);
+			List<Runnable> waiting = new ArrayList<>(npcNamesWaiting);
+			npcNamesWaiting.clear();
+			waiting.forEach(Runnable::run);
+		});
+	}
+
 	private EditorWindow.ItemSource itemSource()
 	{
 		return new EditorWindow.ItemSource()
@@ -557,7 +664,7 @@ public class HighlighterPlugin extends Plugin
 			values.addAll(inventoryItems());
 			ItemLookup snapshot = ItemLookup.snapshot(lookup, lookupIds);
 			SwingUtilities.invokeLater(() -> done.accept(values, snapshot));
-		}), names, soundFolderSource(), itemSource(), this::playFromEditor, () ->
+		}), names, soundFolderSource(), itemSource(), npcSource(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
 			panel.showOpen(editors.keySet());
@@ -712,6 +819,7 @@ public class HighlighterPlugin extends Plugin
 				{
 					states.loaded(account, saved);
 					tracker.groupsChanged(groups);
+					npcs.groupsChanged(groups);
 					beams.update(tracker.stacks());
 				});
 			}
@@ -731,7 +839,12 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged gameStateChanged)
 	{
-		if (gameStateChanged.getGameState() == GameState.LOGIN_SCREEN)
+		GameState state = gameStateChanged.getGameState();
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
+		{
+			npcs.clear();
+		}
+		if (state == GameState.LOGIN_SCREEN)
 		{
 			states.clear(StateScope.LOGOUT);
 			tracker.groupsChanged(groups);
@@ -746,6 +859,7 @@ public class HighlighterPlugin extends Plugin
 		{
 			states.clear(StateScope.BANK);
 			tracker.groupsChanged(groups);
+			npcs.groupsChanged(groups);
 			beams.update(tracker.stacks());
 		}
 	}
@@ -777,9 +891,40 @@ public class HighlighterPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onNpcSpawned(NpcSpawned event)
+	{
+		NPC npc = event.getNpc();
+		WorldView view = npc.getWorldView();
+		npcs.spawned(npc, view == null ? -1 : view.getId(), npcValues(npc));
+	}
+
+	@Subscribe
+	public void onNpcChanged(NpcChanged event)
+	{
+		npcs.changed(event.getNpc(), npcValues(event.getNpc()));
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned event)
+	{
+		npcs.despawned(event.getNpc());
+	}
+
+	private NpcValues npcValues(NPC npc)
+	{
+		return NpcRead.values(npc, slayer.getTargets().contains(npc));
+	}
+
+	private boolean shouldDraw(Renderable renderable, boolean drawingUI)
+	{
+		return !(renderable instanceof NPC) || !npcs.isHidden((NPC) renderable);
+	}
+
+	@Subscribe
 	public void onWorldViewUnloaded(WorldViewUnloaded event)
 	{
 		tracker.worldViewUnloaded(event.getWorldView().getId());
+		npcs.worldViewUnloaded(event.getWorldView().getId());
 		beams.update(tracker.stacks());
 	}
 
@@ -802,6 +947,7 @@ public class HighlighterPlugin extends Plugin
 			}
 		}
 		tracker.tick(client.getTickCount());
+		npcs.tick(this::npcValues);
 		inventoryStyles.clear();
 		beams.update(tracker.stacks());
 	}

@@ -65,6 +65,23 @@ To make the file again for a new RuneLite version:
 The plugin does not make the file at build time (see
 [decisions/editor.md](./decisions/editor.md#the-sound-field)).
 
+## The NPC names
+
+`src/main/resources/com/dextermb/highlighter/npc/npcs.tsv` holds one line
+for each NPC: the ID, a tab, and the name of the constant in
+`net.runelite.api.gameval.NpcID`. The NPC field shows these names (see
+[npcs.md](./npcs.md)).
+
+To make the file again for a new RuneLite version:
+
+1. Run `./gradlew test`, so that Gradle downloads the new `runelite-api`
+   jar.
+2. Run `./scripts/npc-names.sh`. It works as `sound-names.sh` does. To use
+   a different jar, give its path as the first argument.
+3. Run `./gradlew test`. `NpcNamesTest` checks the file against
+   constants of `NpcID`, and against the count of 17,005 NPCs. If the new
+   jar has a different count, change the count in the test.
+
 ## The logs
 
 `src/test/resources/logback-test.xml` sets the log levels of the

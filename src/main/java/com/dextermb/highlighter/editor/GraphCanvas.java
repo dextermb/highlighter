@@ -77,6 +77,8 @@ class GraphCanvas extends JPanel implements Scrollable
 		HEADINGS.put("State", new Color(0x7fd1e0));
 		HEADINGS.put("Style and menu", new Color(0xe879b9));
 		HEADINGS.put("Inventory", new Color(0xd8a657));
+		HEADINGS.put("NPC", new Color(0xef7d63));
+		HEADINGS.put("NPC style", new Color(0xf5b19f));
 	}
 
 	private final Graph graph;

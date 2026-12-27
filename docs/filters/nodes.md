@@ -16,6 +16,7 @@ editor uses for a new node.
 | [nodes/text.md](./nodes/text.md) | How the text nodes match, the group of a regex group, the limit on a regular expression, and the format node. |
 | [nodes/style.md](./nodes/style.md) | The settings of each style node, and the despawn countdown. |
 | [nodes/item-lookup.md](./nodes/item-lookup.md) | The GE value, the HA value, and the tradeable flag of an item that is not the stack. |
+| [../npcs.md](../npcs.md) | The NPC values, the NPC styles, and the subject of a run. |
 
 ## The ports
 
@@ -45,9 +46,13 @@ editor uses for a new node.
 | menu | `menu.deprioritise`, `menu.prioritise`, `menu.mute`, `menu.textColour` | `when`: boolean | none |
 | inventory | `inventory.outline` | `when`: boolean | none |
 | inventory | `inventory.label` | `when`: boolean, `text`: text | none |
+| NPC values | `npc.name`, `npc.id`, `npc.level`, `npc.size` | none | text or number |
+| NPC flags | `npc.follower`, `npc.dead`, `npc.slayerTask`, and `npc.match` with the setting `npc` | none | boolean |
+| NPC style | `npc.outline`, `npc.tile`, `npc.hide` | `when`: boolean | none |
 
 The inventory nodes and the place nodes are in
-[inventory.md](../inventory.md). `item.charges`, `item.chargesText`,
+[inventory.md](../inventory.md). The NPC nodes are in
+[npcs.md](../npcs.md). `item.charges`, `item.chargesText`,
 `item.canHaveCharges`, and `item.canDegrade` are in
 [charges.md](../charges.md).
 
@@ -95,6 +100,7 @@ shows it as the checkbox "No value gives 0".
 | `item.charges`, `item.chargesText` | the item has no known count |
 | `state.variable` | no stack has set it |
 | `text.toNumber` | the text is not a whole number |
+| `npc.level` | the NPC has level 0 |
 | `text.fromNumber` | the input has no value |
 | `math.add`, `math.subtract`, `math.multiply`, `math.minimum`, `math.maximum` | an input has no value |
 | `math.divide` | an input has no value, or the divide is by 0 |

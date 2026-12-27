@@ -8,23 +8,24 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | Package | Holds | RuneLite or Swing types |
 | --- | --- | --- |
 | `filter` | The loader, the nodes, the engine, `Display`, the state | none |
-| `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts`, `InventoryStyles` | none |
+| `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts`, `InventoryStyles`, `NpcTracker` | none |
 | `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
 | `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | `sound` | `SoundNames`: the name of each sound ID, and the search | none |
 | `item` | `ItemNames`: the name of each item of the price table, and the search | none |
-| root | `HighlighterPlugin`, `HighlighterConfig`, the two overlays, `OutlineCache`, the beams, the panel and `PanelActions`, `FilepathStore`, `PluginItemLookup`, `Places`, `WearLog`, and the menu helpers `MenuHover`, `MenuOrder`, and `MenuText` | yes |
+| `npc` | `NpcNames`: the gameval name, the name, and the level of each NPC, and the search | none |
+| root | `HighlighterPlugin`, `HighlighterConfig`, the three overlays, `NpcRead`, `NpcTileArea`, `OutlineCache`, the beams, the panel and `PanelActions`, `FilepathStore`, `PluginItemLookup`, `Places`, `WearLog`, and the menu helpers `MenuHover`, `MenuOrder`, and `MenuText` | yes |
 
-The packages `filter`, `tracker`, `library`, `sound`, and `item`, and the
+The packages `filter`, `tracker`, `library`, `sound`, `item`, and `npc`, and the
 model classes of `editor`, have unit tests. Each takes its boundaries as
 parameters: the tracker gets the key and the location as type parameters,
 and the library gets a `FileStore`. The tests use `MemoryStore` for the
 files.
 
 In the root package, `OutlineCache`, `Places`, `MenuHover`, `MenuOrder`,
-and `MenuText` have unit tests. `OutlineCache` takes its loader as a
-parameter, and the other four take plain values. The Swing classes and the
+`MenuText`, `NpcRead`, and `NpcTileArea` have unit tests. `OutlineCache`
+takes its loader as a parameter, and the others take plain values. The Swing classes and the
 rest of the root package have no unit tests, and only a test in the game
 can check them. `HighlighterPluginTest` is not a unit test. It starts the
 development client (see [development.md](./development.md)).
@@ -41,18 +42,21 @@ development client (see [development.md](./development.md)).
 | Play in the editor | the client thread, through `clientThread.invoke()` |
 | An item lookup value (`PluginItemLookup`) | the client thread. The preview gets a copy, `ItemLookup.snapshot`, made on the client thread |
 | The names of the item field, `ItemNames` | the Swing thread, from `ItemManager.search`. The name of a typed ID comes from the client thread |
+| The names of the NPC field, `NpcNames` | the Swing thread, from `npcs.tsv`. The client names come from the client thread, 1,000 for each frame (see [editor/npc-field.md](./editor/npc-field.md#the-names)) |
+| The hide of an NPC, the NPC overlay | the client thread, from the sets that `NpcTracker` keeps |
 
 - `FilterLibrary` runs on the executor only, so it has no locks. Each
   sidebar action goes to the executor too.
-- `StackTracker` and `FilterStates` run on the client thread only.
+- `StackTracker`, `NpcTracker`, and `FilterStates` run on the client
+  thread only.
 - A filter delete goes to the client thread first, to remove the state
   from memory, then to the executor, to delete the files (see
   [editor/file-actions.md](./editor/file-actions.md#delete-filter)).
 - After each change of the library, `publish()` sends a `GroupRow` for
   each group to the panel on the Swing thread, and the enabled filters of
   each group (`FilterLibrary.enabledGroups()`) to the tracker on the
-  client thread, through `StackTracker.groupsChanged` and
-  `InventoryStyles.setGroups`.
+  client thread, through `StackTracker.groupsChanged`,
+  `NpcTracker.groupsChanged`, and `InventoryStyles.setGroups`.
 - The first editor window reads `sounds.tsv` from the plugin jar, on the
   Swing thread. The plugin keeps the names after that. The file is in the
   jar, not on the disk, so the read does not go through `Filepath`.
@@ -70,8 +74,10 @@ ItemSpawned          ──▶ tracker.spawned(item, worldViewId, tile, values, 
 ItemQuantityChanged  ──▶ tracker.quantityChanged(item, newQuantity)
 ItemDespawned        ──▶ tracker.despawned(item)
 WorldViewUnloaded    ──▶ tracker.worldViewUnloaded(worldViewId)
-GameTick             ──▶ tracker.tick(tickCount), inventoryStyles.clear()
+GameTick             ──▶ tracker.tick(tickCount), npcs.tick(NpcRead::values), inventoryStyles.clear()
 GameStateChanged     ──▶ LOGIN_SCREEN: clear logout state, run the filters again
+                         LOGIN_SCREEN or HOPPING: npcs.clear()
+NpcSpawned, NpcChanged, NpcDespawned ──▶ npcs (see npcs.md)
 WidgetLoaded         ──▶ a bank group: clear bank state, run the filters again
 RuneScapeProfileChanged ──▶ save the old account, load the new one
 MenuEntryAdded       ──▶ a ground item entry of a stack with "move down": move it down
@@ -96,6 +102,8 @@ BeforeRender         ──▶ menu open: colour each kept entry that the mouse 
   despawn, or `null` with no timer. The despawn countdown uses both (see
   [filters/nodes/style.md](./filters/nodes/style.md#the-despawn-countdown)).
 - After each event, `Beams.update` makes or removes the loot beams.
+- The NPC events, the draw listener that hides an NPC, and
+  `NpcOverlay` are in [npcs.md](./npcs.md#the-data-flow).
 
 ## The result once, at each change
 

@@ -219,4 +219,30 @@ public class NodeLabelsTest
 		assertEquals("Item", NodeLabels.heading("item.tradeable"));
 		assertEquals("Yes / no", NodeLabels.output("item.tradeable"));
 	}
+
+	@Test
+	public void theNpcNodesHaveWordNamesUnderTwoHeadings()
+	{
+		Map<String, List<String>> palette = NodeLabels.palette(NodeCatalog.types(), "");
+
+		assertEquals(Arrays.asList("npc.dead", "npc.follower", "npc.id", "npc.level", "npc.match", "npc.name", "npc.size", "npc.slayerTask"),
+			palette.get("NPC"));
+		assertEquals(Arrays.asList("npc.hide", "npc.outline", "npc.tile"), palette.get("NPC style"));
+		List<String> headings = new ArrayList<>(palette.keySet());
+		assertEquals(headings.indexOf("Item lookup") + 1, headings.indexOf("NPC"));
+		assertEquals(headings.indexOf("Inventory") + 1, headings.indexOf("NPC style"));
+		assertEquals("NPC name", NodeLabels.name("npc.name"));
+		assertEquals("NPC id", NodeLabels.name("npc.id"));
+		assertEquals("NPC level", NodeLabels.name("npc.level"));
+		assertEquals("NPC size", NodeLabels.name("npc.size"));
+		assertEquals("Follower", NodeLabels.name("npc.follower"));
+		assertEquals("Dead", NodeLabels.name("npc.dead"));
+		assertEquals("Slayer task", NodeLabels.name("npc.slayerTask"));
+		assertEquals("Match NPC", NodeLabels.name("npc.match"));
+		assertEquals("NPC outline", NodeLabels.name("npc.outline"));
+		assertEquals("NPC tile", NodeLabels.name("npc.tile"));
+		assertEquals("Hide NPC", NodeLabels.name("npc.hide"));
+		assertEquals("Match", NodeLabels.output("npc.match"));
+		assertEquals("South west true tile", NodeLabels.choice("southWestTrueTile"));
+	}
 }

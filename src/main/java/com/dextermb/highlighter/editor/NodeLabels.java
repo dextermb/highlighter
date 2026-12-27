@@ -13,11 +13,13 @@ import java.util.Map;
 final class NodeLabels
 {
 	private static final List<String> HEADINGS = Arrays.asList(
-		"Place", "Item", "Item lookup", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory");
+		"Place", "Item", "Item lookup", "NPC", "Constant", "Compare", "Logic", "Text", "Math", "State", "Style and menu", "Inventory",
+		"NPC style");
 	private static final Map<String, String> NAMES = new HashMap<>();
 	private static final Map<String, String> SYMBOLS = new HashMap<>();
 	private static final List<String> PLACES = Arrays.asList(
 		"item.onGround", "item.inBank", "item.inInventory", "item.equipped");
+	private static final List<String> NPC_STYLES = Arrays.asList("npc.outline", "npc.tile", "npc.hide");
 
 	static
 	{
@@ -92,6 +94,17 @@ final class NodeLabels
 		name("menu.textColour", "Menu text colour");
 		name("inventory.outline", "Inventory outline");
 		name("inventory.label", "Inventory label");
+		name("npc.name", "NPC name");
+		name("npc.id", "NPC id");
+		name("npc.level", "NPC level");
+		name("npc.size", "NPC size");
+		name("npc.follower", "Follower");
+		name("npc.dead", "Dead");
+		name("npc.slayerTask", "Slayer task");
+		name("npc.match", "Match NPC");
+		name("npc.outline", "NPC outline");
+		name("npc.tile", "NPC tile");
+		name("npc.hide", "Hide NPC");
 	}
 
 	static
@@ -145,6 +158,8 @@ final class NodeLabels
 				return "State";
 			case "inventory":
 				return "Inventory";
+			case "npc":
+				return NPC_STYLES.contains(type) ? "NPC style" : "NPC";
 			default:
 				return "Style and menu";
 		}
@@ -198,7 +213,7 @@ final class NodeLabels
 			return "Result";
 		}
 		String outputType = NodeCatalog.outputType(type);
-		if ("boolean".equals(outputType) && ("Text".equals(heading) || "item.ownership".equals(type)))
+		if ("boolean".equals(outputType) && ("Text".equals(heading) || "item.ownership".equals(type) || "npc.match".equals(type)))
 		{
 			return "Match";
 		}

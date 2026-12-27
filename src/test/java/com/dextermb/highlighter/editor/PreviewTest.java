@@ -3,6 +3,7 @@ package com.dextermb.highlighter.editor;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.filter.Place;
 import com.google.gson.Gson;
 import java.awt.Color;
@@ -135,5 +136,28 @@ public class PreviewTest
 		assertEquals(Arrays.asList(
 			"Nature rune x10: text colour #FF00FF, label 'rune!'",
 			"Nature rune x10 (inventory): text colour #FF00FF, label 'rune!'"), lines);
+	}
+
+	@Test
+	public void eachNpcGetsOneLineAfterTheItemsWithItsNpcStyles()
+	{
+		String json = ("{'format': 1, 'name': 'Goblins', 'flow': 'pass', 'stateScope': 'session',"
+			+ "'nodes': [{'id': 'name', 'type': 'npc.name'}, {'id': 'goblin', 'type': 'text.wildcard', 'pattern': 'goblin*'},"
+			+ "{'id': 'outline', 'type': 'npc.outline', 'colour': '#FF6A3D', 'width': 3, 'feather': 0},"
+			+ "{'id': 'tile', 'type': 'npc.tile', 'shape': 'trueTile', 'outlineColour': '#00FF00', 'fillColour': '#00FF00',"
+			+ " 'fillOpacity': 20, 'width': 2},"
+			+ "{'id': 'hide', 'type': 'npc.hide'}],"
+			+ "'connections': [{'from': 'name.out', 'to': 'goblin.text'}, {'from': 'goblin.out', 'to': 'outline.when'},"
+			+ "{'from': 'goblin.out', 'to': 'tile.when'}, {'from': 'goblin.out', 'to': 'hide.when'}]}").replace('\'', '"');
+
+		List<Preview.Line> lines = Preview.lines(loader, engine, json,
+			Arrays.asList(ItemValues.builder().name("Bones").quantity(1).build()),
+			Arrays.asList(NpcValues.builder().id(3028).name("Goblin").level(5).size(1).build(),
+				NpcValues.builder().id(1613).name("Banker").size(1).build()));
+
+		assertEquals(Arrays.asList(
+			new Preview.Line("Bones", "no style", null, false),
+			new Preview.Line("Goblin, level 5 (NPC)", "NPC outline #FF6A3D 3px, NPC tile #00FF00 true tile, hide NPC", null, false),
+			new Preview.Line("Banker (NPC)", "no style", null, false)), lines);
 	}
 }

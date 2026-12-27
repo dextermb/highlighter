@@ -3,8 +3,9 @@
 This folder is the specification of the Highlighter plugin and of the
 RuneLite facts that it depends on. Each page tells what is true today.
 
-The plugin highlights ground items with filters. Each filter is a node
-graph, kept as a JSON file, that the user builds in an editor window.
+The plugin highlights ground items, inventory items, and NPCs with
+filters. Each filter is a node graph, kept as a JSON file, that the user
+builds in an editor window.
 
 ## Find a page
 
@@ -13,6 +14,7 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | [filters/README.md](./filters/README.md) | How a filter runs, the file format, the nodes, and state. It has its own index. |
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
 | [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
+| [npcs.md](./npcs.md) | The NPC nodes, the subject of a run, the tile shapes, Hide NPC, and the NPC tracker. |
 | [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, a measurement by a tester, why the name rule, and the charge lists. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, the colour field, save and close, and the preview. It has its own index. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
@@ -66,6 +68,12 @@ graph, kept as a JSON file, that the user builds in an editor window.
 | The sound folders, `SoundFolders`, `SoundTree`, `DBTableID.Synth` | [editor/sound-folders.md](./editor/sound-folders.md) |
 | Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |
 | `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
+| `npc.name`, `npc.id`, `npc.level`, `npc.match`, `npc.outline`, `npc.tile`, `npc.hide`, `NpcValues` | [npcs.md](./npcs.md#the-nodes) |
+| A load error "gives an NPC value", the subject of a run, a stop for an NPC | [npcs.md](./npcs.md#the-subject-of-a-run) |
+| `NpcTracker`, `NpcOverlay`, `NpcRead`, `RenderableDrawListener`, `NpcSpawned`, `NpcChanged` | [npcs.md](./npcs.md#the-data-flow) |
+| `npc.slayerTask`, `SlayerPluginService`, `@PluginDependency`, varps `SLAYER_COUNT` and `SLAYER_TARGET` | [npcs.md](./npcs.md#the-slayer-task) |
+| The NPC field, `NpcNames`, `NpcRows`, `getNpcDefinition` | [editor/npc-field.md](./editor/npc-field.md) |
+| `npcs.tsv`, `scripts/npc-names.sh` | [development.md](./development.md#the-npc-names) |
 | `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |
 
 ## The labels
