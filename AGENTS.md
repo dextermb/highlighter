@@ -163,6 +163,7 @@ New high-end PvM boss plugins are not accepted as a blanket policy.
 - No injecting input events, including mouse and keyboard events
 - No autotyping — plugins must not programmatically insert text into the chatbox input (includes pasting, shorthand expansion)
 - No modifying outgoing chat messages after the user sends them
+- Do not name `java.awt.Robot`, `java.awt.KeyboardFocusManager`, `dispatchEvent(`, or `getSystemEventQueue` in the plugin source, even only to read a value. The reviewer bot of the plugin hub flags each name as input automation, and blocks the pull request (plugin-hub #23259). To find out whether a component has the focus, ask the component with `hasFocus()`. To move the focus, use `requestFocusInWindow()`, `transferFocus()`, or `transferFocusBackward()`. `HubRulesTest` fails the build when a source file names one of these.
 
 ## Data & Privacy Restrictions
 
