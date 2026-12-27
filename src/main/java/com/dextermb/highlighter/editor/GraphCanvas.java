@@ -298,6 +298,12 @@ class GraphCanvas extends JPanel implements Scrollable
 		changed.run();
 	}
 
+	Point visibleCentre()
+	{
+		Rectangle visible = getVisibleRect();
+		return new Point((int) (visible.getCenterX() / zoom) - WIDTH / 2, (int) (visible.getCenterY() / zoom) - HEADER);
+	}
+
 	Point visibleOrigin()
 	{
 		Rectangle visible = getVisibleRect();

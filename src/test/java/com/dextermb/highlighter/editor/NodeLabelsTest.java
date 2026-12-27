@@ -262,4 +262,12 @@ public class NodeLabelsTest
 		assertEquals("Yes / no", NodeLabels.typeName("boolean"));
 		assertEquals("Any", NodeLabels.typeName("any"));
 	}
+
+	@Test
+	public void aSearchNamesItsTextAndCountsTheNodesThatMatch()
+	{
+		assertEquals("6 nodes have \u201cvalue\u201d in the name.", NodeLabels.found(6, "value"));
+		assertEquals("1 node has \u201cmatch\u201d in the name.", NodeLabels.found(1, "match"));
+		assertEquals("No node has \u201crune\u201d in the name.", NodeLabels.found(0, "rune"));
+	}
 }

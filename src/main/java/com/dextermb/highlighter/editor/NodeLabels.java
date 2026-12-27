@@ -233,6 +233,16 @@ final class NodeLabels
 		return "boolean".equals(outputType) ? "Yes / no" : "";
 	}
 
+	static String found(int count, String query)
+	{
+		String quoted = "\u201c" + query.trim() + "\u201d";
+		if (count == 0)
+		{
+			return "No node has " + quoted + " in the name.";
+		}
+		return count == 1 ? "1 node has " + quoted + " in the name." : count + " nodes have " + quoted + " in the name.";
+	}
+
 	static String typeName(String type)
 	{
 		if ("text".equals(type))

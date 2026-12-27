@@ -114,7 +114,7 @@ class EditorView extends JPanel
 		this.items = items;
 		this.npcs = npcs;
 		setBackground(Theme.WINDOW);
-		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
+		palette = new Palette(type -> canvas.add(type, canvas.visibleCentre()));
 		add(toolbar(), BorderLayout.NORTH);
 		JPanel body = new JPanel(new BorderLayout());
 		body.add(palette, BorderLayout.WEST);
