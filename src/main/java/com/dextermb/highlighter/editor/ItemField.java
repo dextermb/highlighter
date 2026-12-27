@@ -79,7 +79,7 @@ final class ItemField extends JPanel
 		idLabel.setFont(Theme.mono(12));
 
 		box.setBackground(Theme.FIELD);
-		box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+		box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 		box.add(new JLabel(Icons.search(Theme.FAINT)), BorderLayout.WEST);
 		box.add(input, BorderLayout.CENTER);
 		box.add(idLabel, BorderLayout.EAST);
@@ -176,7 +176,7 @@ final class ItemField extends JPanel
 			@Override
 			public void focusLost(FocusEvent e)
 			{
-				box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+				box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 				popup.setVisible(false);
 				showChosen(true);
 			}

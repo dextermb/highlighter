@@ -636,7 +636,7 @@ class GraphCanvas extends JPanel implements Scrollable
 			boolean on = value.getAsBoolean();
 			graphics.setColor(on ? Theme.ACCENT : Theme.FIELD);
 			graphics.fillRoundRect(x + 14, top + 5, 13, 13, 4, 4);
-			graphics.setColor(on ? Theme.ACCENT : Theme.LINE);
+			graphics.setColor(on ? Theme.ACCENT : Theme.FIELD_LINE);
 			graphics.drawRoundRect(x + 14, top + 5, 13, 13, 4, 4);
 			if (on)
 			{
@@ -653,7 +653,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		{
 			graphics.setColor(Theme.FIELD);
 			graphics.fillRoundRect(x + 14, top + 2, WIDTH - 28, 20, 8, 8);
-			graphics.setColor(Theme.LINE);
+			graphics.setColor(Theme.FIELD_LINE);
 			graphics.drawRoundRect(x + 14, top + 2, WIDTH - 28, 20, 8, 8);
 			graphics.setFont(Theme.mono(12));
 			graphics.setColor(Theme.TEXT);

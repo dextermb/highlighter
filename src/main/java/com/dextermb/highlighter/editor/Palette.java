@@ -146,7 +146,7 @@ class Palette extends JPanel
 		chip.addMouseMotionListener(mouse);
 		chip.setBackground(Theme.NODE);
 		chip.setForeground(Theme.BODY);
-		chip.setBorder(Theme.box(Theme.LINE, 3, 8, 3, 8));
+		chip.setBorder(Theme.box(Theme.FIELD_LINE, 3, 8, 3, 8));
 		return chip;
 	}
 }

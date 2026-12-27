@@ -3,6 +3,7 @@ package com.dextermb.highlighter.editor;
 import com.dextermb.highlighter.filter.NodeCatalog;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.sound.SoundVolume;
+import com.dextermb.highlighter.ui.FilledButton;
 import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
@@ -253,7 +254,7 @@ class EditorView extends JPanel
 		bar.add(Box.createHorizontalStrut(8));
 		JPanel flow = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 2));
 		flow.setBackground(Theme.FIELD);
-		flow.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		flow.setBorder(BorderFactory.createLineBorder(Theme.FIELD_LINE));
 		ButtonGroup group = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{pass, stop})
 		{
@@ -301,7 +302,7 @@ class EditorView extends JPanel
 		bar.add(delete);
 		bar.add(Box.createHorizontalStrut(8));
 
-		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.LINE);
+		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.FIELD_LINE);
 		json.setIcon(Icons.code(Theme.BODY));
 		json.setIconTextGap(6);
 		json.addActionListener(e -> listener.editAsJson());
@@ -341,7 +342,7 @@ class EditorView extends JPanel
 		scroll.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
 		JPanel zoom = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
 		zoom.setBackground(Theme.PANEL);
-		zoom.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		zoom.setBorder(BorderFactory.createLineBorder(Theme.FIELD_LINE));
 		zoom.add(zoomButton("-", "Zoom out", -1));
 		zoomLabel.setHorizontalAlignment(JLabel.CENTER);
 		fixed(zoomLabel, 48, 30);
@@ -669,16 +670,15 @@ class EditorView extends JPanel
 
 	private JButton deleteButton()
 	{
-		JButton delete = new JButton();
+		JButton delete = new FilledButton("");
+		delete.setBackground(Theme.PANEL);
 		delete.setLayout(new BorderLayout(8, 0));
 		JLabel left = Theme.label("Delete node", Theme.DANGER, Font.PLAIN, 13);
 		left.setIcon(Icons.bin(Theme.DANGER));
 		left.setIconTextGap(8);
 		delete.add(left, BorderLayout.WEST);
-		delete.add(Theme.label("Delete key", new Color(0xc98a8a), Font.PLAIN, 11), BorderLayout.EAST);
+		delete.add(Theme.label("Delete key", Theme.DANGER_MUTED, Font.PLAIN, 11), BorderLayout.EAST);
 		delete.getAccessibleContext().setAccessibleName("Delete node");
-		delete.setContentAreaFilled(false);
-		delete.setFocusPainted(false);
 		delete.setBorder(Theme.box(Theme.DANGER_BORDER, 8, 12, 8, 12));
 		delete.setPreferredSize(new Dimension(TEXT_WIDTH, 36));
 		delete.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
