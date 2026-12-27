@@ -8,7 +8,8 @@ is in `HighlighterPanel` and the package `editor`.
 | Page | Read it when you need |
 | --- | --- |
 | [editor/sidebar.md](./editor/sidebar.md) | The sidebar panel: the groups, the group menu, the rows of filters, New group, Import, the drag handles, and the on and off box. |
-| [editor/window.md](./editor/window.md) | The editor window: the toolbar, the palette, the canvas, the nodes, the selection, the wires, and the settings. |
+| [editor/window.md](./editor/window.md) | The editor window: the toolbar, the five rules of its look, the palette, the canvas, the nodes, the selection, the wires, and the keys. |
+| [editor/inspector.md](./editor/inspector.md) | The settings panel: the card of a node, its inputs and output, the Connect menu, the settings, and a group. |
 | [editor/sound-field.md](./editor/sound-field.md) | The search field, the Play button, the flat list or folders, and the volume slider of a Sound node. |
 | [editor/colour-field.md](./editor/colour-field.md) | The colour field: the swatch, the popover with the colour wheel and the brightness slider, and when the setting changes. |
 | [editor/item-field.md](./editor/item-field.md) | The search field that chooses the item of an item lookup node, and where its names come from. |

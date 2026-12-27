@@ -791,6 +791,7 @@ class EditorView extends JPanel
 	private static JButton link(String text)
 	{
 		JButton link = new FilledButton(text);
+		link.setBackground(Theme.NODE);
 		link.setForeground(Theme.ACCENT);
 		link.setFont(Theme.font(Font.PLAIN, 12));
 		link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
