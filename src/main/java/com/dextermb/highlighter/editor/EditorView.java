@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.NodeCatalog;
+import com.dextermb.highlighter.filter.SettingRange;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.dextermb.highlighter.sound.SoundVolume;
 import com.dextermb.highlighter.ui.FilledButton;
@@ -8,6 +9,7 @@ import com.dextermb.highlighter.ui.FilledToggle;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Switch;
 import com.dextermb.highlighter.ui.Theme;
+import com.dextermb.highlighter.ui.WrapLayout;
 import com.google.gson.JsonElement;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -20,6 +22,8 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,7 +39,9 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JTextField;
@@ -43,6 +49,8 @@ import javax.swing.JToggleButton;
 import javax.swing.JViewport;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 
 class EditorView extends JPanel
 {
@@ -64,6 +72,10 @@ class EditorView extends JPanel
 	}
 
 	private static final int TEXT_WIDTH = 280;
+	private static final int CARD_TEXT = TEXT_WIDTH - 26;
+	private static final int LABEL_WIDTH = 96;
+	private static final int CONTROL_WIDTH = TEXT_WIDTH - LABEL_WIDTH - 10;
+	private static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
 	private final Listener listener;
 	private final SoundNames sounds;
@@ -435,63 +447,368 @@ class EditorView extends JPanel
 	private void showSettings(Set<String> ids)
 	{
 		settings.removeAll();
-		GraphNode node = null;
-		for (GraphNode each : graph.nodes())
-		{
-			if (ids.size() == 1 && ids.contains(each.getId()))
-			{
-				node = each;
-			}
-		}
+		Map<String, GraphNode> byId = new LinkedHashMap<>();
+		graph.nodes().forEach(node -> byId.put(node.getId(), node));
 		if (ids.size() > 1)
 		{
-			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
-			settings.add(Box.createVerticalStrut(8));
-			settings.add(Theme.left(Theme.wrapped(ids.size() + " nodes selected. Drag one of them to move them all.",
-				Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			groupSettings(ids, byId);
 		}
-		else if (node == null)
+		else if (ids.size() == 1 && byId.containsKey(ids.iterator().next()))
 		{
-			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
-			settings.add(Box.createVerticalStrut(8));
-			settings.add(Theme.left(Theme.wrapped("Select a node to change its settings. Right-click the canvas,"
-				+ " or drag a type from the palette, to add a node.", Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			nodeSettings(byId.get(ids.iterator().next()), byId);
 		}
 		else
 		{
-			nodeSettings(node);
+			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
+			settings.add(Box.createVerticalStrut(8));
+			settings.add(Theme.left(Theme.wrapped("Select a node to change its settings. On the canvas, Tab selects the next node.",
+				Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			settings.add(Box.createVerticalStrut(8));
+			settings.add(Theme.left(Theme.wrapped("To add a node, press Enter on a palette row, drag a row to the canvas, or right-click"
+				+ " the canvas.", Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
 		}
 		settings.revalidate();
 		settings.repaint();
 	}
 
-	private void nodeSettings(GraphNode node)
+	private void nodeSettings(GraphNode node, Map<String, GraphNode> byId)
 	{
-		JPanel header = new JPanel(new BorderLayout(8, 0));
-		header.setOpaque(false);
-		header.add(Theme.label(NodeLabels.name(node.getType()), Theme.TEXT, Font.BOLD, 15), BorderLayout.WEST);
-		header.add(Theme.label(NodeLabels.heading(node.getType()).toUpperCase(Locale.ROOT) + " NODE", Theme.FAINT, Font.BOLD, 11), BorderLayout.EAST);
-		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
-		settings.add(Theme.left(header));
+		String type = node.getType();
+		boolean idle = GraphCheck.idle(graph).contains(node.getId());
+		JComponent tag = idle ? noEffect() : Theme.overline(NodeLabels.heading(type), Theme.MUTED);
+		JPanel card = card(Glyphs.category(type, Theme.MUTED, 16), NodeLabels.name(type), tag);
+		JPanel body = column();
+		body.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+		String summary = NodeHelp.summary(type);
+		if (summary != null)
+		{
+			body.add(Theme.left(Theme.wrapped(summary, Theme.BODY, Font.PLAIN, 12, CARD_TEXT)));
+		}
+		String more = NodeHelp.more(type);
+		if (more != null)
+		{
+			JLabel moreText = Theme.wrapped(more, Theme.MUTED, Font.PLAIN, 12, CARD_TEXT);
+			moreText.setVisible(false);
+			JButton toggle = link("More about this node");
+			toggle.addActionListener(e ->
+			{
+				moreText.setVisible(!moreText.isVisible());
+				toggle.setText(moreText.isVisible() ? "Less about this node" : "More about this node");
+				settings.revalidate();
+			});
+			body.add(Box.createVerticalStrut(4));
+			body.add(Theme.left(toggle));
+			body.add(Theme.left(moreText));
+		}
+		if (body.getComponentCount() > 0)
+		{
+			card.add(Theme.left(body));
+		}
+		settings.add(Theme.left(card));
+		if (idle)
+		{
+			settings.add(Box.createVerticalStrut(12));
+			JLabel warning = Theme.wrapped(NodeCatalog.outputType(type) == null
+				? "The When input is not wired, so this style never applies. Wire a Yes / no output into When."
+				: "Nothing uses the output of this node, so it has no effect. Wire the output into another node.",
+				Theme.WARNING, Font.PLAIN, 12, TEXT_WIDTH - 20);
+			JPanel line = new JPanel(new BorderLayout(6, 0));
+			line.setOpaque(false);
+			JLabel icon = new JLabel(Icons.warning(Theme.WARNING));
+			icon.setVerticalAlignment(JLabel.TOP);
+			line.add(icon, BorderLayout.WEST);
+			line.add(warning, BorderLayout.CENTER);
+			line.setMaximumSize(new Dimension(TEXT_WIDTH, line.getPreferredSize().height));
+			settings.add(Theme.left(line));
+		}
 
-		for (Map.Entry<String, JsonElement> setting : node.getSettings().entrySet())
+		NodeWires wires = NodeWires.of(graph, node.getId());
+		section("Inputs");
+		if (wires.getInputs().isEmpty())
 		{
-			settings.add(Box.createVerticalStrut(12));
-			settings.add(Theme.left(settingField(node.getId(), node.getType(), setting.getKey(), setting.getValue())));
+			settings.add(Theme.left(note("None.")));
 		}
-		String help = help(node.getType());
-		if (help != null)
+		for (NodeWires.Input input : wires.getInputs())
 		{
-			settings.add(Box.createVerticalStrut(12));
-			settings.add(Theme.left(Theme.wrapped(help, Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			settings.add(Theme.left(portRow(Glyphs.port(input.getType(), input.getSource() != null, Theme.PANEL),
+				NodeLabels.port(type, input.getPort()), inputChip(node, input, byId))));
 		}
-		if (GraphCheck.idle(graph).contains(node.getId()))
+
+		section("Output");
+		String output = wires.getOutputType();
+		if (output == null)
 		{
-			settings.add(Box.createVerticalStrut(12));
-			settings.add(Theme.left(Theme.wrapped("This node is not connected, so it has no effect.", Theme.WARNING, Font.PLAIN, 12, TEXT_WIDTH)));
+			settings.add(Theme.left(note("None. This node changes how the game shows a match.")));
 		}
-		settings.add(Box.createVerticalStrut(14));
-		settings.add(Theme.left(deleteButton()));
+		else
+		{
+			String label = NodeLabels.output(type);
+			String word = NodeLabels.typeName(output);
+			boolean wired = !wires.getTargets().isEmpty();
+			settings.add(Theme.left(portRow(Glyphs.port(output, wired, Theme.PANEL), label.equals(word) ? label : label + " \u00b7 " + word,
+				wired ? null : Theme.label("Not wired", idle ? Theme.WARNING : Theme.MUTED, Font.PLAIN, 12))));
+			if (wired)
+			{
+				JPanel targets = new JPanel(new WrapLayout(TEXT_WIDTH, 6));
+				targets.setOpaque(false);
+				for (NodeWires.Target target : wires.getTargets())
+				{
+					GraphNode to = byId.get(target.getNode());
+					if (to != null)
+					{
+						String text = NodeLabels.name(to.getType()) + " \u00b7 " + NodeLabels.port(to.getType(), target.getPort());
+						JButton chip = chip(Glyphs.category(to.getType(), Theme.MUTED, 12), text);
+						chip.getAccessibleContext().setAccessibleName("Select " + text);
+						chip.addActionListener(e -> canvas.show(to.getId()));
+						targets.add(chip);
+					}
+				}
+				settings.add(Box.createVerticalStrut(4));
+				settings.add(Theme.left(targets));
+			}
+		}
+
+		if (node.getSettings().size() > 0)
+		{
+			section("Settings");
+			boolean first = true;
+			for (Map.Entry<String, JsonElement> setting : node.getSettings().entrySet())
+			{
+				if (!first)
+				{
+					settings.add(Box.createVerticalStrut(8));
+				}
+				first = false;
+				settings.add(Theme.left(settingField(node.getId(), type, setting.getKey(), setting.getValue())));
+			}
+		}
+		settings.add(Box.createVerticalStrut(16));
+		settings.add(Theme.left(dangerButton("Delete node", canvas::deleteSelection)));
+	}
+
+	private void groupSettings(Set<String> ids, Map<String, GraphNode> byId)
+	{
+		String count = ids.size() + " nodes";
+		JPanel card = card(null, count, Theme.overline("Selection", Theme.MUTED));
+		JPanel body = column();
+		body.setBorder(BorderFactory.createEmptyBorder(10, 12, 12, 12));
+		body.add(Theme.left(Theme.wrapped("Drag one of them to move them all.", Theme.BODY, Font.PLAIN, 12, CARD_TEXT)));
+		card.add(Theme.left(body));
+		settings.add(Theme.left(card));
+
+		section("Nodes");
+		for (GraphNode node : byId.values())
+		{
+			if (ids.contains(node.getId()))
+			{
+				JButton row = new FilledButton("");
+				row.setBackground(Theme.PANEL);
+				row.setLayout(new BorderLayout(8, 0));
+				row.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 4));
+				JLabel name = Theme.label(NodeLabels.name(node.getType()), Theme.BODY, Font.PLAIN, 13);
+				name.setIcon(Glyphs.category(node.getType(), Theme.MUTED, 14));
+				name.setIconTextGap(8);
+				row.add(name, BorderLayout.WEST);
+				row.add(Theme.overline(NodeLabels.heading(node.getType()), Theme.MUTED), BorderLayout.EAST);
+				row.getAccessibleContext().setAccessibleName("Select " + NodeLabels.name(node.getType()));
+				row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+				row.addActionListener(e -> canvas.show(node.getId()));
+				settings.add(Theme.left(row));
+			}
+		}
+
+		section("Wires");
+		NodeWires.Group group = NodeWires.group(graph, ids);
+		settings.add(Theme.left(gridRow("Inside the selection", Theme.label(String.valueOf(group.getInside()), Theme.TEXT, Font.PLAIN, 13))));
+		settings.add(Box.createVerticalStrut(4));
+		settings.add(Theme.left(gridRow("With other nodes", Theme.label(String.valueOf(group.getOutside()), Theme.TEXT, Font.PLAIN, 13))));
+		settings.add(Box.createVerticalStrut(8));
+		settings.add(Theme.left(note("Duplicate copies only the wires inside the selection.")));
+
+		settings.add(Box.createVerticalStrut(16));
+		JButton duplicate = actionButton("Duplicate " + count, Theme.BODY, Theme.FIELD_LINE, MAC ? "\u2318 D" : "Ctrl D");
+		duplicate.addActionListener(e -> canvas.duplicateSelection());
+		settings.add(Theme.left(duplicate));
+		settings.add(Box.createVerticalStrut(8));
+		JButton disconnect = actionButton("Disconnect all", Theme.BODY, Theme.FIELD_LINE, null);
+		disconnect.setEnabled(group.getInside() + group.getOutside() > 0);
+		disconnect.addActionListener(e -> canvas.disconnectSelection());
+		settings.add(Theme.left(disconnect));
+		settings.add(Box.createVerticalStrut(8));
+		settings.add(Theme.left(dangerButton("Delete " + count, canvas::deleteSelection)));
+	}
+
+	private JButton inputChip(GraphNode node, NodeWires.Input input, Map<String, GraphNode> byId)
+	{
+		GraphNode source = input.getSource() == null ? null : byId.get(input.getSource());
+		String port = NodeLabels.port(node.getType(), input.getPort());
+		JButton chip = chip(source == null ? null : Glyphs.category(source.getType(), Theme.MUTED, 12),
+			source == null ? "Connect\u2026" : NodeLabels.name(source.getType()));
+		chip.getAccessibleContext().setAccessibleName(source == null ? "Connect " + port
+			: port + " from " + NodeLabels.name(source.getType()) + ". Change the wire");
+		chip.addActionListener(e -> connectMenu(node, input.getPort(), port, source, byId).show(chip, 0, chip.getHeight()));
+		return chip;
+	}
+
+	private JPopupMenu connectMenu(GraphNode node, String port, String portName, GraphNode source, Map<String, GraphNode> byId)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		JLabel heading = Theme.overline("Connect " + portName, Theme.MUTED);
+		heading.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
+		menu.add(heading);
+		if (source != null)
+		{
+			JMenuItem go = new JMenuItem("Select " + NodeLabels.name(source.getType()));
+			go.addActionListener(e -> canvas.show(source.getId()));
+			menu.add(go);
+			menu.addSeparator();
+		}
+		List<String> sources = graph.sources(node.getId(), port);
+		sources.remove(source == null ? null : source.getId());
+		Map<String, Integer> names = new HashMap<>();
+		sources.forEach(id -> names.merge(byId.get(id).getType(), 1, Integer::sum));
+		for (String id : sources)
+		{
+			GraphNode from = byId.get(id);
+			String text = NodeLabels.name(from.getType()) + " \u00b7 " + NodeLabels.output(from.getType())
+				+ (names.get(from.getType()) > 1 ? " (" + id + ")" : "");
+			JMenuItem item = new JMenuItem(text, Glyphs.category(from.getType(), Theme.MUTED, 12));
+			item.addChangeListener(e ->
+			{
+				if (item.isArmed())
+				{
+					canvas.previewWire(id, node.getId(), port);
+				}
+			});
+			item.addActionListener(e -> canvas.connect(id, node.getId(), port));
+			menu.add(item);
+		}
+		if (sources.isEmpty())
+		{
+			JMenuItem none = new JMenuItem(source == null ? "No output fits this input" : "No other output fits this input");
+			none.setEnabled(false);
+			menu.add(none);
+		}
+		if (source != null)
+		{
+			menu.addSeparator();
+			JMenuItem cut = new JMenuItem("Disconnect");
+			cut.addActionListener(e -> canvas.disconnect(node.getId(), port));
+			menu.add(cut);
+		}
+		menu.addPopupMenuListener(new PopupMenuListener()
+		{
+			@Override
+			public void popupMenuWillBecomeVisible(PopupMenuEvent e)
+			{
+			}
+
+			@Override
+			public void popupMenuWillBecomeInvisible(PopupMenuEvent e)
+			{
+				canvas.previewWire(null, null, null);
+			}
+
+			@Override
+			public void popupMenuCanceled(PopupMenuEvent e)
+			{
+				canvas.previewWire(null, null, null);
+			}
+		});
+		return menu;
+	}
+
+	private JPanel card(Icon glyph, String title, JComponent tag)
+	{
+		JPanel card = column();
+		card.setOpaque(true);
+		card.setBackground(Theme.NODE);
+		card.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		JPanel header = new JPanel(new BorderLayout(8, 0));
+		header.setBackground(Theme.NODE_HEADER);
+		header.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+		JLabel name = Theme.label(title, Theme.TEXT, Font.BOLD, 15);
+		name.setIcon(glyph);
+		name.setIconTextGap(8);
+		header.add(name, BorderLayout.CENTER);
+		header.add(tag, BorderLayout.EAST);
+		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, header.getPreferredSize().height));
+		card.add(Theme.left(header));
+		card.setMaximumSize(new Dimension(TEXT_WIDTH, Integer.MAX_VALUE));
+		return card;
+	}
+
+	private static JLabel noEffect()
+	{
+		JLabel label = Theme.label("No effect", Theme.WARNING, Font.BOLD, 11);
+		label.setIcon(Icons.warning(Theme.WARNING));
+		label.setIconTextGap(4);
+		return label;
+	}
+
+	private void section(String title)
+	{
+		settings.add(Box.createVerticalStrut(20));
+		settings.add(Theme.left(Theme.overline(title, Theme.MUTED)));
+		settings.add(Box.createVerticalStrut(6));
+	}
+
+	private static JLabel note(String text)
+	{
+		return Theme.wrapped(text, Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH);
+	}
+
+	private static JComponent portRow(Icon port, String label, JComponent right)
+	{
+		JPanel row = new JPanel(new BorderLayout(8, 0));
+		row.setOpaque(false);
+		JLabel name = Theme.label(label, Theme.BODY, Font.PLAIN, 13);
+		name.setIcon(port);
+		name.setIconTextGap(8);
+		row.add(name, BorderLayout.WEST);
+		if (right != null)
+		{
+			row.add(right, BorderLayout.EAST);
+		}
+		Dimension size = new Dimension(TEXT_WIDTH, 30);
+		row.setPreferredSize(size);
+		row.setMaximumSize(size);
+		return row;
+	}
+
+	private static JButton chip(Icon glyph, String text)
+	{
+		JButton chip = Theme.button(text, Theme.FIELD, Theme.BODY, Theme.FIELD_LINE);
+		chip.setFont(Theme.font(Font.PLAIN, 12));
+		chip.setBorder(Theme.box(Theme.FIELD_LINE, 2, 8, 2, 8));
+		chip.setIcon(glyph);
+		chip.setIconTextGap(6);
+		return chip;
+	}
+
+	private static JButton link(String text)
+	{
+		JButton link = new FilledButton(text);
+		link.setForeground(Theme.ACCENT);
+		link.setFont(Theme.font(Font.PLAIN, 12));
+		link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+		return link;
+	}
+
+	private static JComponent gridRow(String label, JComponent control)
+	{
+		JPanel row = new JPanel(new BorderLayout(10, 0));
+		row.setOpaque(false);
+		JLabel name = Theme.wrapped(label, Theme.MUTED, Font.PLAIN, 12, LABEL_WIDTH);
+		JPanel left = new JPanel(new BorderLayout());
+		left.setOpaque(false);
+		left.add(name, BorderLayout.CENTER);
+		row.add(left, BorderLayout.WEST);
+		row.add(control, BorderLayout.CENTER);
+		int height = Math.max(30, Math.max(name.getPreferredSize().height, control.getPreferredSize().height));
+		row.setPreferredSize(new Dimension(TEXT_WIDTH, height));
+		row.setMaximumSize(new Dimension(TEXT_WIDTH, height));
+		return row;
 	}
 
 	private JComponent settingField(String id, String type, String key, JsonElement value)
@@ -508,14 +825,15 @@ class EditorView extends JPanel
 		{
 			return npcField(id, key, value);
 		}
-		if ("style.sound".equals(type) && "volume".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		SettingRange range = NodeCatalog.range(type, key);
+		if (range != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
 		{
-			return volumeField(id, type, key, value);
+			return gridRow(NodeLabels.setting(type, key), rangeField(id, type, key, value, range));
 		}
 		List<String> choices = NodeCatalog.choices(type, key);
 		if (!choices.isEmpty())
 		{
-			return choiceField(id, type, key, value, choices);
+			return gridRow(NodeLabels.setting(type, key), choiceField(id, type, key, value, choices));
 		}
 		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean())
 		{
@@ -526,23 +844,19 @@ class EditorView extends JPanel
 			box.addActionListener(e -> applySetting(id, key, value, String.valueOf(box.isSelected())));
 			return box;
 		}
-		JPanel field = column();
-		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
-		field.add(Box.createVerticalStrut(6));
 		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
 		Color colour = GraphCanvas.colour(text);
 		if (colour != null)
 		{
 			ColourField picker = new ColourField(NodeLabels.setting(type, key), colour, hex -> applySetting(id, key, value, hex));
-			picker.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
-			picker.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
-			field.add(Theme.left(picker));
-			return field;
+			picker.setPreferredSize(new Dimension(CONTROL_WIDTH, 32));
+			picker.setMaximumSize(new Dimension(CONTROL_WIDTH, 32));
+			return gridRow(NodeLabels.setting(type, key), picker);
 		}
 		JTextField input = Theme.field(text, true);
 		input.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
-		input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-		field.add(Theme.left(input));
+		input.setPreferredSize(new Dimension(CONTROL_WIDTH, 32));
+		JComponent field = gridRow(NodeLabels.setting(type, key), input);
 		input.addActionListener(e -> applySetting(id, key, value, input.getText()));
 		input.addFocusListener(new FocusAdapter()
 		{
@@ -574,11 +888,7 @@ class EditorView extends JPanel
 		box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 		box.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
 		box.addActionListener(e -> applySetting(id, key, value, values.get(box.getSelectedIndex())));
-		JPanel field = column();
-		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
-		field.add(Box.createVerticalStrut(6));
-		field.add(Theme.left(box));
-		return field;
+		return box;
 	}
 
 	private JComponent soundField(String id, String key, JsonElement value)
@@ -618,19 +928,20 @@ class EditorView extends JPanel
 		return field;
 	}
 
-	private JComponent volumeField(String id, String type, String key, JsonElement value)
+	private JComponent rangeField(String id, String type, String key, JsonElement value, SettingRange range)
 	{
-		int percent = Math.max(1, Math.min(100, value.getAsInt()));
-		JSlider slider = new JSlider(1, 100, percent);
+		String unit = key.toLowerCase(Locale.ROOT).contains("opacity") || "volume".equals(key) ? "%" : "width".equals(key) ? " px" : "";
+		int current = Math.max(range.getMin(), Math.min(range.getMax(), value.getAsInt()));
+		JSlider slider = new JSlider(range.getMin(), range.getMax(), current);
 		slider.setOpaque(false);
 		slider.setForeground(Theme.BODY);
 		slider.getAccessibleContext().setAccessibleName(NodeLabels.setting(type, key));
-		JLabel shown = Theme.label(percent + "%", Theme.BODY, Font.PLAIN, 13);
+		JLabel shown = Theme.label(current + unit, Theme.BODY, Font.PLAIN, 13);
 		shown.setPreferredSize(new Dimension(44, 20));
 		shown.setHorizontalAlignment(JLabel.RIGHT);
 		slider.addChangeListener(e ->
 		{
-			shown.setText(slider.getValue() + "%");
+			shown.setText(slider.getValue() + unit);
 			if (!slider.getValueIsAdjusting())
 			{
 				applySetting(id, key, value, String.valueOf(slider.getValue()));
@@ -640,12 +951,8 @@ class EditorView extends JPanel
 		line.setOpaque(false);
 		line.add(slider, BorderLayout.CENTER);
 		line.add(shown, BorderLayout.EAST);
-		line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-		JPanel field = column();
-		field.add(Theme.left(Theme.label(NodeLabels.setting(type, key), Theme.MUTED, Font.PLAIN, 12)));
-		field.add(Box.createVerticalStrut(6));
-		field.add(Theme.left(line));
-		return field;
+		line.setPreferredSize(new Dimension(CONTROL_WIDTH, 30));
+		return line;
 	}
 
 	private int volume(String id)
@@ -668,94 +975,35 @@ class EditorView extends JPanel
 		canvas.repaint();
 	}
 
-	private JButton deleteButton()
+	private JButton dangerButton(String text, Runnable action)
 	{
-		JButton delete = new FilledButton("");
-		delete.setBackground(Theme.PANEL);
-		delete.setLayout(new BorderLayout(8, 0));
-		JLabel left = Theme.label("Delete node", Theme.DANGER, Font.PLAIN, 13);
-		left.setIcon(Icons.bin(Theme.DANGER));
-		left.setIconTextGap(8);
-		delete.add(left, BorderLayout.WEST);
-		delete.add(Theme.label("Delete key", Theme.DANGER_MUTED, Font.PLAIN, 11), BorderLayout.EAST);
-		delete.getAccessibleContext().setAccessibleName("Delete node");
-		delete.setBorder(Theme.box(Theme.DANGER_BORDER, 8, 12, 8, 12));
-		delete.setPreferredSize(new Dimension(TEXT_WIDTH, 36));
-		delete.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-		delete.addActionListener(e -> canvas.deleteSelection());
-		return delete;
+		JButton button = actionButton(text, Theme.DANGER, Theme.DANGER_BORDER, "Delete");
+		button.addActionListener(e -> action.run());
+		return button;
 	}
 
-	private static String help(String type)
+	private static JButton actionButton(String text, Color colour, Color line, String key)
 	{
-		String help = typeHelp(type);
-		if (!NodeCatalog.defaults(type).has(NodeCatalog.NO_VALUE_IS_ZERO))
+		JButton button = new FilledButton("");
+		button.setBackground(Theme.PANEL);
+		button.setLayout(new BorderLayout(8, 0));
+		JLabel left = Theme.label(text, colour, Font.PLAIN, 13);
+		if (Theme.DANGER.equals(colour))
 		{
-			return help;
+			left.setIcon(Icons.bin(Theme.DANGER));
+			left.setIconTextGap(8);
 		}
-		String zero = "Tick No value gives 0 to get 0 in place of no value.";
-		return help == null ? zero : help + " " + zero;
-	}
-
-	private static String typeHelp(String type)
-	{
-		switch (type)
+		button.add(left, BorderLayout.WEST);
+		if (key != null)
 		{
-			case "text.wildcard":
-				return "* matches any text. ? matches one character. Upper and lower case are the same. The input is usually the item name,"
-					+ " so *rune* matches Nature rune and Rune scimitar.";
-			case "text.regex":
-				return "A Java regular expression. A slow pattern stops at the step limit.";
-			case "text.regexGroup":
-				return "Gives the text of one group of the pattern. Group 0 is the whole match, and 1 is the first group in ( )."
-					+ " No match gives no value.";
-			case "text.toNumber":
-				return "Reads a whole number, such as 75 or 1,234. Any other text gives no value.";
-			case "text.fromNumber":
-				return "Shows the number with digit groups, for example 1,234, as Format text does. No value gives no value.";
-			case "item.charges":
-				return "The charges of one item, for example 4 for Amulet of glory(4) and 0 for Amulet of glory."
-					+ " A Barrows piece gives its charges after you click Check on it."
-					+ " An item with unlimited charges, or with no known count, gives no value."
-					+ " An item with unlimited charges gives no value also when No value gives 0 is ticked.";
-			case "item.canHaveCharges":
-				return "Yes for an item that has charges, even 0 or unlimited charges, for example Amulet of glory and Prayer potion(3)."
-					+ " A Barrows piece gives yes also before you click Check on it.";
-			case "item.canDegrade":
-				return "Yes for an item that degrades, for example each form of a Barrows piece, from repaired to broken."
-					+ " When Track Barrows wear is off in the settings, a Barrows piece gives no.";
-			case "item.chargesText":
-				return "Gives Infinity for an item with unlimited charges, or the charges as text, for example 2,500."
-					+ " Wire it into the Text input of a label.";
-			case "item.gePrice":
-			case "item.stackGeValue":
-				return "An item with no Grand Exchange price gives no value, so no compare matches it.";
-			case "item.tradeable":
-			case "lookup.tradeable":
-				return "Yes for an item that you can sell on the Grand Exchange. A noted item gives the answer for the item itself.";
-			case "lookup.gePrice":
-				return "The Grand Exchange price of the chosen item, for example Nature rune for the profit of High Alchemy."
-					+ " An item with no price gives no value. A noted item gives the price of the item itself.";
-			case "lookup.haPrice":
-				return "The High Alchemy price of the chosen item. A noted item gives the price of the item itself.";
-			case "text.format":
-				return "Write {a}, {b}, {c} or {d} in the template. Each one shows the value on that input."
-					+ " A number shows with digit groups, for example 1,234.";
-			case "item.ownership":
-				return "Yes when one of the ticked owners owns the stack. Anyone's also matches a stack with no owner.";
-			case "item.ownershipText":
-				return "Gives Mine, My group, Other player or No owner. Wire it into Format text to show it in a label.";
-			case "style.sound":
-				return "Search by name, or type an ID. The sound plays also when game sounds are muted."
-					+ " The volume applies only when game sounds are muted. When they are on, the game volume applies.";
-			case "style.despawnCountdown":
-				return "A stack with no timer shows no countdown.";
-			case "style.label":
-			case "style.notification":
-				return "A text wired into the input Text, for example from Format text, replaces the fixed text.";
-			default:
-				return null;
+			button.add(Theme.keyCap(key), BorderLayout.EAST);
 		}
+		button.getAccessibleContext().setAccessibleName(text);
+		button.setBorder(Theme.box(line, 7, 12, 7, 12));
+		button.setPreferredSize(new Dimension(TEXT_WIDTH, 36));
+		button.setMaximumSize(new Dimension(TEXT_WIDTH, 36));
+		button.addPropertyChangeListener("enabled", e -> left.setForeground(button.isEnabled() ? colour : Theme.FAINT));
+		return button;
 	}
 
 	private JPanel statusBar(String file)

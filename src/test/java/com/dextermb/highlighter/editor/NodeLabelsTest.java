@@ -253,4 +253,13 @@ public class NodeLabelsTest
 		assertEquals("Match", NodeLabels.output("npc.match"));
 		assertEquals("South west true tile", NodeLabels.choice("southWestTrueTile"));
 	}
+
+	@Test
+	public void eachPortTypeHasAWordForTheInspector()
+	{
+		assertEquals("Text", NodeLabels.typeName("text"));
+		assertEquals("Number", NodeLabels.typeName("number"));
+		assertEquals("Yes / no", NodeLabels.typeName("boolean"));
+		assertEquals("Any", NodeLabels.typeName("any"));
+	}
 }

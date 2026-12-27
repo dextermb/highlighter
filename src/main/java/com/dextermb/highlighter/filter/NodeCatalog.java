@@ -19,6 +19,7 @@ public final class NodeCatalog
 
 	private static final Map<String, JsonObject> DEFAULTS = new HashMap<>();
 	private static final Map<String, List<String>> CHOICES = new HashMap<>();
+	private static final Map<String, SettingRange> RANGES = new HashMap<>();
 
 	static
 	{
@@ -41,6 +42,15 @@ public final class NodeCatalog
 		settings("style.hideLabel", "hide", "label");
 		settings("style.lootBeam", "colour", "#FFFF00");
 		settings("style.despawnCountdown", "show", "seconds", "position", "end", "colour", "#FFFF00");
+		RANGES.put("style.textBackground.opacity", new SettingRange(0, 100));
+		RANGES.put("style.groundMarker.fillOpacity", new SettingRange(0, 100));
+		RANGES.put("style.border.width", new SettingRange(1, 10));
+		RANGES.put("style.sound.volume", new SettingRange(1, 100));
+		RANGES.put("menu.prioritise.priority", new SettingRange(1, 100));
+		RANGES.put("npc.outline.width", new SettingRange(1, 10));
+		RANGES.put("npc.outline.feather", new SettingRange(0, 4));
+		RANGES.put("npc.tile.fillOpacity", new SettingRange(0, 100));
+		RANGES.put("npc.tile.width", new SettingRange(1, 10));
 		CHOICES.put("style.hideLabel.hide", Arrays.asList("label", "labelAndBeam"));
 		CHOICES.put("style.despawnCountdown.show", Arrays.asList("seconds", "ticks", "pie"));
 		CHOICES.put("style.despawnCountdown.position", Arrays.asList("start", "end"));
@@ -116,6 +126,11 @@ public final class NodeCatalog
 	public static List<String> choices(String type, String key)
 	{
 		return CHOICES.getOrDefault(type + "." + key, Collections.emptyList());
+	}
+
+	public static SettingRange range(String type, String key)
+	{
+		return RANGES.get(type + "." + key);
 	}
 
 	public static JsonObject defaults(String type)

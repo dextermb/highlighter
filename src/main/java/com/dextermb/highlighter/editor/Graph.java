@@ -114,7 +114,35 @@ public class Graph
 		return new ArrayList<>(copies.values());
 	}
 
+	public List<String> sources(String toNode, String toPort)
+	{
+		List<String> sources = new ArrayList<>();
+		for (GraphNode node : nodes())
+		{
+			if (!node.getId().equals(toNode) && canConnect(node.getId(), toNode, toPort))
+			{
+				sources.add(node.getId());
+			}
+		}
+		return sources;
+	}
+
 	public boolean connect(String fromNode, String toNode, String toPort)
+	{
+		if (!canConnect(fromNode, toNode, toPort))
+		{
+			return false;
+		}
+		removeWireInto(toNode, toPort);
+		JsonObject wire = new JsonObject();
+		wire.addProperty("from", fromNode + ".out");
+		wire.addProperty("to", toNode + "." + toPort);
+		array("connections").add(wire);
+		closeGaps(toNode);
+		return true;
+	}
+
+	private boolean canConnect(String fromNode, String toNode, String toPort)
 	{
 		GraphNode from = node(fromNode);
 		GraphNode to = node(toNode);
@@ -128,17 +156,7 @@ public class Graph
 		{
 			return false;
 		}
-		if (reaches(toNode, fromNode))
-		{
-			return false;
-		}
-		removeWireInto(toNode, toPort);
-		JsonObject wire = new JsonObject();
-		wire.addProperty("from", fromNode + ".out");
-		wire.addProperty("to", toNode + "." + toPort);
-		array("connections").add(wire);
-		closeGaps(toNode);
-		return true;
+		return !reaches(toNode, fromNode);
 	}
 
 	private boolean reaches(String start, String target)

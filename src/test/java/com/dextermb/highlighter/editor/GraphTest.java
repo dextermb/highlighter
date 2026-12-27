@@ -57,6 +57,21 @@ public class GraphTest
 	}
 
 	@Test
+	public void theSourcesOfAnInputAreTheOutputsThatFitInFileOrderWithNoCycleAndNotTheNodeItself()
+	{
+		graph.addNode("item.name", 0, 0);
+		graph.addNode("item.quantity", 0, 100);
+		graph.addNode("text.contains", 200, 0);
+		graph.addNode("logic.and", 400, 0);
+		graph.addNode("logic.and", 600, 0);
+		graph.connect("and", "and-2", "a");
+
+		assertEquals(Arrays.asList("name"), graph.sources("contains", "text"));
+		assertEquals(Arrays.asList("contains"), graph.sources("and", "a"));
+		assertEquals(Arrays.asList("contains", "and"), graph.sources("and-2", "b"));
+	}
+
+	@Test
 	public void aWireThatMakesACycleIsRefused()
 	{
 		graph.addNode("logic.not", 0, 0);

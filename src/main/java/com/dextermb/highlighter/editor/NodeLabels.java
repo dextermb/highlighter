@@ -233,6 +233,19 @@ final class NodeLabels
 		return "boolean".equals(outputType) ? "Yes / no" : "";
 	}
 
+	static String typeName(String type)
+	{
+		if ("text".equals(type))
+		{
+			return "Text";
+		}
+		if ("number".equals(type))
+		{
+			return "Number";
+		}
+		return "boolean".equals(type) ? "Yes / no" : "Any";
+	}
+
 	static String choice(String value)
 	{
 		if ("start".equals(value))

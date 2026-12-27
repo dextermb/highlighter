@@ -73,6 +73,49 @@ public class NodeCatalogTest
 	}
 
 	@Test
+	public void eachEndOfEachNumberRangeLoadsAndOnePastItIsALoadError()
+	{
+		FilterLoader loader = new FilterLoader(new Gson());
+		int ranges = 0;
+		for (String type : NodeCatalog.types())
+		{
+			for (String key : NodeCatalog.defaults(type).keySet())
+			{
+				SettingRange range = NodeCatalog.range(type, key);
+				if (range == null)
+				{
+					continue;
+				}
+				ranges++;
+				assertTrue(type + " " + key + " min", errors(loader, type, key, range.getMin()).isEmpty());
+				assertTrue(type + " " + key + " max", errors(loader, type, key, range.getMax()).isEmpty());
+				assertFalse(type + " " + key + " below", errors(loader, type, key, range.getMin() - 1).isEmpty());
+				assertFalse(type + " " + key + " above", errors(loader, type, key, range.getMax() + 1).isEmpty());
+			}
+		}
+		assertEquals(9, ranges);
+		assertEquals(new SettingRange(1, 10), NodeCatalog.range("style.border", "width"));
+		assertEquals(null, NodeCatalog.range("style.border", "colour"));
+	}
+
+	private static java.util.List<String> errors(FilterLoader loader, String type, String key, int value)
+	{
+		JsonObject node = NodeCatalog.defaults(type);
+		node.addProperty("id", "n");
+		node.addProperty("type", type);
+		node.addProperty(key, value);
+		JsonArray nodes = new JsonArray();
+		nodes.add(node);
+		JsonObject file = new JsonObject();
+		file.addProperty("format", 1);
+		file.addProperty("flow", "pass");
+		file.addProperty("stateScope", "session");
+		file.add("nodes", nodes);
+		file.add("connections", new JsonArray());
+		return loader.load(file.toString()).getErrors();
+	}
+
+	@Test
 	public void theCatalogGivesThePortsOfEachTypeInOrder()
 	{
 		Map<String, String> compare = new LinkedHashMap<>();

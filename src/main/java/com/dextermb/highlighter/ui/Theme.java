@@ -1,13 +1,16 @@
 package com.dextermb.highlighter.ui;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.BasicStroke;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.font.TextAttribute;
+import java.util.Collections;
+import java.util.Locale;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonModel;
@@ -151,6 +154,20 @@ public final class Theme
 		}
 		g.setColor(colour);
 		g.fillRect(0, 0, button.getWidth(), button.getHeight());
+	}
+
+	public static JLabel overline(String text, Color colour)
+	{
+		JLabel label = label(text.toUpperCase(Locale.ROOT), colour, Font.BOLD, 11);
+		label.setFont(label.getFont().deriveFont(Collections.singletonMap(TextAttribute.TRACKING, 0.05f)));
+		return label;
+	}
+
+	public static JLabel keyCap(String text)
+	{
+		JLabel label = label(text, MUTED, Font.PLAIN, 11);
+		label.setBorder(box(FIELD_LINE, 1, 5, 1, 5));
+		return label;
 	}
 
 	public static void focusRing(Component component, Graphics g)

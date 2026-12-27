@@ -98,6 +98,7 @@ class GraphCanvas extends JPanel implements Scrollable
 	private String wireFrom;
 	private Point wireEnd;
 	private String[] wireTarget;
+	private Wire preview;
 	private boolean space;
 	private Point panFrom;
 	private Point panView;
@@ -261,6 +262,51 @@ class GraphCanvas extends JPanel implements Scrollable
 	{
 		graph.disconnectAll(ids);
 		changed.run();
+	}
+
+	void disconnectSelection()
+	{
+		disconnectAll(selection.ids());
+	}
+
+	void connect(String fromNode, String toNode, String toPort)
+	{
+		previewWire(null, null, null);
+		if (graph.connect(fromNode, toNode, toPort))
+		{
+			changed.run();
+		}
+	}
+
+	void disconnect(String toNode, String toPort)
+	{
+		previewWire(null, null, null);
+		graph.disconnect(toNode, toPort);
+		changed.run();
+	}
+
+	void previewWire(String fromNode, String toNode, String toPort)
+	{
+		preview = fromNode == null ? null : new Wire(fromNode, toNode, toPort);
+		repaint();
+	}
+
+	void reveal(String id)
+	{
+		GraphNode node = find(id);
+		if (node == null)
+		{
+			return;
+		}
+		Rectangle box = bounds(node, GraphCheck.idle(graph).contains(id));
+		box.grow(24, 24);
+		scrollRectToVisible(new Rectangle((int) (box.x * zoom), (int) (box.y * zoom), (int) (box.width * zoom), (int) (box.height * zoom)));
+	}
+
+	void show(String id)
+	{
+		select(id);
+		reveal(id);
 	}
 
 	void undo()
@@ -452,6 +498,16 @@ class GraphCanvas extends JPanel implements Scrollable
 		if (boxStart != null && boxEnd != null)
 		{
 			drawBox(graphics, SelectionBox.of(boxStart, boxEnd));
+		}
+
+		if (preview != null && byId.containsKey(preview.getFromNode()) && byId.containsKey(preview.getToNode()))
+		{
+			GraphNode from = byId.get(preview.getFromNode());
+			GraphNode to = byId.get(preview.getToNode());
+			int index = new ArrayList<>(graph.inputs(to.getId()).keySet()).indexOf(preview.getToPort());
+			graphics.setColor(Theme.type(NodeCatalog.outputType(from.getType())));
+			graphics.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[]{6, 5}, 0));
+			curve(graphics, outputPort(from), inputPort(to, Math.max(0, index)));
 		}
 
 		GraphNode source = wireFrom == null ? null : byId.get(wireFrom);
