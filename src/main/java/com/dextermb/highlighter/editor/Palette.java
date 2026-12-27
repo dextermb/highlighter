@@ -95,6 +95,7 @@ class Palette extends JPanel
 		groups.setBackground(Theme.PANEL);
 		JPanel holder = new JPanel(new BorderLayout());
 		holder.setBackground(Theme.PANEL);
+		holder.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
 		holder.add(groups, BorderLayout.NORTH);
 		JScrollPane scroll = new JScrollPane(holder, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(null);
@@ -175,7 +176,7 @@ class Palette extends JPanel
 	{
 		String query = search.getText().trim();
 		groups.add(Theme.left(Theme.wrapped("To find items by name, add Wildcard match and set its pattern, for example *" + query + "*.",
-			Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH - 24)));
 		groups.add(Box.createVerticalStrut(10));
 		JButton wildcard = Theme.button("Add Wildcard match", Theme.FIELD, Theme.BODY, Theme.FIELD_LINE);
 		wildcard.addActionListener(e -> add.accept("text.wildcard"));

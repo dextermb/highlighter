@@ -18,6 +18,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.GridBagLayout;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
@@ -419,7 +420,7 @@ class EditorView extends JPanel
 			listener.preview(previewSwitch.isSelected());
 		});
 		header.add(previewSwitch, BorderLayout.EAST);
-		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+		header.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
 		preview.add(Theme.left(header));
 		preview.add(Box.createVerticalStrut(10));
 		preview.add(Theme.left(previewText));
@@ -435,7 +436,8 @@ class EditorView extends JPanel
 		JScrollPane pane = new JScrollPane(top, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		pane.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.DIVIDER));
 		pane.getViewport().setBackground(Theme.PANEL);
-		pane.setPreferredSize(new Dimension(320, 400));
+		pane.getVerticalScrollBar().setUnitIncrement(16);
+		pane.setPreferredSize(new Dimension(320 + pane.getVerticalScrollBar().getPreferredSize().width, 400));
 		return pane;
 	}
 
@@ -532,6 +534,10 @@ class EditorView extends JPanel
 		}
 		for (NodeWires.Input input : wires.getInputs())
 		{
+			if (input != wires.getInputs().get(0))
+			{
+				settings.add(Box.createVerticalStrut(4));
+			}
 			settings.add(Theme.left(portRow(Glyphs.port(input.getType(), input.getSource() != null, Theme.PANEL),
 				NodeLabels.port(type, input.getPort()), inputChip(node, input, byId))));
 		}
@@ -770,7 +776,10 @@ class EditorView extends JPanel
 		row.add(name, BorderLayout.WEST);
 		if (right != null)
 		{
-			row.add(right, BorderLayout.EAST);
+			JPanel centred = new JPanel(new GridBagLayout());
+			centred.setOpaque(false);
+			centred.add(right);
+			row.add(centred, BorderLayout.EAST);
 		}
 		Dimension size = new Dimension(TEXT_WIDTH, 30);
 		row.setPreferredSize(size);
