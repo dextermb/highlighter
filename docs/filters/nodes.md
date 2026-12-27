@@ -29,7 +29,7 @@ editor uses for a new node.
 | place | `item.onGround`, `item.inBank`, `item.inInventory`, `item.equipped` | none | boolean |
 | constants | `number`, `text`, `boolean`, each with the setting `value` | none | its type |
 | compare | `compare.equals`, `.notEquals`, `.greater`, `.greaterOrEqual`, `.less`, `.lessOrEqual` | `left`, `right`: number | boolean |
-| logic | `logic.and`, `logic.or` | `a`, `b`: boolean | boolean |
+| logic | `logic.and`, `logic.or` | `a`, `b`, `c`, and more: boolean (see [And and Or](#and-and-or)) | boolean |
 | logic | `logic.not` | `in`: boolean | boolean |
 | text | `text.contains`, `text.startsWith`, `text.endsWith` | `text`, `part`: text | boolean |
 | text | `text.equals` | `left`, `right`: text | boolean |
@@ -58,10 +58,26 @@ The inventory nodes and the place nodes are in
 
 There is no colour constant, because no input takes a colour.
 
+## And and Or
+
+`logic.and` and `logic.or` take any number of wires.
+
+- A port name is one to four lowercase letters, as the columns of a
+  spreadsheet: `a` to `z`, then `aa`, `ab`, and so on. A wire into a
+  port with another name is a load error.
+- A port with no wire does not count. And gives `true` when it has one or
+  more wires, and each wired input is `true`. Or gives `true` when one
+  wired input is `true`.
+- With no wire, And and Or give `false`.
+- A file can have a gap, for example wires into `a` and `d` only. It
+  loads and runs. The editor closes the gap (see
+  [editor/window.md](../editor/window.md#a-node-on-the-canvas)).
+
 ## A missing value
 
 - A boolean input with no wire reads `false`. So `logic.not` with no wire
-  gives `true`.
+  gives `true`. And and Or do not read their empty ports (see
+  [And and Or](#and-and-or)).
 - A compare node or a text node with a missing value gives `false`.
   `text.regexGroup` and `text.toNumber` give no value in its place.
 - A math node with a missing value gives no value. `math.divide` by 0 also

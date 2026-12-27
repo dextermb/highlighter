@@ -259,13 +259,7 @@ class GraphCanvas extends JPanel implements Scrollable
 
 	private void disconnectAll(Collection<String> ids)
 	{
-		for (Wire wire : graph.wires())
-		{
-			if (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode()))
-			{
-				graph.disconnect(wire.getToNode(), wire.getToPort());
-			}
-		}
+		graph.disconnectAll(ids);
 		changed.run();
 	}
 
@@ -371,19 +365,19 @@ class GraphCanvas extends JPanel implements Scrollable
 		return getParent() != null && getParent().getHeight() > getPreferredSize().height;
 	}
 
-	private static int portRows(GraphNode node)
+	private int portRows(GraphNode node)
 	{
-		int inputs = NodeCatalog.inputs(node.getType()).size();
+		int inputs = graph.inputs(node.getId()).size();
 		return Math.max(inputs, NodeCatalog.outputType(node.getType()) != null ? 1 : 0);
 	}
 
-	private static int height(GraphNode node, boolean idle)
+	private int height(GraphNode node, boolean idle)
 	{
 		int rows = portRows(node) + node.getSettings().size();
 		return HEADER + PAD + Math.max(1, rows) * ROW + PAD + (idle ? NOTE : 0);
 	}
 
-	private static Rectangle bounds(GraphNode node, boolean idle)
+	private Rectangle bounds(GraphNode node, boolean idle)
 	{
 		return new Rectangle(node.getX(), node.getY(), WIDTH, height(node, idle));
 	}
@@ -445,7 +439,7 @@ class GraphCanvas extends JPanel implements Scrollable
 			{
 				continue;
 			}
-			int index = new ArrayList<>(NodeCatalog.inputs(to.getType()).keySet()).indexOf(wire.getToPort());
+			int index = new ArrayList<>(graph.inputs(to.getId()).keySet()).indexOf(wire.getToPort());
 			graphics.setColor(Theme.type(NodeCatalog.outputType(from.getType())));
 			curve(graphics, outputPort(from), inputPort(to, Math.max(0, index)));
 		}
@@ -501,7 +495,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		for (GraphNode node : nodes)
 		{
 			int index = 0;
-			for (Map.Entry<String, String> input : NodeCatalog.inputs(node.getType()).entrySet())
+			for (Map.Entry<String, String> input : graph.inputs(node.getId()).entrySet())
 			{
 				Point port = inputPort(node, index++);
 				if (!node.getId().equals(source.getId()) && fits(outputType, input.getValue()))
@@ -515,7 +509,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		if (wireTarget != null && byId.containsKey(wireTarget[0]))
 		{
 			GraphNode target = byId.get(wireTarget[0]);
-			end = inputPort(target, new ArrayList<>(NodeCatalog.inputs(target.getType()).keySet()).indexOf(wireTarget[1]));
+			end = inputPort(target, new ArrayList<>(graph.inputs(target.getId()).keySet()).indexOf(wireTarget[1]));
 			graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
 			graphics.setColor(colour);
 			graphics.fill(new Ellipse2D.Double(end.x - 16, end.y - 16, 32, 32));
@@ -529,7 +523,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		{
 			GraphNode target = byId.get(wireTarget[0]);
 			card(graphics, end, "Release to connect", NodeLabels.name(source.getType()) + " \u00b7 " + NodeLabels.output(source.getType())
-				+ " to " + NodeLabels.name(target.getType()) + " \u00b7 " + NodeLabels.port(wireTarget[1]), colour);
+				+ " to " + NodeLabels.name(target.getType()) + " \u00b7 " + NodeLabels.port(target.getType(), wireTarget[1]), colour);
 		}
 	}
 
@@ -609,11 +603,11 @@ class GraphCanvas extends JPanel implements Scrollable
 			port(graphics, outputPort(node), Theme.type(output), wired);
 		}
 		int index = 0;
-		for (Map.Entry<String, String> input : NodeCatalog.inputs(node.getType()).entrySet())
+		for (Map.Entry<String, String> input : graph.inputs(node.getId()).entrySet())
 		{
 			Point port = inputPort(node, index);
 			graphics.setColor(Theme.MUTED);
-			graphics.drawString(NodeLabels.port(input.getKey()), x + 14, rowY(node, index) + 16);
+			graphics.drawString(NodeLabels.port(node.getType(), input.getKey()), x + 14, rowY(node, index) + 16);
 			boolean wired = wires.stream().anyMatch(wire -> wire.getToNode().equals(node.getId()) && wire.getToPort().equals(input.getKey()));
 			port(graphics, port, Theme.type(input.getValue()), wired);
 			index++;
@@ -763,7 +757,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		for (GraphNode node : graph.nodes())
 		{
 			int index = 0;
-			for (String port : NodeCatalog.inputs(node.getType()).keySet())
+			for (String port : graph.inputs(node.getId()).keySet())
 			{
 				if (inputPort(node, index++).distance(point) <= PORT + 6)
 				{
@@ -780,7 +774,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		GraphNode source = find(wireFrom);
 		GraphNode target = input == null ? null : find(input[0]);
 		if (source == null || target == null || target.getId().equals(source.getId())
-			|| !fits(NodeCatalog.outputType(source.getType()), NodeCatalog.inputs(target.getType()).get(input[1])))
+			|| !fits(NodeCatalog.outputType(source.getType()), graph.inputs(target.getId()).get(input[1])))
 		{
 			return null;
 		}

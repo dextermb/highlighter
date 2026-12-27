@@ -815,6 +815,11 @@ final class Nodes
 		return value == null ? "" : String.valueOf(value);
 	}
 
+	static boolean grows(String type)
+	{
+		return GROWING_TYPES.contains(type);
+	}
+
 	static Set<String> types()
 	{
 		return new TreeSet<>(FACTORIES.keySet());

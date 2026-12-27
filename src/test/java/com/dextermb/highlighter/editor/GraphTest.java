@@ -91,14 +91,14 @@ public class GraphTest
 	@Test
 	public void aDisconnectRemovesTheWireIntoOneInput()
 	{
-		graph.addNode("boolean", 0, 0);
-		graph.addNode("logic.and", 200, 0);
-		graph.connect("boolean", "and", "a");
-		graph.connect("boolean", "and", "b");
+		graph.addNode("text", 0, 0);
+		graph.addNode("text.contains", 200, 0);
+		graph.connect("text", "contains", "text");
+		graph.connect("text", "contains", "part");
 
-		graph.disconnect("and", "a");
+		graph.disconnect("contains", "text");
 
-		assertEquals(Arrays.asList(new Wire("boolean", "and", "b")), graph.wires());
+		assertEquals(Arrays.asList(new Wire("text", "contains", "part")), graph.wires());
 	}
 
 	@Test
@@ -231,5 +231,93 @@ public class GraphTest
 		assertEquals(Arrays.asList("soundId", "volume"), new ArrayList<>(node.getSettings().keySet()));
 		assertEquals(2114, node.getSettings().get("soundId").getAsInt());
 		assertEquals(75, node.getSettings().get("volume").getAsInt());
+	}
+
+	@Test
+	public void aNewAndNodeShowsTheTwoPortsAAndB()
+	{
+		graph.addNode("logic.and", 0, 0);
+
+		assertEquals(Arrays.asList("a", "b"), new ArrayList<>(graph.inputs("and").keySet()));
+		assertEquals("boolean", graph.inputs("and").get("b"));
+	}
+
+	@Test
+	public void anAndNodeShowsOneFreePortBelowItsWiredPorts()
+	{
+		graph.addNode("boolean", 0, 0);
+		graph.addNode("logic.and", 200, 0);
+		assertTrue(graph.connect("boolean", "and", "a"));
+		assertTrue(graph.connect("boolean", "and", "b"));
+
+		assertEquals(Arrays.asList("a", "b", "c"), new ArrayList<>(graph.inputs("and").keySet()));
+		assertTrue(graph.connect("boolean", "and", "c"));
+		assertEquals(Arrays.asList("a", "b", "c", "d"), new ArrayList<>(graph.inputs("and").keySet()));
+		assertTrue(load().getErrors().toString(), load().getErrors().isEmpty());
+	}
+
+	@Test
+	public void aDisconnectFromAnAndNodeMovesTheLowerWiresUpAndKeepsTheirOrder()
+	{
+		graph.addNode("boolean", 0, 0);
+		graph.addNode("boolean", 0, 100);
+		graph.addNode("boolean", 0, 200);
+		graph.addNode("logic.and", 200, 0);
+		graph.connect("boolean", "and", "a");
+		graph.connect("boolean-2", "and", "b");
+		graph.connect("boolean-3", "and", "c");
+
+		graph.disconnect("and", "b");
+
+		assertEquals(Arrays.asList(new Wire("boolean", "and", "a"), new Wire("boolean-3", "and", "b")), graph.wires());
+		assertEquals(Arrays.asList("a", "b", "c"), new ArrayList<>(graph.inputs("and").keySet()));
+	}
+
+	@Test
+	public void aDeleteOfTheNodeThatFeedsAMovesTheOtherWiresUp()
+	{
+		graph.addNode("boolean", 0, 0);
+		graph.addNode("boolean", 0, 100);
+		graph.addNode("logic.or", 200, 0);
+		graph.connect("boolean", "or", "a");
+		graph.connect("boolean-2", "or", "b");
+
+		graph.deleteNode("boolean");
+
+		assertEquals(Arrays.asList(new Wire("boolean-2", "or", "a")), graph.wires());
+		assertTrue(graph.undo());
+		assertEquals(Arrays.asList(new Wire("boolean", "or", "a"), new Wire("boolean-2", "or", "b")), graph.wires());
+	}
+
+	@Test
+	public void aWireIntoAPortBelowTheFreePortLandsOnTheFreePort()
+	{
+		graph.addNode("boolean", 0, 0);
+		graph.addNode("boolean", 0, 100);
+		graph.addNode("logic.and", 200, 0);
+		graph.connect("boolean", "and", "a");
+
+		assertTrue(graph.connect("boolean-2", "and", "e"));
+
+		assertEquals(Arrays.asList(new Wire("boolean", "and", "a"), new Wire("boolean-2", "and", "b")), graph.wires());
+	}
+
+	@Test
+	public void disconnectAllRemovesEachWireOfTheNodesAndClosesTheGaps()
+	{
+		graph.addNode("boolean", 0, 0);
+		graph.addNode("boolean", 0, 100);
+		graph.addNode("boolean", 0, 200);
+		graph.addNode("logic.and", 200, 0);
+		graph.addNode("logic.or", 200, 200);
+		graph.connect("boolean", "and", "a");
+		graph.connect("boolean-2", "and", "b");
+		graph.connect("boolean-3", "and", "c");
+		graph.connect("boolean", "or", "a");
+		graph.connect("boolean-3", "or", "b");
+
+		graph.disconnectAll(Arrays.asList("and", "boolean"));
+
+		assertEquals(Arrays.asList(new Wire("boolean-3", "or", "a")), graph.wires());
 	}
 }

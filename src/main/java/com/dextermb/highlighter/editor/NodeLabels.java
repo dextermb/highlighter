@@ -187,6 +187,11 @@ final class NodeLabels
 		return palette;
 	}
 
+	static String port(String type, String port)
+	{
+		return NodeCatalog.grows(type) ? port.toUpperCase(Locale.ROOT) : port(port);
+	}
+
 	static String port(String port)
 	{
 		if ("left".equals(port))

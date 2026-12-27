@@ -123,3 +123,26 @@ pages of [decisions.md](../decisions.md).
      Rejected: a missing input reads as 0.
 127. **Divide by 0 gives 0** with the checkbox, because the node gives no
      value for it without the checkbox.
+
+## And and Or
+
+161. **And and Or take any number of wires** (the user, 2026-12-27). One
+     node joins three or more conditions, so the user does not chain two
+     nodes.
+162. **The ports grow by themselves.** The wires give the number of ports,
+     so the file holds no new setting. Rejected: a number setting
+     `inputs`, because the user must keep it in step with the wires.
+163. **An empty port does not count.** The free port is always empty, so
+     "an empty port reads `false`" makes each And `false`. An And with
+     one wire gave `false` before, and now gives the value of its wire.
+     Other old filters do not change.
+164. **The port names are letters, as the columns of a spreadsheet.** So
+     `a` and `b` keep their names, and an old file needs no migration. A
+     name has four letters at most, so its number fits an `int`.
+     Rejected: names such as `in1`, because `a` and `b` would need a
+     migration.
+165. **The editor closes each gap.** After a wire goes away, the wires
+     below it move up one port, in the same order. Without this, a
+     disconnect from B of three wires leaves an empty port between two
+     wired ports. The loader still takes a file with a gap, so a file
+     that a user writes by hand loads.

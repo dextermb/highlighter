@@ -103,6 +103,16 @@ public final class NodeCatalog
 		return Nodes.inputs(type);
 	}
 
+	public static String inputType(String type, String port)
+	{
+		return Nodes.inputType(type, port);
+	}
+
+	public static boolean grows(String type)
+	{
+		return Nodes.grows(type);
+	}
+
 	public static List<String> choices(String type, String key)
 	{
 		return CHOICES.getOrDefault(type + "." + key, Collections.emptyList());
