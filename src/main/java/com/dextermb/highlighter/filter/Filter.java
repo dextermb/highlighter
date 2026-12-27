@@ -2,6 +2,7 @@ package com.dextermb.highlighter.filter;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ public class Filter
 	private final StateScope stateScope;
 	private final Map<String, Node> nodes;
 	private final Map<String, String> sources;
+	private final Map<String, List<String>> wiredPorts = new HashMap<>();
 	private final Set<String> runtimeErrors = ConcurrentHashMap.newKeySet();
 	private FilterState state = new FilterState();
 
@@ -25,6 +27,11 @@ public class Filter
 		this.stateScope = stateScope;
 		this.nodes = nodes;
 		this.sources = sources;
+		sources.keySet().forEach(target ->
+		{
+			int dot = target.indexOf('.');
+			wiredPorts.computeIfAbsent(target.substring(0, dot), id -> new ArrayList<>()).add(target.substring(dot + 1));
+		});
 	}
 
 	public Set<String> getRuntimeErrors()
@@ -98,6 +105,11 @@ public class Filter
 	String source(String nodeId, String port)
 	{
 		return sources.get(nodeId + "." + port);
+	}
+
+	List<String> wiredPorts(String nodeId)
+	{
+		return wiredPorts.getOrDefault(nodeId, Collections.emptyList());
 	}
 
 	boolean style(ItemValues item, Display display, ItemLookup lookup)

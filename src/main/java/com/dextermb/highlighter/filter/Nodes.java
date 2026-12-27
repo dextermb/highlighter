@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.TreeSet;
 import java.util.Locale;
 import java.util.Map;
@@ -32,6 +33,8 @@ final class Nodes
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
 	private static final Set<String> NO_VALUE_IS_ZERO_TYPES = new TreeSet<>();
 	private static final Map<String, Subject> SUBJECTS = new HashMap<>();
+	private static final Pattern LETTER_PORT = Pattern.compile("[a-z]+");
+	private static final Set<String> GROWING_TYPES = new TreeSet<>();
 
 	static
 	{
@@ -158,8 +161,8 @@ final class Nodes
 		putMath("math.minimum", Math::min);
 		putMath("math.maximum", Math::max);
 		putMath("math.divide", (left, right) -> right == 0 ? null : left / right);
-		putLogic("logic.and", (a, b) -> a && b);
-		putLogic("logic.or", (a, b) -> a || b);
+		putLogic("logic.and", (evaluation, ports) -> !ports.isEmpty() && ports.stream().allMatch(evaluation::isTrue));
+		putLogic("logic.or", (evaluation, ports) -> ports.stream().anyMatch(evaluation::isTrue));
 		OUTPUT_TYPES.put("logic.not", "boolean");
 		INPUT_TYPES.put("logic.not.in", "boolean");
 		FACTORIES.put("logic.not", json -> new Node()
@@ -582,17 +585,18 @@ final class Nodes
 		noValueIsZero(type, evaluation -> false);
 	}
 
-	private static void putLogic(String type, BiPredicate<Boolean, Boolean> test)
+	private static void putLogic(String type, BiPredicate<Evaluation, List<String>> test)
 	{
 		OUTPUT_TYPES.put(type, "boolean");
 		INPUT_TYPES.put(type + ".a", "boolean");
 		INPUT_TYPES.put(type + ".b", "boolean");
+		GROWING_TYPES.add(type);
 		FACTORIES.put(type, json -> new Node()
 		{
 			@Override
 			public Object output(Evaluation evaluation)
 			{
-				return test.test(evaluation.isTrue("a"), evaluation.isTrue("b"));
+				return test.test(evaluation, evaluation.wiredPorts());
 			}
 		});
 	}
@@ -787,6 +791,10 @@ final class Nodes
 
 	static String inputType(String type, String port)
 	{
+		if (GROWING_TYPES.contains(type) && LETTER_PORT.matcher(port).matches())
+		{
+			return "boolean";
+		}
 		return INPUT_TYPES.get(type + "." + port);
 	}
 
