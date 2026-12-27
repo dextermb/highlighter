@@ -62,7 +62,7 @@ public class Filter
 		List<Runnable> changes = new ArrayList<>();
 		for (Map.Entry<String, Node> entry : nodes.entrySet())
 		{
-			Runnable change = entry.getValue().appeared(new Evaluation(this, entry.getKey(), item, lookup));
+			Runnable change = entry.getValue().appeared(new Evaluation(this, entry.getKey(), item, null, lookup));
 			if (change != null)
 			{
 				changes.add(change);
@@ -102,10 +102,20 @@ public class Filter
 
 	boolean style(ItemValues item, Display display, ItemLookup lookup)
 	{
+		return style(item, null, display, lookup);
+	}
+
+	boolean style(NpcValues npc, Display display, ItemLookup lookup)
+	{
+		return style(null, npc, display, lookup);
+	}
+
+	private boolean style(ItemValues item, NpcValues npc, Display display, ItemLookup lookup)
+	{
 		boolean matched = false;
 		for (Map.Entry<String, Node> entry : nodes.entrySet())
 		{
-			matched |= entry.getValue().style(new Evaluation(this, entry.getKey(), item, lookup), display);
+			matched |= entry.getValue().style(new Evaluation(this, entry.getKey(), item, npc, lookup), display);
 		}
 		return matched;
 	}

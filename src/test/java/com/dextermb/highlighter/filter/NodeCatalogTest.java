@@ -20,7 +20,7 @@ public class NodeCatalogTest
 	public void everyTypeWithItsDefaultSettingsLoadsWithNoErrors()
 	{
 		FilterLoader loader = new FilterLoader(new Gson());
-		assertEquals(71, NodeCatalog.types().size());
+		assertEquals(81, NodeCatalog.types().size());
 		for (String type : NodeCatalog.types())
 		{
 			JsonObject node = NodeCatalog.defaults(type);
@@ -130,7 +130,7 @@ public class NodeCatalogTest
 		Set<String> expected = new HashSet<>(Arrays.asList(
 			"item.charges", "item.chargesText", "item.gePrice", "item.stackGeValue", "lookup.gePrice",
 			"item.ticksToDespawn", "state.variable", "text.toNumber", "text.fromNumber",
-			"math.add", "math.subtract", "math.multiply", "math.minimum", "math.maximum", "math.divide"));
+			"math.add", "math.subtract", "math.multiply", "math.minimum", "math.maximum", "math.divide", "npc.level"));
 		Set<String> offered = new HashSet<>();
 		for (String type : NodeCatalog.types())
 		{

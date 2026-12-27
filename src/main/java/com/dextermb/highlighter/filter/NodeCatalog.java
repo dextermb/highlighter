@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.SoundEffectID;
 
 public final class NodeCatalog
@@ -50,6 +51,10 @@ public final class NodeCatalog
 		settings("inventory.outline", "colour", "#FFFF00");
 		settings("inventory.label", "text", "Label", "colour", "#FFFF00", "position", "bottomLeft");
 		settings("menu.prioritise", "priority", 1);
+		settings("npc.is", "npc", NpcID.MAN);
+		settings("npc.outline", "colour", "#FFFF00", "width", 2, "feather", 0);
+		settings("npc.tile", "shape", "tile", "outlineColour", "#FFFF00", "fillColour", "#FFFF00", "fillOpacity", 20, "width", 2);
+		CHOICES.put("npc.tile.shape", Arrays.asList("tile", "trueTile", "southWestTile", "southWestTrueTile"));
 		for (String type : Nodes.noValueIsZeroTypes())
 		{
 			DEFAULTS.computeIfAbsent(type, key -> new JsonObject()).addProperty(NO_VALUE_IS_ZERO, false);

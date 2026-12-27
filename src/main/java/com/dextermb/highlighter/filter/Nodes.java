@@ -31,6 +31,7 @@ final class Nodes
 	private static final Map<String, String> OUTPUT_TYPES = new HashMap<>();
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
 	private static final Set<String> NO_VALUE_IS_ZERO_TYPES = new TreeSet<>();
+	private static final Map<String, Subject> SUBJECTS = new HashMap<>();
 
 	static
 	{
@@ -54,10 +55,32 @@ final class Nodes
 		putItem("item.canHaveCharges", "boolean", ItemValues::isCanHaveCharges);
 		putItem("item.canDegrade", "boolean", ItemValues::isCanDegrade);
 		putItem("item.tradeable", "boolean", ItemValues::isTradeable);
+		putNpc("npc.name", "text", NpcValues::getName);
+		putNpc("npc.id", "number", npc -> (long) npc.getId());
+		putNpc("npc.level", "number", npc -> npc.getLevel() == 0 ? null : (long) npc.getLevel());
+		putNpc("npc.size", "number", npc -> (long) npc.getSize());
+		putNpc("npc.follower", "boolean", NpcValues::isFollower);
+		putNpc("npc.dead", "boolean", NpcValues::isDead);
+		OUTPUT_TYPES.put("npc.is", "boolean");
+		SUBJECTS.put("npc.is", Subject.NPC);
+		FACTORIES.put("npc.is", json ->
+		{
+			int id = Fields.range(json, "npc", 0, Integer.MAX_VALUE);
+			return new Node()
+			{
+				@Override
+				public Object output(Evaluation evaluation)
+				{
+					NpcValues npc = evaluation.npc();
+					return npc != null && npc.getId() == id;
+				}
+			};
+		});
 		putLookup("lookup.gePrice", "number", (lookup, id) -> gePrice(lookup.gePrice(id)));
 		putLookup("lookup.haPrice", "number", (lookup, id) -> (long) lookup.haPrice(id));
 		putLookup("lookup.tradeable", "boolean", ItemLookup::tradeable);
 		OUTPUT_TYPES.put("item.ownership", "boolean");
+		SUBJECTS.put("item.ownership", Subject.ITEM);
 		FACTORIES.put("item.ownership", json ->
 		{
 			boolean mine = Fields.bool(json, "mine");
@@ -350,6 +373,19 @@ final class Nodes
 			LabelPosition position = labelPosition(json);
 			return (display, text) -> display.setInventoryLabel(new InventoryLabel(text, colour, position));
 		});
+		putNpcStyle("npc.outline", json ->
+		{
+			NpcOutline outline = new NpcOutline(Fields.colour(json, "colour"), Fields.range(json, "width", 1, 10), Fields.range(json, "feather", 0, 4));
+			return display -> display.setNpcOutline(outline);
+		});
+		putNpcStyle("npc.tile", json ->
+		{
+			NpcTile tile = new NpcTile(tileShape(json), Fields.colour(json, "outlineColour"),
+				withOpacity(Fields.colour(json, "fillColour"), Fields.range(json, "fillOpacity", 0, 100)),
+				Fields.range(json, "width", 1, 10));
+			return display -> display.setNpcTile(tile);
+		});
+		putNpcStyle("npc.hide", json -> display -> display.setNpcHidden(true));
 		putStyle("menu.mute", json -> display -> display.setMenuTextColour(MUTED_MENU_TEXT));
 		putStyle("menu.textColour", json ->
 		{
@@ -364,6 +400,7 @@ final class Nodes
 		noValueIsZero("item.ticksToDespawn", evaluation -> false);
 		noValueIsZero("state.variable", evaluation -> false);
 		noValueIsZero("text.toNumber", evaluation -> false);
+		noValueIsZero("npc.level", evaluation -> false);
 		noValueIsZero("text.fromNumber", evaluation -> false);
 	}
 
@@ -462,12 +499,28 @@ final class Nodes
 	private static void putItem(String type, String outputType, Function<ItemValues, Object> read)
 	{
 		OUTPUT_TYPES.put(type, outputType);
+		SUBJECTS.put(type, Subject.ITEM);
 		FACTORIES.put(type, json -> new Node()
 		{
 			@Override
 			public Object output(Evaluation evaluation)
 			{
 				return read.apply(evaluation.item());
+			}
+		});
+	}
+
+	private static void putNpc(String type, String outputType, Function<NpcValues, Object> read)
+	{
+		OUTPUT_TYPES.put(type, outputType);
+		SUBJECTS.put(type, Subject.NPC);
+		FACTORIES.put(type, json -> new Node()
+		{
+			@Override
+			public Object output(Evaluation evaluation)
+			{
+				NpcValues npc = evaluation.npc();
+				return npc == null ? null : read.apply(npc);
 			}
 		});
 	}
@@ -563,8 +616,19 @@ final class Nodes
 
 	private static void putStyle(String type, Function<JsonObject, Consumer<Display>> change)
 	{
+		putStyle(type, Subject.ITEM, change);
+	}
+
+	private static void putNpcStyle(String type, Function<JsonObject, Consumer<Display>> change)
+	{
+		putStyle(type, Subject.NPC, change);
+	}
+
+	private static void putStyle(String type, Subject subject, Function<JsonObject, Consumer<Display>> change)
+	{
 		INPUT_TYPES.put(type + ".when", "boolean");
-		FACTORIES.put(type, json -> style(change.apply(json)));
+		SUBJECTS.put(type, subject);
+		FACTORIES.put(type, json -> style(subject, change.apply(json)));
 	}
 
 	private static void putTextStyle(String type, String setting, BiConsumer<Display, String> set)
@@ -575,6 +639,7 @@ final class Nodes
 	private static void putWiredTextStyle(String type, String setting, Function<JsonObject, BiConsumer<Display, String>> change)
 	{
 		INPUT_TYPES.put(type + ".when", "boolean");
+		SUBJECTS.put(type, Subject.ITEM);
 		INPUT_TYPES.put(type + ".text", "text");
 		FACTORIES.put(type, json ->
 		{
@@ -591,7 +656,7 @@ final class Nodes
 				@Override
 				public boolean style(Evaluation evaluation, Display display)
 				{
-					if (!evaluation.isTrue("when"))
+					if (evaluation.subject() != Subject.ITEM || !evaluation.isTrue("when"))
 					{
 						return false;
 					}
@@ -603,7 +668,7 @@ final class Nodes
 		});
 	}
 
-	private static Node style(Consumer<Display> change)
+	private static Node style(Subject subject, Consumer<Display> change)
 	{
 		return new Node()
 		{
@@ -616,7 +681,7 @@ final class Nodes
 			@Override
 			public boolean style(Evaluation evaluation, Display display)
 			{
-				if (!evaluation.isTrue("when"))
+				if (evaluation.subject() != subject || !evaluation.isTrue("when"))
 				{
 					return false;
 				}
@@ -637,6 +702,24 @@ final class Nodes
 				return Hide.LABEL_AND_BEAM;
 			default:
 				throw new BadField("has a 'hide' that is not 'label' or 'labelAndBeam': '" + value + "'");
+		}
+	}
+
+	private static NpcTileShape tileShape(JsonObject json)
+	{
+		String value = Fields.text(json, "shape");
+		switch (value)
+		{
+			case "tile":
+				return NpcTileShape.TILE;
+			case "trueTile":
+				return NpcTileShape.TRUE_TILE;
+			case "southWestTile":
+				return NpcTileShape.SOUTH_WEST_TILE;
+			case "southWestTrueTile":
+				return NpcTileShape.SOUTH_WEST_TRUE_TILE;
+			default:
+				throw new BadField("has a 'shape' that is not 'tile', 'trueTile', 'southWestTile' or 'southWestTrueTile': '" + value + "'");
 		}
 	}
 
@@ -694,6 +777,11 @@ final class Nodes
 	static String outputType(String type)
 	{
 		return OUTPUT_TYPES.get(type);
+	}
+
+	static Subject subject(String type)
+	{
+		return SUBJECTS.get(type);
 	}
 
 	static String inputType(String type, String port)

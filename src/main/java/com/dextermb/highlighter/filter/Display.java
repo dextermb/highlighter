@@ -22,4 +22,7 @@ public class Display
 	private Integer menuPriority;
 	private Color inventoryOutline;
 	private InventoryLabel inventoryLabel;
+	private NpcOutline npcOutline;
+	private NpcTile npcTile;
+	private boolean npcHidden;
 }

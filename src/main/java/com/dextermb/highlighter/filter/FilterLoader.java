@@ -4,11 +4,14 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -112,6 +115,7 @@ public class FilterLoader
 		{
 			errors.add("Node '" + cycle + "' is in a cycle");
 		}
+		errors.addAll(subjectErrors(nodes, types, sources));
 		boolean stops = false;
 		try
 		{
@@ -183,11 +187,49 @@ public class FilterLoader
 		return objects;
 	}
 
-	private static String findCycle(Set<String> ids, Map<String, String> sources)
+	private static Set<String> subjectErrors(Map<String, Node> nodes, Map<String, String> types, Map<String, String> sources)
+	{
+		Map<String, List<String>> inputs = inputs(sources);
+		Set<String> errors = new LinkedHashSet<>();
+		nodes.forEach((id, node) ->
+		{
+			Subject styles = Nodes.subject(types.get(id));
+			if (!node.outputs().isEmpty() || styles == null)
+			{
+				return;
+			}
+			Set<String> seen = new HashSet<>();
+			Deque<String> open = new ArrayDeque<>(inputs.getOrDefault(id, Collections.emptyList()));
+			while (!open.isEmpty())
+			{
+				String source = open.pop();
+				if (!seen.add(source))
+				{
+					continue;
+				}
+				Subject gives = Nodes.subject(types.get(source));
+				if (gives != null && gives != styles)
+				{
+					errors.add("Node '" + source + "' gives " + (gives == Subject.NPC ? "an NPC value" : "an item value")
+						+ ", but node '" + id + "' styles " + (styles == Subject.NPC ? "an NPC" : "an item"));
+				}
+				open.addAll(inputs.getOrDefault(source, Collections.emptyList()));
+			}
+		});
+		return errors;
+	}
+
+	private static Map<String, List<String>> inputs(Map<String, String> sources)
 	{
 		Map<String, List<String>> inputs = new HashMap<>();
 		sources.forEach((target, source) ->
 			inputs.computeIfAbsent(target.substring(0, target.indexOf('.')), id -> new ArrayList<>()).add(source));
+		return inputs;
+	}
+
+	private static String findCycle(Set<String> ids, Map<String, String> sources)
+	{
+		Map<String, List<String>> inputs = inputs(sources);
 		Set<String> done = new HashSet<>();
 		for (String id : ids)
 		{
