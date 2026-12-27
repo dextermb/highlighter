@@ -1,6 +1,6 @@
 # NPC highlights
 
-**Status:** in progress. Phase 1 is built. Decisions 1 and 2 are settled with the
+**Status:** in progress. Phases 1 and 2 are built. Decisions 1 and 2 are settled with the
 user (2026-12-27). The user asked for the NPC search of decisions 15 to
 19 on the same day. The other decisions are proposals. The open questions
 are below. No code exists yet.
