@@ -10,7 +10,6 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
-import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
@@ -36,7 +35,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.Scrollable;
-import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -124,6 +122,7 @@ class Palette extends JPanel
 
 	private void rebuild()
 	{
+		boolean hadFocus = items.stream().anyMatch(Component::hasFocus);
 		groups.removeAll();
 		items.clear();
 		String query = search.getText().trim();
@@ -168,7 +167,7 @@ class Palette extends JPanel
 		groups.revalidate();
 		groups.repaint();
 		Item focused = items.stream().filter(item -> item.key.equals(focusedKey)).findFirst().orElse(null);
-		if (focused != null && SwingUtilities.isDescendingFrom(KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner(), this))
+		if (focused != null && hadFocus)
 		{
 			focused.requestFocusInWindow();
 		}
