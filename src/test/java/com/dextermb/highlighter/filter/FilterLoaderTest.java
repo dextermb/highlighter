@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.filter;
 
 import com.google.gson.Gson;
+import java.util.Collections;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -384,6 +385,40 @@ public class FilterLoaderTest
 		String error = result.getErrors().get(0);
 		assertTrue(error, error.contains("cycle"));
 		assertTrue(error, error.contains("first"));
+	}
+
+	private LoadResult wireInto(String type, String port)
+	{
+		return loader.load("{"
+			+ "\"format\": 1, \"name\": \"Ports\", \"flow\": \"pass\", \"stateScope\": \"logout\","
+			+ "\"nodes\": ["
+			+ "  {\"id\": \"yes\",   \"type\": \"boolean\", \"value\": true},"
+			+ "  {\"id\": \"test\",  \"type\": \"" + type + "\"},"
+			+ "  {\"id\": \"style\", \"type\": \"style.textColour\", \"colour\": \"#FF00FF\"}"
+			+ "],"
+			+ "\"connections\": ["
+			+ "  {\"from\": \"yes.out\",  \"to\": \"test." + port + "\"},"
+			+ "  {\"from\": \"test.out\", \"to\": \"style.when\"}"
+			+ "]}");
+	}
+
+	@Test
+	public void andAndOrTakeAWireIntoAnyLetterPort()
+	{
+		assertEquals(Collections.emptyList(), wireInto("logic.and", "c").getErrors());
+		assertEquals(Collections.emptyList(), wireInto("logic.and", "aa").getErrors());
+		assertEquals(Collections.emptyList(), wireInto("logic.or", "zz").getErrors());
+	}
+
+	@Test
+	public void aPortThatIsNotLowercaseLettersIsALoadError()
+	{
+		assertEquals(Collections.singletonList("Wire into 'test.c1' does not fit an input of that node"),
+			wireInto("logic.and", "c1").getErrors());
+		assertEquals(Collections.singletonList("Wire into 'test.C' does not fit an input of that node"),
+			wireInto("logic.or", "C").getErrors());
+		assertEquals(Collections.singletonList("Wire into 'test.b' does not fit an input of that node"),
+			wireInto("logic.not", "b").getErrors());
 	}
 
 	@Test

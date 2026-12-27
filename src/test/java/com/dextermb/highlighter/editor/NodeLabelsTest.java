@@ -100,6 +100,14 @@ public class NodeLabelsTest
 	}
 
 	@Test
+	public void aGrowingPortShowsItsLettersInCapitals()
+	{
+		assertEquals("C", NodeLabels.port("logic.and", "c"));
+		assertEquals("AA", NodeLabels.port("logic.or", "aa"));
+		assertEquals("In", NodeLabels.port("logic.not", "in"));
+	}
+
+	@Test
 	public void anOutputShowsWhatItGives()
 	{
 		assertEquals("A > B", NodeLabels.output("compare.greater"));

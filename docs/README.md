@@ -40,6 +40,7 @@ builds in an editor window.
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
 | "No value gives 0", `noValueIsZero`, a node that gives 0 in place of no value | [filters/nodes.md](./filters/nodes.md#no-value-gives-0) |
+| And and Or with any number of wires, `LetterPorts`, the free port, a gap in the ports | [filters/nodes.md](./filters/nodes.md#and-and-or) |
 | Counters, variables, `stateScope`, saved state | [filters/state.md](./filters/state.md) |
 | Move down or up in the menu, mute menu text, menu text colour, the hovered entry | [filters/menu.md](./filters/menu.md) |
 | `pass`, `stop`, the order of filters, what the overlay draws | [filters/README.md](./filters/README.md) |

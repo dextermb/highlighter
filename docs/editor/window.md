@@ -56,6 +56,12 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
   swatch for a colour, and a tick box for a yes-or-no setting. To change a
   setting, use the settings panel.
 - A filled port has a wire. A hollow port has none.
+- And and Or show each wired port, and one free port below them, with a
+  minimum of the two ports A and B. A wire into the free port adds a new
+  free port, and the node gets one row taller. After a disconnect, a
+  delete, or "Disconnect all", the wires below the gap move up one port,
+  in the same order. So the ports have no gap (see
+  [filters/nodes.md](../filters/nodes.md#and-and-or)).
 - A node that has no effect has an amber border and the words "Not
   connected: no effect." That is a node whose output feeds nothing, or a
   style node with no wire into `when`. The status line counts these nodes

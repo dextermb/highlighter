@@ -1,5 +1,7 @@
 package com.dextermb.highlighter.filter;
 
+import java.util.List;
+
 class Evaluation
 {
 	private final Filter filter;
@@ -60,6 +62,11 @@ class Evaluation
 	void error(String message)
 	{
 		filter.addRuntimeError("Node '" + nodeId + "' " + message);
+	}
+
+	List<String> wiredPorts()
+	{
+		return filter.wiredPorts(nodeId);
 	}
 
 	boolean isTrue(String port)

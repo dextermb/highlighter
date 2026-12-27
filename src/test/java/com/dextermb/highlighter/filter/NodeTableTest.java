@@ -55,6 +55,49 @@ public class NodeTableTest
 		assertFalse(combines("logic.or", false, false));
 	}
 
+	private boolean combinesWires(String type, String ports, boolean... values)
+	{
+		StringBuilder nodes = new StringBuilder();
+		StringBuilder connections = new StringBuilder();
+		String[] names = ports.isEmpty() ? new String[0] : ports.split(",");
+		for (int i = 0; i < names.length; i++)
+		{
+			nodes.append("{'id': 'v").append(i).append("', 'type': 'boolean', 'value': ").append(values[i]).append("},");
+			connections.append("{'from': 'v").append(i).append(".out', 'to': 'test.").append(names[i]).append("'},");
+		}
+		nodes.append("{'id': 'test', 'type': '").append(type).append("'}");
+		connections.append("{'from': 'test.out', 'to': 'hit.when'}");
+		return matches(COINS, nodes.toString(), connections.toString());
+	}
+
+	@Test
+	public void orWithThreeWiresMatchesWhenOnlyTheThirdIsTrue()
+	{
+		assertTrue(combinesWires("logic.or", "a,b,c", false, false, true));
+		assertFalse(combinesWires("logic.or", "a,b,c", false, false, false));
+	}
+
+	@Test
+	public void andWithThreeWiresMatchesOnlyWhenEachIsTrue()
+	{
+		assertTrue(combinesWires("logic.and", "a,b,c", true, true, true));
+		assertFalse(combinesWires("logic.and", "a,b,c", true, true, false));
+	}
+
+	@Test
+	public void andWithOneWireGivesTheValueOfThatWire()
+	{
+		assertTrue(combinesWires("logic.and", "a", true));
+		assertFalse(combinesWires("logic.and", "a", false));
+	}
+
+	@Test
+	public void andAndOrWithNoWireDoNotMatch()
+	{
+		assertFalse(combinesWires("logic.and", ""));
+		assertFalse(combinesWires("logic.or", ""));
+	}
+
 	private boolean negates(boolean value)
 	{
 		return matches(COINS,

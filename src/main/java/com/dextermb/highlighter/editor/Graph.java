@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.filter.LetterPorts;
 import com.dextermb.highlighter.filter.NodeCatalog;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -122,7 +123,7 @@ public class Graph
 			return false;
 		}
 		String outputType = NodeCatalog.outputType(from.getType());
-		String inputType = NodeCatalog.inputs(to.getType()).get(toPort);
+		String inputType = NodeCatalog.inputType(to.getType(), toPort);
 		if (outputType == null || inputType == null || !(outputType.equals(inputType) || inputType.equals(NodeCatalog.ANY)))
 		{
 			return false;
@@ -136,6 +137,7 @@ public class Graph
 		wire.addProperty("from", fromNode + ".out");
 		wire.addProperty("to", toNode + "." + toPort);
 		array("connections").add(wire);
+		closeGaps(toNode);
 		return true;
 	}
 
@@ -290,6 +292,46 @@ public class Graph
 	public void disconnect(String toNode, String toPort)
 	{
 		removeWireInto(toNode, toPort);
+		closeGaps(toNode);
+	}
+
+	public void disconnectAll(Collection<String> ids)
+	{
+		JsonArray wires = array("connections");
+		Set<String> fed = new HashSet<>();
+		for (int i = wires.size() - 1; i >= 0; i--)
+		{
+			Wire wire = wire(wires.get(i));
+			if (wire != null && (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode())))
+			{
+				wires.remove(i);
+				fed.add(wire.getToNode());
+			}
+		}
+		fed.forEach(this::closeGaps);
+	}
+
+	private void closeGaps(String id)
+	{
+		GraphNode node = node(id);
+		if (node == null || !NodeCatalog.grows(node.getType()))
+		{
+			return;
+		}
+		List<JsonObject> into = new ArrayList<>();
+		for (JsonElement element : array("connections"))
+		{
+			Wire wire = wire(element);
+			if (wire != null && wire.getToNode().equals(id) && LetterPorts.index(wire.getToPort()) >= 0)
+			{
+				into.add(element.getAsJsonObject());
+			}
+		}
+		into.sort((first, second) -> Integer.compare(LetterPorts.index(wire(first).getToPort()), LetterPorts.index(wire(second).getToPort())));
+		for (int i = 0; i < into.size(); i++)
+		{
+			into.get(i).addProperty("to", id + "." + LetterPorts.name(i));
+		}
 	}
 
 	public void deleteNode(String id)
@@ -309,15 +351,7 @@ public class Graph
 				nodes.remove(i);
 			}
 		}
-		JsonArray wires = array("connections");
-		for (int i = wires.size() - 1; i >= 0; i--)
-		{
-			Wire wire = wire(wires.get(i));
-			if (wire != null && (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode())))
-			{
-				wires.remove(i);
-			}
-		}
+		disconnectAll(ids);
 	}
 
 	public boolean undo()
@@ -342,6 +376,38 @@ public class Graph
 			}
 		}
 		return wires;
+	}
+
+	public Map<String, String> inputs(String id)
+	{
+		GraphNode node = node(id);
+		if (node == null)
+		{
+			return new LinkedHashMap<>();
+		}
+		if (!NodeCatalog.grows(node.getType()))
+		{
+			return NodeCatalog.inputs(node.getType());
+		}
+		List<Integer> wired = new ArrayList<>();
+		for (Wire wire : wires())
+		{
+			int index = LetterPorts.index(wire.getToPort());
+			if (wire.getToNode().equals(id) && index >= 0)
+			{
+				wired.add(index);
+			}
+		}
+		Collections.sort(wired);
+		int free = wired.isEmpty() ? 0 : wired.get(wired.size() - 1) + 1;
+		wired.add(free);
+		for (int next = free + 1; wired.size() < 2; next++)
+		{
+			wired.add(next);
+		}
+		Map<String, String> inputs = new LinkedHashMap<>();
+		wired.forEach(index -> inputs.put(LetterPorts.name(index), NodeCatalog.inputType(node.getType(), LetterPorts.name(index))));
+		return inputs;
 	}
 
 	public List<GraphNode> nodes()
