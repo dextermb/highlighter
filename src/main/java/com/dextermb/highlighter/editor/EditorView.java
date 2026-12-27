@@ -97,6 +97,7 @@ class EditorView extends JPanel
 	private final JPanel previewLines = column();
 	private final JLabel statusLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
 	private final JLabel tipLabel = Theme.label(GraphCanvas.HINT, Theme.FAINT, Font.PLAIN, 12);
+	private JComponent sidePane;
 	private Graph graph;
 	private GraphCanvas canvas;
 	private boolean syncing;
@@ -120,7 +121,8 @@ class EditorView extends JPanel
 		JPanel body = new JPanel(new BorderLayout());
 		body.add(palette, BorderLayout.WEST);
 		body.add(canvasLayer(), BorderLayout.CENTER);
-		body.add(side(), BorderLayout.EAST);
+		sidePane = side();
+		body.add(sidePane, BorderLayout.EAST);
 		add(body, BorderLayout.CENTER);
 		add(statusBar(file), BorderLayout.SOUTH);
 		previewOff();
@@ -461,15 +463,11 @@ class EditorView extends JPanel
 		{
 			nodeSettings(byId.get(ids.iterator().next()), byId);
 		}
-		else
+		boolean shown = settings.getComponentCount() > 0;
+		if (sidePane.isVisible() != shown)
 		{
-			settings.add(Theme.left(Theme.label("Settings", Theme.TEXT, Font.BOLD, 15)));
-			settings.add(Box.createVerticalStrut(8));
-			settings.add(Theme.left(Theme.wrapped("Select a node to change its settings. On the canvas, Tab selects the next node.",
-				Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
-			settings.add(Box.createVerticalStrut(8));
-			settings.add(Theme.left(Theme.wrapped("To add a node, press Enter on a palette row, drag a row to the canvas, or right-click"
-				+ " the canvas.", Theme.MUTED, Font.PLAIN, 12, TEXT_WIDTH)));
+			sidePane.setVisible(shown);
+			revalidate();
 		}
 		settings.revalidate();
 		settings.repaint();

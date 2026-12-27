@@ -20,6 +20,8 @@ and decisions 166 to 182 in `docs/decisions/editor.md`.
   `PaletteFolds`, and `CategoryGlyph`.
 - In the palette, Tab leaves the list, and the arrow keys move inside it.
   So the 82 rows are not 82 Tab stops.
+- After the first test, the user asked to hide the right sidebar when no
+  node is selected. The preview hides with it.
 
 ## The test in the client
 

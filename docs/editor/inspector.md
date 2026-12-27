@@ -4,16 +4,16 @@ This page tells what the settings panel on the right of the editor window
 shows for each selection, and what each control does. The code is in
 `EditorView`. For the canvas and the palette, see [window.md](./window.md).
 
-The panel shows one of three states:
+With no node selected, the right sidebar is hidden, with the preview, and
+the canvas takes its room. A selection shows it again. The panel then
+shows one of two states:
 
-- **No selection.** The heading "Settings", and two lines: how to select a
-  node, and how to add one.
 - **One node.** The card, the Inputs, Output and Settings sections, and
   "Delete node".
 - **Two or more nodes.** The group card, the Nodes and Wires sections, and
   the buttons for the group.
 
-The preview is below the panel in each state (see
+The preview is below the panel in both states (see
 [preview.md](./preview.md)).
 
 ```

@@ -29,7 +29,7 @@ The title is "Highlighter — Filter editor — " and the name of the filter.
 - The status line counts the nodes, the wires, and the warnings, or gives
   the first load error. At its right are the canvas hint, the save state,
   and the file name. The hint is "Right-click the canvas to add a node.
-  Drag from a port to connect." While a wire drag runs, it says how to
+  Drag from a port to connect. Tab selects a node." While a wire drag runs, it says how to
   drop the wire. The save state says "Unsaved changes" in amber when the
   graph is not the same as the last saved text, "Saved" when it is, and
   "Saving…" while the executor writes the file.

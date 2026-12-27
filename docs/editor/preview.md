@@ -4,7 +4,9 @@ This page tells how the preview runs the open graph on the stacks on the
 ground, the items of the inventory, and the NPCs of the scene.
 
 The switch next to "Preview" runs the open graph, with the changes
-that are not saved, on each stack and each NPC now.
+that are not saved, on each stack and each NPC now. The switch is in the
+right sidebar, so it shows only while a node is selected (see
+[inspector.md](./inspector.md)).
 
 ```
 toggle on, each change, each 2 s ──▶ clientThread.invoke(): StackTracker.currentValues(),

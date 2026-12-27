@@ -58,7 +58,7 @@ class GraphCanvas extends JPanel implements Scrollable
 	private static final int ROW = NodeLayout.ROW;
 	private static final int PORT = 5;
 	private static final int GRID = 20;
-	static final String HINT = "Right-click the canvas to add a node. Drag from a port to connect.";
+	static final String HINT = "Right-click the canvas to add a node. Drag from a port to connect. Tab selects a node.";
 	static final String WIRE_HINT = "Drop the wire on a port that lights up. An output connects only to an input of its type.";
 	private static final int HANDLE = 8;
 
