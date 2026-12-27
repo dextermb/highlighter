@@ -47,7 +47,7 @@ public final class Theme
 	public static final Color HANDLE = new Color(0x6e6e6e);
 	public static final Color FIELD_LINE = new Color(0x6e6e6e);
 	public static final Color WARNING = new Color(0xe0b341);
-	public static final Color WARNING_BORDER = new Color(0x6b4a1a);
+	public static final Color IDLE_BORDER = new Color(0xb07a2a);
 	public static final Color DANGER = new Color(0xff7a7a);
 	public static final Color DANGER_BORDER = new Color(0x7a3030);
 	public static final Color DANGER_MUTED = new Color(0xc98a8a);

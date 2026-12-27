@@ -52,34 +52,15 @@ import javax.swing.border.EmptyBorder;
 
 class GraphCanvas extends JPanel implements Scrollable
 {
-	static final int WIDTH = 180;
+	static final int WIDTH = NodeLayout.WIDTH;
 	static final double MIN_ZOOM = 0.5;
 	static final double MAX_ZOOM = 2;
-	private static final int HEADER = 28;
-	private static final int PAD = 8;
-	private static final int ROW = 24;
-	private static final int NOTE = 20;
+	private static final int HEADER = NodeLayout.HEADER;
+	private static final int ROW = NodeLayout.ROW;
 	private static final int PORT = 5;
 	private static final int GRID = 20;
 	private static final String HINT = "Right-click the canvas to add a node. Drag from a port to connect.";
 	private static final String WIRE_HINT = "Drop the wire on a port that lights up. An output connects only to an input of its type.";
-	private static final Map<String, Color> HEADINGS = new HashMap<>();
-
-	static
-	{
-		HEADINGS.put("Place", Theme.GOOD);
-		HEADINGS.put("Item", Theme.NUMBER_TYPE);
-		HEADINGS.put("Constant", Theme.MUTED);
-		HEADINGS.put("Compare", Theme.WARNING);
-		HEADINGS.put("Logic", new Color(0xa98be8));
-		HEADINGS.put("Text", Theme.TEXT_TYPE);
-		HEADINGS.put("Math", new Color(0xf0a060));
-		HEADINGS.put("State", new Color(0x7fd1e0));
-		HEADINGS.put("Style and menu", new Color(0xe879b9));
-		HEADINGS.put("Inventory", new Color(0xd8a657));
-		HEADINGS.put("NPC", new Color(0xef7d63));
-		HEADINGS.put("NPC style", new Color(0xf5b19f));
-	}
 
 	private final Graph graph;
 	private final Runnable changed;
@@ -150,15 +131,6 @@ class GraphCanvas extends JPanel implements Scrollable
 				action.run();
 			}
 		});
-	}
-
-	static Color headingColour(String type)
-	{
-		if (type.startsWith("menu."))
-		{
-			return Theme.GOOD;
-		}
-		return HEADINGS.getOrDefault(NodeLabels.heading(type), Theme.MUTED);
 	}
 
 	Set<String> getSelection()
@@ -298,7 +270,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		{
 			return;
 		}
-		Rectangle box = bounds(node, GraphCheck.idle(graph).contains(id));
+		Rectangle box = bounds(node);
 		box.grow(24, 24);
 		scrollRectToVisible(new Rectangle((int) (box.x * zoom), (int) (box.y * zoom), (int) (box.width * zoom), (int) (box.height * zoom)));
 	}
@@ -372,11 +344,10 @@ class GraphCanvas extends JPanel implements Scrollable
 	{
 		int width = 600;
 		int height = 400;
-		Set<String> idle = GraphCheck.idle(graph);
 		for (GraphNode node : graph.nodes())
 		{
 			width = Math.max(width, node.getX() + WIDTH + 80);
-			height = Math.max(height, node.getY() + height(node, idle.contains(node.getId())) + 80);
+			height = Math.max(height, node.getY() + NodeLayout.height(graph, node) + 80);
 		}
 		return new Dimension(width, height);
 	}
@@ -411,44 +382,31 @@ class GraphCanvas extends JPanel implements Scrollable
 		return getParent() != null && getParent().getHeight() > getPreferredSize().height;
 	}
 
-	private int portRows(GraphNode node)
+	private Rectangle bounds(GraphNode node)
 	{
-		int inputs = graph.inputs(node.getId()).size();
-		return Math.max(inputs, NodeCatalog.outputType(node.getType()) != null ? 1 : 0);
-	}
-
-	private int height(GraphNode node, boolean idle)
-	{
-		int rows = portRows(node) + node.getSettings().size();
-		return HEADER + PAD + Math.max(1, rows) * ROW + PAD + (idle ? NOTE : 0);
-	}
-
-	private Rectangle bounds(GraphNode node, boolean idle)
-	{
-		return new Rectangle(node.getX(), node.getY(), WIDTH, height(node, idle));
+		return NodeLayout.bounds(graph, node);
 	}
 
 	private Map<String, Rectangle> nodeBounds()
 	{
-		Set<String> idle = GraphCheck.idle(graph);
 		Map<String, Rectangle> bounds = new LinkedHashMap<>();
-		graph.nodes().forEach(node -> bounds.put(node.getId(), bounds(node, idle.contains(node.getId()))));
+		graph.nodes().forEach(node -> bounds.put(node.getId(), bounds(node)));
 		return bounds;
 	}
 
 	private static int rowY(GraphNode node, int row)
 	{
-		return node.getY() + HEADER + PAD + row * ROW;
+		return NodeLayout.rowY(node, row);
 	}
 
 	private static Point outputPort(GraphNode node)
 	{
-		return new Point(node.getX() + WIDTH, rowY(node, 0) + ROW / 2);
+		return NodeLayout.outputPort(node);
 	}
 
 	private static Point inputPort(GraphNode node, int index)
 	{
-		return new Point(node.getX(), rowY(node, index) + ROW / 2);
+		return NodeLayout.inputPort(node, index);
 	}
 
 	private Point model(Point screen)
@@ -625,7 +583,7 @@ class GraphCanvas extends JPanel implements Scrollable
 	{
 		int x = node.getX();
 		int y = node.getY();
-		int height = height(node, idle);
+		int height = NodeLayout.height(graph, node);
 		RoundRectangle2D box = new RoundRectangle2D.Double(x, y, WIDTH, height, 16, 16);
 		if (chosen)
 		{
@@ -637,15 +595,26 @@ class GraphCanvas extends JPanel implements Scrollable
 		graphics.setColor(Theme.NODE_HEADER);
 		graphics.fill(new RoundRectangle2D.Double(x, y, WIDTH, HEADER, 16, 16));
 		graphics.fillRect(x, y + HEADER - 8, WIDTH, 8);
-		graphics.setStroke(new BasicStroke(1));
-		graphics.setColor(idle ? Theme.WARNING_BORDER : Theme.LINE);
+		graphics.setStroke(new BasicStroke(idle ? 1.5f : 1));
+		graphics.setColor(idle ? Theme.IDLE_BORDER : Theme.FIELD_LINE);
 		graphics.draw(box);
+		graphics.setStroke(new BasicStroke(1));
 
-		graphics.setColor(headingColour(node.getType()));
-		graphics.fill(new Ellipse2D.Double(x + 10, y + 10, 8, 8));
+		Glyphs.paintCategory(graphics, CategoryGlyph.ofType(node.getType()), x + 9, y + 7, 14, Theme.MUTED);
+		int right = x + WIDTH - 10;
+		if (idle)
+		{
+			graphics.setFont(Theme.font(Font.BOLD, 11));
+			String badge = "No effect";
+			int badgeX = right - graphics.getFontMetrics().stringWidth(badge);
+			graphics.setColor(Theme.WARNING);
+			graphics.drawString(badge, badgeX, y + 18);
+			paintWarning(graphics, badgeX - 14, y + 8);
+			right = badgeX - 20;
+		}
 		graphics.setFont(Theme.font(Font.BOLD, 12));
 		graphics.setColor(Theme.TEXT);
-		graphics.drawString(fit(NodeLabels.name(node.getType()), graphics.getFontMetrics(), WIDTH - 34), x + 24, y + 18);
+		graphics.drawString(fit(NodeLabels.name(node.getType()), graphics.getFontMetrics(), right - x - 30), x + 29, y + 18);
 
 		graphics.setFont(Theme.font(Font.PLAIN, 12));
 		FontMetrics metrics = graphics.getFontMetrics();
@@ -656,7 +625,8 @@ class GraphCanvas extends JPanel implements Scrollable
 			graphics.setColor(Theme.MUTED);
 			graphics.drawString(label, x + WIDTH - 14 - metrics.stringWidth(label), rowY(node, 0) + 16);
 			boolean wired = wires.stream().anyMatch(wire -> wire.getFromNode().equals(node.getId()));
-			port(graphics, outputPort(node), Theme.type(output), wired);
+			Point port = outputPort(node);
+			Glyphs.paintPort(graphics, output, port.x, port.y, PORT, wired, Theme.WINDOW);
 		}
 		int index = 0;
 		for (Map.Entry<String, String> input : graph.inputs(node.getId()).entrySet())
@@ -665,21 +635,47 @@ class GraphCanvas extends JPanel implements Scrollable
 			graphics.setColor(Theme.MUTED);
 			graphics.drawString(NodeLabels.port(node.getType(), input.getKey()), x + 14, rowY(node, index) + 16);
 			boolean wired = wires.stream().anyMatch(wire -> wire.getToNode().equals(node.getId()) && wire.getToPort().equals(input.getKey()));
-			port(graphics, port, Theme.type(input.getValue()), wired);
+			if (wireFrom == null || fits(wireType(), input.getValue()) || wired)
+			{
+				Glyphs.paintPort(graphics, input.getValue(), port.x, port.y, PORT, wired, Theme.WINDOW);
+			}
+			else
+			{
+				Graphics2D dim = (Graphics2D) graphics.create();
+				dim.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.3f));
+				Glyphs.paintPort(dim, input.getValue(), port.x, port.y, PORT, false, Theme.WINDOW);
+				dim.dispose();
+			}
 			index++;
 		}
 
-		int row = portRows(node);
+		int row = NodeLayout.portRows(graph, node);
 		for (Map.Entry<String, com.google.gson.JsonElement> setting : node.getSettings().entrySet())
 		{
 			drawSetting(graphics, x, rowY(node, row++), node.getType(), setting.getKey(), setting.getValue());
 		}
-		if (idle)
-		{
-			graphics.setFont(Theme.font(Font.PLAIN, 11));
-			graphics.setColor(Theme.WARNING);
-			graphics.drawString("Not connected: no effect.", x + 14, rowY(node, row) + 14);
-		}
+	}
+
+	private String wireType()
+	{
+		GraphNode source = wireFrom == null ? null : find(wireFrom);
+		return source == null ? null : NodeCatalog.outputType(source.getType());
+	}
+
+	private static void paintWarning(Graphics2D graphics, int x, int y)
+	{
+		Graphics2D g = (Graphics2D) graphics.create();
+		g.setColor(Theme.WARNING);
+		g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		java.awt.geom.Path2D triangle = new java.awt.geom.Path2D.Double();
+		triangle.moveTo(x + 6, y);
+		triangle.lineTo(x + 12, y + 11);
+		triangle.lineTo(x, y + 11);
+		triangle.closePath();
+		g.draw(triangle);
+		g.drawLine(x + 6, y + 4, x + 6, y + 7);
+		g.drawLine(x + 6, y + 9, x + 6, y + 9);
+		g.dispose();
 	}
 
 	private static void drawSetting(Graphics2D graphics, int x, int top, String type, String key, com.google.gson.JsonElement value)
@@ -762,33 +758,13 @@ class GraphCanvas extends JPanel implements Scrollable
 		return cut + "\u2026";
 	}
 
-	private static void port(Graphics2D graphics, Point at, Color colour, boolean wired)
-	{
-		Ellipse2D circle = new Ellipse2D.Double(at.x - PORT, at.y - PORT, PORT * 2, PORT * 2);
-		graphics.setColor(Theme.WINDOW);
-		graphics.fill(new Ellipse2D.Double(at.x - PORT - 1, at.y - PORT - 1, PORT * 2 + 2, PORT * 2 + 2));
-		if (wired)
-		{
-			graphics.setColor(colour);
-			graphics.fill(circle);
-		}
-		else
-		{
-			graphics.setColor(colour);
-			graphics.setStroke(new BasicStroke(2));
-			graphics.draw(new Ellipse2D.Double(at.x - PORT + 1, at.y - PORT + 1, PORT * 2 - 2, PORT * 2 - 2));
-			graphics.setStroke(new BasicStroke(1));
-		}
-	}
-
 	private GraphNode nodeAt(Point point)
 	{
 		List<GraphNode> nodes = graph.nodes();
-		Set<String> idle = GraphCheck.idle(graph);
 		for (int i = nodes.size() - 1; i >= 0; i--)
 		{
 			GraphNode node = nodes.get(i);
-			if (bounds(node, idle.contains(node.getId())).contains(point))
+			if (bounds(node).contains(point))
 			{
 				return node;
 			}
