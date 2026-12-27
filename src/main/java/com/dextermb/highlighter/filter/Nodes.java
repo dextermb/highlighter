@@ -33,7 +33,6 @@ final class Nodes
 	private static final Map<String, String> INPUT_TYPES = new LinkedHashMap<>();
 	private static final Set<String> NO_VALUE_IS_ZERO_TYPES = new TreeSet<>();
 	private static final Map<String, Subject> SUBJECTS = new HashMap<>();
-	private static final Pattern LETTER_PORT = Pattern.compile("[a-z]+");
 	private static final Set<String> GROWING_TYPES = new TreeSet<>();
 
 	static
@@ -791,7 +790,7 @@ final class Nodes
 
 	static String inputType(String type, String port)
 	{
-		if (GROWING_TYPES.contains(type) && LETTER_PORT.matcher(port).matches())
+		if (GROWING_TYPES.contains(type) && LetterPorts.index(port) >= 0)
 		{
 			return "boolean";
 		}
