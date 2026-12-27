@@ -3,7 +3,8 @@
 **Status:** built on the branch `npc-highlight`, and awaiting the test in
 the game. All four phases are built, with unit tests. The behaviour is in
 `docs/npcs.md` and `docs/editor/npc-field.md`, and the decisions are
-132 to 156 in `docs/decisions/npcs.md`. Delete this plan when the branch
+132 to 160 in `docs/decisions/npcs.md`. The branch also holds the
+"Slayer task" node. Delete this plan when the branch
 merges.
 
 The design is on the canvas "Highlighter node graph: ground, inventory,
@@ -12,8 +13,8 @@ and NPC" (https://claude.ai/artifact/Rm2y213ezLCXVgLWnWowrK).
 ## Still ahead
 
 1. The user tests the feature in the game. The list of the facts that
-   are not verified is in `docs/npcs.md#the-runelite-facts` and
-   `docs/editor/npc-field.md#the-names`.
+   are not verified is in `docs/npcs.md#the-runelite-facts`,
+   `docs/npcs.md#the-slayer-task`, and `docs/editor/npc-field.md#the-names`.
 2. When a test shows a fact, change "Not verified" to "Measured" on that
    page, or fix the code.
 3. Merge the branch into master, then remove the worktree.

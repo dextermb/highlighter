@@ -71,6 +71,7 @@ builds in an editor window.
 | `npc.name`, `npc.id`, `npc.level`, `npc.match`, `npc.outline`, `npc.tile`, `npc.hide`, `NpcValues` | [npcs.md](./npcs.md#the-nodes) |
 | A load error "gives an NPC value", the subject of a run, a stop for an NPC | [npcs.md](./npcs.md#the-subject-of-a-run) |
 | `NpcTracker`, `NpcOverlay`, `NpcRead`, `RenderableDrawListener`, `NpcSpawned`, `NpcChanged` | [npcs.md](./npcs.md#the-data-flow) |
+| `npc.slayerTask`, `SlayerPluginService`, `@PluginDependency`, varps `SLAYER_COUNT` and `SLAYER_TARGET` | [npcs.md](./npcs.md#the-slayer-task) |
 | The NPC field, `NpcNames`, `NpcRows`, `getNpcDefinition` | [editor/npc-field.md](./editor/npc-field.md) |
 | `npcs.tsv`, `scripts/npc-names.sh` | [development.md](./development.md#the-npc-names) |
 | `./gradlew test`, the GitHub workflow, `./gradlew run`, `client.log`, a new measurement | [development.md](./development.md) |

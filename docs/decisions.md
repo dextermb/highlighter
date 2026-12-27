@@ -10,4 +10,4 @@ number, and the numbers run across all the pages.
 | [decisions/editor.md](./decisions/editor.md) | 31 to 55, 100 to 110, and 128 to 131 | Why the editor, the menu nodes, the sound field, the groups, and the colour field have their shape. |
 | [decisions/items.md](./decisions/items.md) | 56 to 65, 84 to 86, and 111 to 121 | Why the inventory styles, the place nodes, and the item lookup nodes work as they do. |
 | [decisions/charges.md](./decisions/charges.md) | 66 to 83, and 87 to 99 | Why the charges come from two lists and the name rule, how the Barrows wear works, and why the charge kind nodes are two nodes. |
-| [decisions/npcs.md](./decisions/npcs.md) | 132 to 156 | Why one graph styles items and NPCs, why a run has a subject, and why the NPC styles and the NPC field have their shape. |
+| [decisions/npcs.md](./decisions/npcs.md) | 132 to 160 | Why one graph styles items and NPCs, why a run has a subject, and why the NPC styles and the NPC field have their shape. |

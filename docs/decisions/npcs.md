@@ -91,3 +91,20 @@ pages of [decisions.md](../decisions.md). The behaviour is in
      source code and no entity list from another plugin. Rejected: the
      wiki API and MOID (`chisel.weirdgloop.org/moid/`). Both have the
      names, but RuneLite gives the same data with no web request.
+
+## The slayer task
+
+157. **Ask the core Slayer plugin** (the user, 2026-12-27).
+     `npc.slayerTask` reads `SlayerPluginService.getTargets()`, so the
+     plugin copies no list of task names and NPC names. Rejected: read
+     varps 394 and 395, and match the names with our own list. It needs a
+     copy of the `Task` enum of the core plugin. Rejected: match the task
+     name alone against the NPC name. It fails for many tasks, for
+     example "Kalphite" and the Kalphite Queen.
+158. **The core Slayer plugin must be on** (the user, 2026-12-27). With it
+     off, the node gives `false` for each NPC.
+159. **One node only** (the user, 2026-12-27). "Task name" and "Kills
+     left" can come later, from the same service.
+160. **The flag goes into `NpcValues`.** The plugin sets it on the client
+     thread, so the filter package stays free of RuneLite types, and a
+     test builds `NpcValues` with a plain flag.

@@ -114,6 +114,24 @@ public class NpcFilterTest
 	}
 
 	@Test
+	public void theSlayerTaskNodeGivesTheTaskFlagOfTheNpc()
+	{
+		NpcValues onTask = GOBLIN.toBuilder().slayerTask(true).build();
+
+		assertTrue(flag("npc.slayerTask", onTask));
+		assertFalse(flag("npc.slayerTask", GOBLIN));
+	}
+
+	@Test
+	public void theSlayerTaskNodeFeedingAnItemStyleIsALoadError()
+	{
+		assertEquals(Collections.singletonList("Node 'task' gives an NPC value, but node 'colour' styles an item"),
+			errors("{'id': 'task', 'type': 'npc.slayerTask'},"
+					+ "{'id': 'colour', 'type': 'style.textColour', 'colour': '#FF00FF'}",
+				"{'from': 'task.out', 'to': 'colour.when'}"));
+	}
+
+	@Test
 	public void matchNpcMatchesTheChosenIdOnly()
 	{
 		String matchGoblin = "{'id': 'flag', 'type': 'npc.match', 'npc': 3028}";

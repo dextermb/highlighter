@@ -15,6 +15,7 @@ and what the plugin reads from RuneLite. The NPC field of the editor is in
 | NPC size | `npc.size` | none | number |
 | Follower | `npc.follower` | none | boolean |
 | Dead | `npc.dead` | none | boolean |
+| Slayer task | `npc.slayerTask` | none | boolean |
 | Match NPC | `npc.match` | `npc`, a whole number (default 3106, `NpcID.MAN`) | boolean |
 | NPC outline | `npc.outline` | `colour`, `width` 1 to 10, `feather` 0 to 4 | none |
 | NPC tile | `npc.tile` | `shape`, `outlineColour`, `fillColour`, `fillOpacity` 0 to 100, `width` 1 to 10 | none |
@@ -40,6 +41,8 @@ value nodes under "NPC", after "Item lookup", and the style nodes under
   current form.
 - `npc.follower` is `true` for a pet or a follower (`isFollower()`).
 - `npc.dead` is `true` for an NPC that dies now (`isDead()`).
+- `npc.slayerTask` is `true` for an NPC that the current slayer task
+  covers (see [The slayer task](#the-slayer-task)).
 - `npc.match` gives `true` when the id of the NPC is the chosen id. To match
   each form of a name, wire "NPC name" into "Wildcard match". To match
   two ids, use two "Match NPC" nodes and "Or".
@@ -99,14 +102,49 @@ frame. For an `NPC`, it returns `false` when the NPC is in the hidden set
 of the tracker. So each call is one set lookup. It returns `false` for
 both values of `drawingUI`.
 
+## The slayer task
+
+`npc.slayerTask` asks the core Slayer plugin of RuneLite. The plugin has
+`@PluginDependency(SlayerPlugin.class)`, and gets `SlayerPluginService`
+from the public module of the Slayer plugin. `NpcRead.values` sets the
+flag when `getTargets()` holds the NPC.
+
+- The core Slayer plugin must be on. With it off, the node gives `false`
+  for each NPC.
+- The Slayer plugin decides which NPCs the task covers, with its own list
+  of task names and NPC names. This plugin copies no part of that list.
+- The tick reads each NPC again, so a new task, a task that ends, and the
+  order of `NpcSpawned` between the two plugins all settle within one
+  tick.
+
+The facts, from `client` 1.13.10:
+
+- **Source:** the task comes from the server in varps, not from a chat
+  message. `SlayerPlugin.updateTask()` reads `VarPlayerID.SLAYER_COUNT`
+  (394) and `VarPlayerID.SLAYER_TARGET` (395), and the name of the
+  creature from a game DB table. `onVarbitChanged` calls it again for
+  each change of these varps and of some varbits. The plugin does not
+  read the "Check" message of the Enchanted gem or the Slayer helmet.
+- **Source:** a target is an NPC whose name matches the task, and that
+  has an attack action.
+- **Source:** `SlayerPlugin.getPublicModule()` binds `SlayerPluginService`,
+  and `PluginManager.instantiate` gives the public module of each
+  `@PluginDependency` to the plugin that names it.
+- **Not verified:** the server sends varps 394 and 395 at login, so the
+  task is known with no "Check".
+- **Not verified:** `getTargets()` is empty when the user turns the core
+  Slayer plugin off.
+- **Not verified:** the plugin hub accepts `@PluginDependency` on a core
+  plugin.
+
 ## The data flow
 
 ```
-NpcSpawned        ──▶ NpcRead.values(npc) ──▶ npcs.spawned(npc, worldViewId, values)
-NpcChanged        ──▶ NpcRead.values(npc) ──▶ npcs.changed(npc, values)
+NpcSpawned        ──▶ NpcRead.values(npc, onTask) ──▶ npcs.spawned(npc, worldViewId, values)
+NpcChanged        ──▶ NpcRead.values(npc, onTask) ──▶ npcs.changed(npc, values)
 NpcDespawned      ──▶ npcs.despawned(npc)
 WorldViewUnloaded ──▶ npcs.worldViewUnloaded(worldViewId)
-GameTick          ──▶ npcs.tick(NpcRead::values)   reads each NPC again, then runs the filters
+GameTick          ──▶ npcs.tick(npcValues)        reads each NPC again, then runs the filters
 GameStateChanged  ──▶ LOGIN_SCREEN or HOPPING: npcs.clear()
 filters change    ──▶ npcs.groupsChanged(groups)
 
@@ -118,7 +156,8 @@ NpcOverlay ──▶ for each styled NPC: the tile, then the outline
 - `NpcTracker` runs on the client thread only, as `StackTracker` does. The
   key of an NPC is its `NPC` object.
 - `NpcRead.values` reads the id, the name, the combat level, the size,
-  the follower flag, and the dead flag. It reads the composition of the
+  the follower flag, and the dead flag. The plugin gives it the slayer
+  task flag, `slayer.getTargets().contains(npc)`. It reads the composition of the
   current form (`getTransformedComposition()`), or the base composition
   when there is no current form.
 - The tick reads the values of each NPC again. It catches `isDead()`,

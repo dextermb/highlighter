@@ -13,4 +13,5 @@ public class NpcValues
 	int size;
 	boolean follower;
 	boolean dead;
+	boolean slayerTask;
 }

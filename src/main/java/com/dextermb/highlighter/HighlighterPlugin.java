@@ -107,7 +107,10 @@ import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.slayer.SlayerPlugin;
+import net.runelite.client.plugins.slayer.SlayerPluginService;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -123,6 +126,7 @@ import net.runelite.client.util.Text;
 import net.runelite.client.util.ImageUtil;
 
 @Slf4j
+@PluginDependency(SlayerPlugin.class)
 @PluginDescriptor(
 	name = "Highlighter",
 	internalName = "highlighter"
@@ -174,6 +178,9 @@ public class HighlighterPlugin extends Plugin
 
 	@Inject
 	private ModelOutlineRenderer modelOutlineRenderer;
+
+	@Inject
+	private SlayerPluginService slayer;
 
 	private ScheduledExecutorService executor;
 	private ScheduledFuture<?> poll;
@@ -888,19 +895,24 @@ public class HighlighterPlugin extends Plugin
 	{
 		NPC npc = event.getNpc();
 		WorldView view = npc.getWorldView();
-		npcs.spawned(npc, view == null ? -1 : view.getId(), NpcRead.values(npc));
+		npcs.spawned(npc, view == null ? -1 : view.getId(), npcValues(npc));
 	}
 
 	@Subscribe
 	public void onNpcChanged(NpcChanged event)
 	{
-		npcs.changed(event.getNpc(), NpcRead.values(event.getNpc()));
+		npcs.changed(event.getNpc(), npcValues(event.getNpc()));
 	}
 
 	@Subscribe
 	public void onNpcDespawned(NpcDespawned event)
 	{
 		npcs.despawned(event.getNpc());
+	}
+
+	private NpcValues npcValues(NPC npc)
+	{
+		return NpcRead.values(npc, slayer.getTargets().contains(npc));
 	}
 
 	private boolean shouldDraw(Renderable renderable, boolean drawingUI)
@@ -935,7 +947,7 @@ public class HighlighterPlugin extends Plugin
 			}
 		}
 		tracker.tick(client.getTickCount());
-		npcs.tick(NpcRead::values);
+		npcs.tick(this::npcValues);
 		inventoryStyles.clear();
 		beams.update(tracker.stacks());
 	}

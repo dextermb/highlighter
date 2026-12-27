@@ -61,6 +61,7 @@ final class Nodes
 		putNpc("npc.size", "number", npc -> (long) npc.getSize());
 		putNpc("npc.follower", "boolean", NpcValues::isFollower);
 		putNpc("npc.dead", "boolean", NpcValues::isDead);
+		putNpc("npc.slayerTask", "boolean", NpcValues::isSlayerTask);
 		OUTPUT_TYPES.put("npc.match", "boolean");
 		SUBJECTS.put("npc.match", Subject.NPC);
 		FACTORIES.put("npc.match", json ->

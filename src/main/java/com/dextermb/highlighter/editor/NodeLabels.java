@@ -100,6 +100,7 @@ final class NodeLabels
 		name("npc.size", "NPC size");
 		name("npc.follower", "Follower");
 		name("npc.dead", "Dead");
+		name("npc.slayerTask", "Slayer task");
 		name("npc.match", "Match NPC");
 		name("npc.outline", "NPC outline");
 		name("npc.tile", "NPC tile");
