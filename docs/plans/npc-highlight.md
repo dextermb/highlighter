@@ -1,6 +1,6 @@
 # NPC highlights
 
-**Status:** in progress. Phases 1 and 2 are built. Decisions 1 and 2 are settled with the
+**Status:** in progress. Phases 1, 2, and 3 are built. Decisions 1 and 2 are settled with the
 user (2026-12-27). The user asked for the NPC search of decisions 15 to
 19 on the same day. The other decisions are proposals. The open questions
 are below. No code exists yet.
@@ -282,8 +282,9 @@ calls below.
 
 **Phase 3: the editor (unit tests).**
 
-- `NodeLabels`: the names, and the headings "NPC" after "Item" and "NPC
-  style" after "Inventory". Test: `NodeLabelsTest`.
+- `NodeLabels`: the names, and the headings "NPC" after "Item lookup"
+  (so that the two item headings stay together) and "NPC style" after
+  "Inventory". Test: `NodeLabelsTest`.
 - `GraphCanvas`: the heading colours.
 - `Preview`: the NPC lines. Test: `PreviewTest`.
 - `NpcNames` (new package `npc`): the names, the scene group, and

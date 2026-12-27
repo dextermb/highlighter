@@ -10,7 +10,10 @@ import com.dextermb.highlighter.filter.FilterState;
 import com.dextermb.highlighter.filter.FilterStates;
 import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.item.ItemNames;
+import com.dextermb.highlighter.npc.NpcName;
+import com.dextermb.highlighter.npc.NpcNames;
 import com.dextermb.highlighter.tracker.InventoryStyles;
 import com.dextermb.highlighter.filter.Ownership;
 import com.dextermb.highlighter.filter.Place;
@@ -111,6 +114,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
 import net.runelite.client.callback.Hooks;
 import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
 import net.runelite.api.Renderable;
 import net.runelite.api.WorldView;
 import net.runelite.client.util.Filepath;
@@ -127,6 +131,7 @@ public class HighlighterPlugin extends Plugin
 {
 	private static final long POLL_SECONDS = 1;
 	private static final long SAVE_SECONDS = 60;
+	private static final int NPC_NAMES_EACH_FRAME = 1000;
 
 	@Inject
 	private Client client;
@@ -200,6 +205,9 @@ public class HighlighterPlugin extends Plugin
 	private final Map<String, EditorWindow> editors = new java.util.HashMap<>();
 	private SoundNames soundNames;
 	private ItemNames itemNames;
+	private NpcNames npcNames;
+	private boolean npcNamesAsked;
+	private final List<Runnable> npcNamesWaiting = new ArrayList<>();
 	private PluginItemLookup lookup;
 	private volatile SoundFolders soundFolders;
 	private final List<ColouredEntry> colouredEntries = new ArrayList<>();
@@ -512,6 +520,73 @@ public class HighlighterPlugin extends Plugin
 		});
 	}
 
+	private EditorWindow.NpcSource npcSource()
+	{
+		return new EditorWindow.NpcSource()
+		{
+			@Override
+			public NpcNames names()
+			{
+				if (npcNames == null)
+				{
+					npcNames = NpcNames.load();
+				}
+				return npcNames;
+			}
+
+			@Override
+			public void named(Runnable done)
+			{
+				if (npcNamesAsked && npcNamesWaiting.isEmpty())
+				{
+					return;
+				}
+				npcNamesWaiting.add(done);
+				if (!npcNamesAsked)
+				{
+					npcNamesAsked = true;
+					List<Integer> ids = names().ids();
+					clientThread.invoke(() -> readNpcNames(ids, 0, new ArrayList<>()));
+				}
+			}
+
+			@Override
+			public void scene(Consumer<List<NpcValues>> done)
+			{
+				clientThread.invoke(() ->
+				{
+					List<NpcValues> scene = new ArrayList<>(npcs.currentValues());
+					SwingUtilities.invokeLater(() -> done.accept(scene));
+				});
+			}
+		};
+	}
+
+	private void readNpcNames(List<Integer> ids, int from, List<NpcName> read)
+	{
+		int to = Math.min(ids.size(), from + NPC_NAMES_EACH_FRAME);
+		for (int id : ids.subList(from, to))
+		{
+			NPCComposition definition = client.getNpcDefinition(id);
+			if (definition != null)
+			{
+				read.add(new NpcName(id, definition.getName(), definition.getCombatLevel(), null));
+			}
+		}
+		if (to < ids.size())
+		{
+			clientThread.invokeLater(() -> readNpcNames(ids, to, read));
+			return;
+		}
+		SwingUtilities.invokeLater(() ->
+		{
+			npcNames = npcNames.named(read);
+			List<Runnable> waiting = new ArrayList<>(npcNamesWaiting);
+			npcNamesWaiting.clear();
+			waiting.forEach(Runnable::run);
+		});
+	}
+
 	private EditorWindow.ItemSource itemSource()
 	{
 		return new EditorWindow.ItemSource()
@@ -582,7 +657,7 @@ public class HighlighterPlugin extends Plugin
 			values.addAll(inventoryItems());
 			ItemLookup snapshot = ItemLookup.snapshot(lookup, lookupIds);
 			SwingUtilities.invokeLater(() -> done.accept(values, snapshot));
-		}), names, soundFolderSource(), itemSource(), this::playFromEditor, () ->
+		}), names, soundFolderSource(), itemSource(), npcSource(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
 			panel.showOpen(editors.keySet());

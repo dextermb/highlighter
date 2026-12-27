@@ -68,6 +68,7 @@ class EditorView extends JPanel
 	private final SoundNames sounds;
 	private final EditorWindow.SoundFolderSource folders;
 	private final EditorWindow.ItemSource items;
+	private final EditorWindow.NpcSource npcs;
 	private final Palette palette;
 	private final JScrollPane scroll = new JScrollPane();
 	private final JLabel zoomLabel = Theme.label("100%", Theme.MUTED, Font.PLAIN, 12);
@@ -89,13 +90,15 @@ class EditorView extends JPanel
 	private String message;
 	private String hint;
 
-	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, EditorWindow.ItemSource items, Listener listener)
+	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, EditorWindow.ItemSource items,
+		EditorWindow.NpcSource npcs, Listener listener)
 	{
 		super(new BorderLayout());
 		this.listener = listener;
 		this.sounds = sounds;
 		this.folders = folders;
 		this.items = items;
+		this.npcs = npcs;
 		setBackground(Theme.WINDOW);
 		palette = new Palette(type -> canvas.add(type, canvas.visibleOrigin()));
 		add(toolbar(), BorderLayout.NORTH);
@@ -500,6 +503,10 @@ class EditorView extends JPanel
 		{
 			return itemField(id, key, value);
 		}
+		if ("npc.is".equals(type) && "npc".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		{
+			return npcField(id, key, value);
+		}
 		if ("style.sound".equals(type) && "volume".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
 		{
 			return volumeField(id, type, key, value);
@@ -595,6 +602,18 @@ class EditorView extends JPanel
 		item.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
 		item.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
 		field.add(Theme.left(item));
+		return field;
+	}
+
+	private JComponent npcField(String id, String key, JsonElement value)
+	{
+		JPanel field = column();
+		field.add(Theme.left(Theme.label("NPC", Theme.MUTED, Font.PLAIN, 12)));
+		field.add(Box.createVerticalStrut(6));
+		NpcField npc = new NpcField(npcs, value.getAsInt(), text -> applySetting(id, key, value, text));
+		npc.setPreferredSize(new Dimension(TEXT_WIDTH, 32));
+		npc.setMaximumSize(new Dimension(TEXT_WIDTH, 32));
+		field.add(Theme.left(npc));
 		return field;
 	}
 

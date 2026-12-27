@@ -5,8 +5,10 @@ import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.item.ItemNames;
 import com.dextermb.highlighter.library.SaveResult;
+import com.dextermb.highlighter.npc.NpcNames;
 import com.dextermb.highlighter.sound.SoundFolders;
 import com.dextermb.highlighter.sound.SoundNames;
 import com.google.gson.Gson;
@@ -67,6 +69,15 @@ public class EditorWindow extends JFrame
 		void name(int id, Consumer<String> done);
 	}
 
+	public interface NpcSource
+	{
+		NpcNames names();
+
+		void named(Runnable done);
+
+		void scene(Consumer<List<NpcValues>> done);
+	}
+
 	private static final int PREVIEW_MILLIS = 2000;
 
 	private final Gson gson;
@@ -74,6 +85,7 @@ public class EditorWindow extends JFrame
 	private final Saver saver;
 	private final Deleter deleter;
 	private final StackSource stacks;
+	private final NpcSource npcs;
 	private final FilterLoader loader;
 	private final Timer previewTimer = new Timer(PREVIEW_MILLIS, e -> refreshPreview());
 	private final EditorView view;
@@ -81,7 +93,7 @@ public class EditorWindow extends JFrame
 	private String savedJson;
 
 	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, StackSource stacks,
-		SoundNames sounds, SoundFolderSource folders, ItemSource items, SoundPlayer play, Runnable closed)
+		SoundNames sounds, SoundFolderSource folders, ItemSource items, NpcSource npcs, SoundPlayer play, Runnable closed)
 	{
 		super("Highlighter");
 		this.gson = gson;
@@ -89,6 +101,7 @@ public class EditorWindow extends JFrame
 		this.saver = saver;
 		this.deleter = deleter;
 		this.stacks = stacks;
+		this.npcs = npcs;
 		this.loader = new FilterLoader(gson);
 		setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 		addWindowListener(new WindowAdapter()
@@ -110,7 +123,7 @@ public class EditorWindow extends JFrame
 				closed.run();
 			}
 		});
-		view = new EditorView(file, sounds, folders, items, new EditorView.Listener()
+		view = new EditorView(file, sounds, folders, items, npcs, new EditorView.Listener()
 		{
 			@Override
 			public void changed()
@@ -212,13 +225,13 @@ public class EditorWindow extends JFrame
 		String json = graph.toJson(gson);
 		Filter filter = loader.load(json).getFilter();
 		Set<Integer> lookupIds = filter == null ? Collections.emptySet() : filter.lookupIds();
-		stacks.current(lookupIds, (values, lookup) ->
+		stacks.current(lookupIds, (values, lookup) -> npcs.scene(scene ->
 		{
 			if (view.previewOn())
 			{
-				view.preview(values.size(), Preview.lines(loader, new FilterEngine(lookup), json, values));
+				view.preview(values.size(), Preview.lines(loader, new FilterEngine(lookup), json, values, scene));
 			}
-		});
+		}));
 	}
 
 	private static JsonElement value(JsonElement old, String text)

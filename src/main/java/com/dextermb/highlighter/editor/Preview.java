@@ -7,6 +7,7 @@ import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.Hide;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.LoadResult;
+import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.filter.Place;
 import java.awt.Color;
 import java.util.ArrayList;
@@ -28,6 +29,28 @@ public final class Preview
 		String styles;
 		Color colour;
 		boolean error;
+	}
+
+	public static List<Line> lines(FilterLoader loader, FilterEngine engine, String json, List<ItemValues> stacks,
+		List<NpcValues> npcs)
+	{
+		List<Line> lines = lines(loader, engine, json, stacks);
+		if (!lines.isEmpty() && lines.get(0).isError())
+		{
+			return lines;
+		}
+		LoadResult result = loader.load(json);
+		for (NpcValues npc : npcs)
+		{
+			Display display = engine.apply(Collections.singletonList(result.getFilter()), npc);
+			String name = npc.getName() == null ? "NPC " + npc.getId() : npc.getName();
+			if (npc.getLevel() > 0)
+			{
+				name += ", level " + npc.getLevel();
+			}
+			lines.add(new Line(name + " (NPC)", describe(display), null, false));
+		}
+		return lines;
 	}
 
 	public static List<Line> lines(FilterLoader loader, FilterEngine engine, String json, List<ItemValues> stacks)
@@ -133,6 +156,19 @@ public final class Preview
 		if (display.getInventoryLabel() != null)
 		{
 			parts.add("inventory label '" + display.getInventoryLabel().getText() + "'");
+		}
+		if (display.getNpcOutline() != null)
+		{
+			parts.add("NPC outline " + hex(display.getNpcOutline().getColour()) + " " + display.getNpcOutline().getWidth() + "px");
+		}
+		if (display.getNpcTile() != null)
+		{
+			parts.add("NPC tile " + hex(display.getNpcTile().getOutlineColour()) + " "
+				+ display.getNpcTile().getShape().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+		}
+		if (display.isNpcHidden())
+		{
+			parts.add("hide NPC");
 		}
 		return parts.isEmpty() ? "no style" : String.join(", ", parts);
 	}
