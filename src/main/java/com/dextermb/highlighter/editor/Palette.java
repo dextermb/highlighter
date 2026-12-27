@@ -11,6 +11,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.FocusAdapter;
@@ -34,6 +35,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 import javax.swing.event.DocumentEvent;
@@ -93,7 +95,7 @@ class Palette extends JPanel
 
 		groups.setLayout(new BoxLayout(groups, BoxLayout.Y_AXIS));
 		groups.setBackground(Theme.PANEL);
-		JPanel holder = new JPanel(new BorderLayout());
+		JPanel holder = new FitWidth();
 		holder.setBackground(Theme.PANEL);
 		holder.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
 		holder.add(groups, BorderLayout.NORTH);
@@ -291,7 +293,7 @@ class Palette extends JPanel
 		{
 			Item item = items.get(index);
 			item.requestFocusInWindow();
-			item.scrollRectToVisible(new java.awt.Rectangle(0, 0, item.getWidth(), item.getHeight()));
+			item.scrollRectToVisible(new Rectangle(0, 0, item.getWidth(), item.getHeight()));
 		}
 	}
 
@@ -422,6 +424,44 @@ class Palette extends JPanel
 		{
 			super.paintBorder(g);
 			Theme.focusRing(this, g);
+		}
+	}
+
+	private static class FitWidth extends JPanel implements Scrollable
+	{
+		FitWidth()
+		{
+			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getPreferredScrollableViewportSize()
+		{
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction)
+		{
+			return visible.height;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth()
+		{
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight()
+		{
+			return false;
 		}
 	}
 
