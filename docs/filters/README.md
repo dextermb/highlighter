@@ -1,6 +1,7 @@
 # Filters
 
-A filter tells the plugin how to show some ground items. The user builds
+A filter tells the plugin how to show some ground items, inventory items,
+and NPCs. The user builds
 each filter as a node graph in the editor, or writes it as a JSON file in a
 text editor. This folder tells what a filter is and how the plugin runs it.
 
@@ -15,7 +16,9 @@ text editor. This folder tells what a filter is and how the plugin runs it.
 
 ## One graph, one stack
 
-A graph runs once for each stack on the ground. The evaluator starts at
+A graph runs once for each stack on the ground. It also runs once for
+each NPC in the scene, with the NPC as the subject of the run (see
+[npcs.md](../npcs.md#the-subject-of-a-run)). The evaluator starts at
 each style node and each menu node, and reads its inputs back through the
 wires. A node that no style node uses does not run.
 
@@ -35,6 +38,9 @@ The plugin runs the filters again for a stack when:
   for a stack that reads the time. A scene holds few stacks, so this is
   cheap.
 
+The runs for an NPC have their own list (see
+[npcs.md](../npcs.md#the-data-flow)).
+
 ## The order of filters
 
 The plugin runs the enabled filters from the top of the sidebar to the
@@ -43,7 +49,9 @@ bottom, group by group (see [Groups](#groups)). Each filter has a `flow`:
 - `pass`: the next filter runs.
 - `stop`: if this filter matches, no more filters of its group run for
   that stack. The run goes on with the first filter of the next group. A
-  filter that does not match never stops the run.
+  filter that does not match never stops the run. A filter matches only
+  through a style node of the subject of the run, so a stop for an item
+  does not stop an NPC.
 
 When two filters set the same property, the lower filter wins.
 `loot-filters` uses the same rule, so its users know it.
@@ -110,6 +118,7 @@ go through two seams: `FilterLoader.load(json)` gives a `LoadResult`, and
 `FilterEngine.applyGroups(groups, itemValues)` gives a `Display`. A
 `FilterGroup` is a name and a list of filters.
 `FilterEngine.apply(filters, itemValues)` runs one list as one group, for
-the editor preview and the tests.
+the editor preview and the tests. `applyGroups` and `apply` also take
+`NpcValues`, for a run with an NPC as its subject.
 `FilterEngine.appeared(filters, itemValues)` is the only call that changes
 state (see [state.md](./state.md)).
