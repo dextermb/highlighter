@@ -81,6 +81,7 @@ class GraphCanvas extends JPanel implements Scrollable
 	private String[] wireTarget;
 	private Wire preview;
 	private Wire hover;
+	private boolean keyFocus;
 	private boolean space;
 	private Point panFrom;
 	private Point panView;
@@ -96,12 +97,21 @@ class GraphCanvas extends JPanel implements Scrollable
 		MouseAdapter mouse = new Mouse();
 		addMouseListener(mouse);
 		addMouseMotionListener(mouse);
+		setFocusTraversalKeysEnabled(false);
 		addFocusListener(new FocusAdapter()
 		{
+			@Override
+			public void focusGained(FocusEvent e)
+			{
+				keyFocus = e.getCause() == FocusEvent.Cause.TRAVERSAL_FORWARD || e.getCause() == FocusEvent.Cause.TRAVERSAL_BACKWARD;
+				repaint();
+			}
+
 			@Override
 			public void focusLost(FocusEvent e)
 			{
 				setSpace(false);
+				repaint();
 			}
 		});
 		setTransferHandler(new Drop());
@@ -112,6 +122,8 @@ class GraphCanvas extends JPanel implements Scrollable
 		key(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK, this::duplicateSelection);
 		key(KeyEvent.VK_D, InputEvent.META_DOWN_MASK, this::duplicateSelection);
 		key(KeyEvent.VK_ESCAPE, 0, this::cancel);
+		key(KeyEvent.VK_TAB, 0, () -> step(true));
+		key(KeyEvent.VK_TAB, InputEvent.SHIFT_DOWN_MASK, () -> step(false));
 		bind("space-down", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, false), () -> setSpace(true));
 		bind("space-up", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), () -> setSpace(false));
 	}
@@ -208,6 +220,27 @@ class GraphCanvas extends JPanel implements Scrollable
 	{
 		selected.accept(selection.ids());
 		repaint();
+	}
+
+	private void step(boolean forward)
+	{
+		List<String> ids = new ArrayList<>();
+		graph.nodes().forEach(node -> ids.add(node.getId()));
+		String next = NodeNavigation.next(ids, keyFocus ? Collections.emptySet() : selection.ids(), forward);
+		keyFocus = false;
+		if (next == null)
+		{
+			if (forward)
+			{
+				transferFocus();
+			}
+			else
+			{
+				transferFocusBackward();
+			}
+			return;
+		}
+		show(next);
 	}
 
 	void deleteSelection()
@@ -483,6 +516,14 @@ class GraphCanvas extends JPanel implements Scrollable
 			drawWireDrag(graphics, source, nodes, byId);
 		}
 		graphics.dispose();
+		if (keyFocus && hasFocus())
+		{
+			Graphics2D ring = (Graphics2D) g.create();
+			ring.setColor(Theme.ACCENT);
+			ring.setStroke(new BasicStroke(2));
+			ring.drawRect(visible.x + 1, visible.y + 1, visible.width - 3, visible.height - 3);
+			ring.dispose();
+		}
 	}
 
 	private Map<Wire, Point[]> wireEnds(Map<String, GraphNode> byId)
@@ -979,6 +1020,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		@Override
 		public void mousePressed(MouseEvent e)
 		{
+			keyFocus = false;
 			requestFocusInWindow();
 			Point point = model(e.getPoint());
 			if (e.isPopupTrigger())
