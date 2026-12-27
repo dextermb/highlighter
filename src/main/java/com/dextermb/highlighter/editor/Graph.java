@@ -309,11 +309,18 @@ public class Graph
 
 	public void disconnect(String toNode, String toPort)
 	{
+		undo.push(file.deepCopy());
 		removeWireInto(toNode, toPort);
 		closeGaps(toNode);
 	}
 
 	public void disconnectAll(Collection<String> ids)
+	{
+		undo.push(file.deepCopy());
+		removeWiresOf(ids);
+	}
+
+	private void removeWiresOf(Collection<String> ids)
 	{
 		JsonArray wires = array("connections");
 		Set<String> fed = new HashSet<>();
@@ -369,7 +376,7 @@ public class Graph
 				nodes.remove(i);
 			}
 		}
-		disconnectAll(ids);
+		removeWiresOf(ids);
 	}
 
 	public boolean undo()

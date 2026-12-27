@@ -95,6 +95,7 @@ class EditorView extends JPanel
 	private final JLabel previewText = Theme.label("", Theme.MUTED, Font.PLAIN, 12);
 	private final JPanel previewLines = column();
 	private final JLabel statusLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
+	private final JLabel tipLabel = Theme.label(GraphCanvas.HINT, Theme.FAINT, Font.PLAIN, 12);
 	private Graph graph;
 	private GraphCanvas canvas;
 	private boolean syncing;
@@ -226,6 +227,7 @@ class EditorView extends JPanel
 		statusLabel.setText(text);
 		statusLabel.setToolTipText(text);
 		statusLabel.setIcon(Icons.dot(hint != null ? Theme.ACCENT : summaryDot, 8));
+		tipLabel.setText(hint != null ? GraphCanvas.WIRE_HINT : GraphCanvas.HINT);
 	}
 
 	private JPanel toolbar()
@@ -1019,6 +1021,8 @@ class EditorView extends JPanel
 		JPanel right = new JPanel();
 		right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
 		right.setOpaque(false);
+		right.add(tipLabel);
+		right.add(Box.createHorizontalStrut(16));
 		right.add(savedLabel);
 		right.add(Box.createHorizontalStrut(16));
 		right.add(where);
