@@ -80,7 +80,7 @@ final class ColourField extends JPanel
 		swatch.addActionListener(e -> open());
 
 		box.setBackground(Theme.FIELD);
-		box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+		box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 		box.add(swatch, BorderLayout.WEST);
 		box.add(input, BorderLayout.CENTER);
 		add(box, BorderLayout.CENTER);
@@ -163,7 +163,7 @@ final class ColourField extends JPanel
 			@Override
 			public void focusLost(FocusEvent e)
 			{
-				box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+				box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 				popup.setVisible(false);
 				write(input.getText());
 			}
@@ -224,8 +224,10 @@ final class ColourField extends JPanel
 			return;
 		}
 		popup.setPreferredSize(null);
-		popup.setPopupSize(new Dimension(box.getWidth(), popup.getPreferredSize().height));
-		popup.show(box, 0, box.getHeight() + 2);
+		Dimension size = popup.getPreferredSize();
+		int width = Math.max(box.getWidth(), size.width);
+		popup.setPopupSize(new Dimension(width, size.height));
+		popup.show(box, box.getWidth() - width, box.getHeight() + 2);
 		input.requestFocusInWindow();
 	}
 

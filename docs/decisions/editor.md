@@ -175,3 +175,51 @@ pages of [decisions.md](../decisions.md).
      when the popover closes.
 131. **No alpha in the popover.** The file holds `#RRGGBB` only, and each
      colour with an opacity has its own opacity setting.
+
+## One look across the editor
+
+166. **The settings panel shows the wires of a node** (the user,
+     2026-12-27). It is Option B of three designs. Rejected: one that
+     fixes the contrast and the focus but shows no wires, and one with
+     tabs, because the tabs put the preview behind a click.
+167. **A grey glyph for each category, not a coloured dot.** Thirteen
+     hues cannot each stay 15° away from the accent, the warning, the
+     danger, the good green and the four type colours. So colour keeps
+     its meaning for a type, the selection, a warning and a danger.
+168. **A shape for each port type.** Rejected: a type word on each input
+     row, because a node of 180px has no room for it.
+169. **An idle node keeps its height.** The badge "No effect" in the
+     header replaces the note row. So no wire end moves when a node
+     becomes idle, and no saved position changes.
+170. **`Theme.FIELD_LINE` for the border of each control.** It has the
+     value of `Theme.HANDLE`, but its name gives its role. `#3a3a3a` was
+     1.38:1 to 1.53:1, under the 3:1 of WCAG 1.4.11.
+171. **One focus ring in the shared buttons.** `FilledButton`,
+     `FilledToggle` and `Switch` paint it, so each control that uses them
+     gets it.
+172. **The wires of the selection are 3px, and the others go to 35%.**
+     With no selection, each wire is 2px and opaque, as before.
+173. **A slider for each number range.** `NodeCatalog.range` gives the
+     range, and a test loads both ends, as for the choices.
+174. **One help text for the palette and the inspector.** `NodeHelp`
+     gives the first sentence and the rest.
+175. **The fold state of the palette, the hover and the wire emphasis are
+     in memory only.** The filter file does not change.
+176. **Tab and Shift+Tab move the selection in file order** (the user,
+     2026-12-27). Rejected: an arrow key to the nearest node in a
+     direction, because "nearest" changes when a node moves.
+177. **No accessible tree for the canvas** (the user, 2026-12-27). The
+     selected node shows the orange outline, the canvas scrolls to it,
+     and the inspector names it with its wires. Rejected: an accessible
+     child for each node, because it is the largest change. A screen
+     reader reads the node in the inspector, not on the canvas.
+178. **One undo puts back a disconnect** (the user, 2026-12-27). The ×
+     handle makes a disconnect one click, so it must be easy to undo.
+179. **A menu node has the glyph of "Style and menu"** (the user,
+     2026-12-27). Before, it had the colour of Place.
+180. **The palette stays 220px wide** (the user, 2026-12-27). The longest
+     name, "Can have charges", fits.
+181. **Each palette group is open in a new window, and a search opens
+     each group with a result** (the user, 2026-12-27).
+182. **The canvas hint is in the status line** (the user, 2026-12-27). No
+     node can cover it there.

@@ -98,7 +98,7 @@ final class SoundField extends JPanel
 		idLabel.setFont(Theme.mono(12));
 
 		box.setBackground(Theme.FIELD);
-		box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+		box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 		box.add(new JLabel(Icons.search(Theme.FAINT)), BorderLayout.WEST);
 		box.add(input, BorderLayout.CENTER);
 		box.add(idLabel, BorderLayout.EAST);
@@ -227,7 +227,7 @@ final class SoundField extends JPanel
 			@Override
 			public void focusLost(FocusEvent e)
 			{
-				box.setBorder(Theme.box(Theme.LINE, 4, 8, 4, 8));
+				box.setBorder(Theme.box(Theme.FIELD_LINE, 4, 8, 4, 8));
 				popup.setVisible(false);
 				showChosen(true);
 			}
@@ -521,7 +521,7 @@ final class SoundField extends JPanel
 	{
 		playButton.setBackground(on ? Theme.ACCENT : Theme.NODE);
 		playButton.setIcon(Icons.play(on ? Theme.ON_ACCENT : Theme.TEXT, 12));
-		playButton.setBorder(BorderFactory.createLineBorder(on ? Theme.ACCENT : Theme.LINE));
+		playButton.setBorder(BorderFactory.createLineBorder(on ? Theme.ACCENT : Theme.FIELD_LINE));
 		String name = names.name(chosen);
 		playButton.getAccessibleContext().setAccessibleName("Play " + (name == null ? "sound " + chosen : name));
 	}

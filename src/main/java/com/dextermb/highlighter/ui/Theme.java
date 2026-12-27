@@ -1,10 +1,16 @@
 package com.dextermb.highlighter.ui;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.font.TextAttribute;
+import java.util.Collections;
+import java.util.Locale;
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonModel;
@@ -39,10 +45,12 @@ public final class Theme
 	public static final Color MUTED = new Color(0xa5a5a5);
 	public static final Color FAINT = new Color(0x8f8f8f);
 	public static final Color HANDLE = new Color(0x6e6e6e);
+	public static final Color FIELD_LINE = new Color(0x6e6e6e);
 	public static final Color WARNING = new Color(0xe0b341);
-	public static final Color WARNING_BORDER = new Color(0x6b4a1a);
+	public static final Color IDLE_BORDER = new Color(0xb07a2a);
 	public static final Color DANGER = new Color(0xff7a7a);
 	public static final Color DANGER_BORDER = new Color(0x7a3030);
+	public static final Color DANGER_MUTED = new Color(0xc98a8a);
 	public static final Color DANGER_BACKGROUND = new Color(0x4a2424);
 	public static final Color GOOD = new Color(0x6cc070);
 	public static final Color TEXT_TYPE = new Color(0x3fb7a5);
@@ -148,6 +156,36 @@ public final class Theme
 		g.fillRect(0, 0, button.getWidth(), button.getHeight());
 	}
 
+	public static JLabel overline(String text, Color colour)
+	{
+		JLabel label = label(text.toUpperCase(Locale.ROOT), colour, Font.BOLD, 11);
+		label.setFont(label.getFont().deriveFont(Collections.singletonMap(TextAttribute.TRACKING, 0.05f)));
+		return label;
+	}
+
+	public static JLabel keyCap(String text)
+	{
+		JLabel label = label(text, MUTED, Font.PLAIN, 11);
+		label.setBorder(box(FIELD_LINE, 1, 5, 1, 5));
+		return label;
+	}
+
+	public static void focusRing(Component component, Graphics g)
+	{
+		if (!component.hasFocus())
+		{
+			return;
+		}
+		Graphics2D graphics = (Graphics2D) g.create();
+		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		boolean onAccent = ACCENT.equals(component.getBackground());
+		graphics.setColor(onAccent ? ON_ACCENT : ACCENT);
+		graphics.setStroke(new BasicStroke(2));
+		int inset = onAccent ? 3 : 1;
+		graphics.drawRect(inset, inset, component.getWidth() - inset * 2 - 1, component.getHeight() - inset * 2 - 1);
+		graphics.dispose();
+	}
+
 	private static Color mix(Color from, Color to, float amount)
 	{
 		return new Color(
@@ -162,7 +200,7 @@ public final class Theme
 		field.setBackground(FIELD);
 		field.setForeground(TEXT);
 		field.setCaretColor(TEXT);
-		field.setBorder(box(LINE, 4, 8, 4, 8));
+		field.setBorder(box(FIELD_LINE, 4, 8, 4, 8));
 		field.setFont(mono ? mono(13) : font(Font.PLAIN, 13));
 		return field;
 	}

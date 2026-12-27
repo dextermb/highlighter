@@ -22,9 +22,11 @@ Text colour
 
 ## Open and close
 
-- The field has a fixed width of 280 pixels, the width of the settings
-  column, the same as the sound field.
-- A click on the swatch opens the popover under the field. When the hex
+- The field is 174 pixels wide, the control column of the settings grid
+  (see [inspector.md](./inspector.md#settings)).
+- A click on the swatch opens the popover under the field. The popover is
+  as wide as the field, or as wide as the wheel needs, and its right edge
+  lines up with the right edge of the field. When the hex
   field gets focus, the popover opens too.
 - Esc closes the popover. To leave the field closes it. Enter closes it
   and writes the typed code.

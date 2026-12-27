@@ -27,4 +27,11 @@ public class FilledButton extends JButton
 		Theme.fill(this, g);
 		super.paintComponent(g);
 	}
+
+	@Override
+	protected void paintBorder(Graphics g)
+	{
+		super.paintBorder(g);
+		Theme.focusRing(this, g);
+	}
 }
