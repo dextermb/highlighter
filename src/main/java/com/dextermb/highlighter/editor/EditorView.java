@@ -503,7 +503,7 @@ class EditorView extends JPanel
 		{
 			return itemField(id, key, value);
 		}
-		if ("npc.is".equals(type) && "npc".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
+		if ("npc.match".equals(type) && "npc".equals(key) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber())
 		{
 			return npcField(id, key, value);
 		}

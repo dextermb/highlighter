@@ -51,7 +51,7 @@ public final class NodeCatalog
 		settings("inventory.outline", "colour", "#FFFF00");
 		settings("inventory.label", "text", "Label", "colour", "#FFFF00", "position", "bottomLeft");
 		settings("menu.prioritise", "priority", 1);
-		settings("npc.is", "npc", NpcID.MAN);
+		settings("npc.match", "npc", NpcID.MAN);
 		settings("npc.outline", "colour", "#FFFF00", "width", 2, "feather", 0);
 		settings("npc.tile", "shape", "tile", "outlineColour", "#FFFF00", "fillColour", "#FFFF00", "fillOpacity", 20, "width", 2);
 		CHOICES.put("npc.tile.shape", Arrays.asList("tile", "trueTile", "southWestTile", "southWestTrueTile"));

@@ -41,7 +41,7 @@ pages of [decisions.md](../decisions.md). The behaviour is in
 141. **`npc.size`, `npc.follower`, and `npc.dead`** (the user,
      2026-12-27). `isDead()` changes with no event, so the tick run reads
      it.
-142. **"Is NPC" holds one id** (the user, 2026-12-27). A list can come
+142. **"Match NPC" holds one id** (the user, 2026-12-27). A list can come
      later. Rejected: an "NPC" constant that gives a number for "Equals".
      It needs three nodes for one test.
 

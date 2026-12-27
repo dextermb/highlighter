@@ -114,19 +114,19 @@ public class NpcFilterTest
 	}
 
 	@Test
-	public void isNpcMatchesTheChosenIdOnly()
+	public void matchNpcMatchesTheChosenIdOnly()
 	{
-		String isGoblin = "{'id': 'flag', 'type': 'npc.is', 'npc': 3028}";
+		String matchGoblin = "{'id': 'flag', 'type': 'npc.match', 'npc': 3028}";
 
-		assertTrue(matches(GOBLIN, isGoblin, "{'from': 'flag.out', 'to': 'hit.when'}"));
-		assertFalse(matches(MAN, isGoblin, "{'from': 'flag.out', 'to': 'hit.when'}"));
+		assertTrue(matches(GOBLIN, matchGoblin, "{'from': 'flag.out', 'to': 'hit.when'}"));
+		assertFalse(matches(MAN, matchGoblin, "{'from': 'flag.out', 'to': 'hit.when'}"));
 	}
 
 	@Test
-	public void isNpcFeedingAnItemStyleIsALoadError()
+	public void matchNpcFeedingAnItemStyleIsALoadError()
 	{
 		assertEquals(Collections.singletonList("Node 'flag' gives an NPC value, but node 'colour' styles an item"),
-			errors("{'id': 'flag', 'type': 'npc.is', 'npc': 3028},"
+			errors("{'id': 'flag', 'type': 'npc.match', 'npc': 3028},"
 					+ "{'id': 'colour', 'type': 'style.textColour', 'colour': '#FF00FF'}",
 				"{'from': 'flag.out', 'to': 'colour.when'}"));
 	}

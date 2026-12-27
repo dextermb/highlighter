@@ -225,7 +225,7 @@ public class NodeLabelsTest
 	{
 		Map<String, List<String>> palette = NodeLabels.palette(NodeCatalog.types(), "");
 
-		assertEquals(Arrays.asList("npc.dead", "npc.follower", "npc.id", "npc.is", "npc.level", "npc.name", "npc.size"),
+		assertEquals(Arrays.asList("npc.dead", "npc.follower", "npc.id", "npc.level", "npc.match", "npc.name", "npc.size"),
 			palette.get("NPC"));
 		assertEquals(Arrays.asList("npc.hide", "npc.outline", "npc.tile"), palette.get("NPC style"));
 		List<String> headings = new ArrayList<>(palette.keySet());
@@ -237,11 +237,11 @@ public class NodeLabelsTest
 		assertEquals("NPC size", NodeLabels.name("npc.size"));
 		assertEquals("Follower", NodeLabels.name("npc.follower"));
 		assertEquals("Dead", NodeLabels.name("npc.dead"));
-		assertEquals("Is NPC", NodeLabels.name("npc.is"));
+		assertEquals("Match NPC", NodeLabels.name("npc.match"));
 		assertEquals("NPC outline", NodeLabels.name("npc.outline"));
 		assertEquals("NPC tile", NodeLabels.name("npc.tile"));
 		assertEquals("Hide NPC", NodeLabels.name("npc.hide"));
-		assertEquals("Match", NodeLabels.output("npc.is"));
+		assertEquals("Match", NodeLabels.output("npc.match"));
 		assertEquals("South west true tile", NodeLabels.choice("southWestTrueTile"));
 	}
 }

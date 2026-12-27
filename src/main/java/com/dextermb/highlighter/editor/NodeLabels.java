@@ -100,7 +100,7 @@ final class NodeLabels
 		name("npc.size", "NPC size");
 		name("npc.follower", "Follower");
 		name("npc.dead", "Dead");
-		name("npc.is", "Is NPC");
+		name("npc.match", "Match NPC");
 		name("npc.outline", "NPC outline");
 		name("npc.tile", "NPC tile");
 		name("npc.hide", "Hide NPC");
@@ -212,7 +212,7 @@ final class NodeLabels
 			return "Result";
 		}
 		String outputType = NodeCatalog.outputType(type);
-		if ("boolean".equals(outputType) && ("Text".equals(heading) || "item.ownership".equals(type) || "npc.is".equals(type)))
+		if ("boolean".equals(outputType) && ("Text".equals(heading) || "item.ownership".equals(type) || "npc.match".equals(type)))
 		{
 			return "Match";
 		}

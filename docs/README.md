@@ -68,7 +68,7 @@ builds in an editor window.
 | The sound folders, `SoundFolders`, `SoundTree`, `DBTableID.Synth` | [editor/sound-folders.md](./editor/sound-folders.md) |
 | Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |
 | `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
-| `npc.name`, `npc.id`, `npc.level`, `npc.is`, `npc.outline`, `npc.tile`, `npc.hide`, `NpcValues` | [npcs.md](./npcs.md#the-nodes) |
+| `npc.name`, `npc.id`, `npc.level`, `npc.match`, `npc.outline`, `npc.tile`, `npc.hide`, `NpcValues` | [npcs.md](./npcs.md#the-nodes) |
 | A load error "gives an NPC value", the subject of a run, a stop for an NPC | [npcs.md](./npcs.md#the-subject-of-a-run) |
 | `NpcTracker`, `NpcOverlay`, `NpcRead`, `RenderableDrawListener`, `NpcSpawned`, `NpcChanged` | [npcs.md](./npcs.md#the-data-flow) |
 | The NPC field, `NpcNames`, `NpcRows`, `getNpcDefinition` | [editor/npc-field.md](./editor/npc-field.md) |

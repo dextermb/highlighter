@@ -47,7 +47,7 @@ editor uses for a new node.
 | inventory | `inventory.outline` | `when`: boolean | none |
 | inventory | `inventory.label` | `when`: boolean, `text`: text | none |
 | NPC values | `npc.name`, `npc.id`, `npc.level`, `npc.size` | none | text or number |
-| NPC flags | `npc.follower`, `npc.dead`, and `npc.is` with the setting `npc` | none | boolean |
+| NPC flags | `npc.follower`, `npc.dead`, and `npc.match` with the setting `npc` | none | boolean |
 | NPC style | `npc.outline`, `npc.tile`, `npc.hide` | `when`: boolean | none |
 
 The inventory nodes and the place nodes are in

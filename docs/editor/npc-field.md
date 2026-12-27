@@ -1,10 +1,10 @@
 # The NPC field
 
-This page tells how the user chooses the NPC of an "Is NPC" node. The code
+This page tells how the user chooses the NPC of a "Match NPC" node. The code
 is in `NpcField`, `NpcRows`, and `NpcNames`. The node is in
 [npcs.md](../npcs.md).
 
-The setting `npc` of an "Is NPC" node shows a search field, not a number
+The setting `npc` of a "Match NPC" node shows a search field, not a number
 field.
 
 ```

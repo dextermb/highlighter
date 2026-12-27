@@ -15,7 +15,7 @@ and what the plugin reads from RuneLite. The NPC field of the editor is in
 | NPC size | `npc.size` | none | number |
 | Follower | `npc.follower` | none | boolean |
 | Dead | `npc.dead` | none | boolean |
-| Is NPC | `npc.is` | `npc`, a whole number (default 3106, `NpcID.MAN`) | boolean |
+| Match NPC | `npc.match` | `npc`, a whole number (default 3106, `NpcID.MAN`) | boolean |
 | NPC outline | `npc.outline` | `colour`, `width` 1 to 10, `feather` 0 to 4 | none |
 | NPC tile | `npc.tile` | `shape`, `outlineColour`, `fillColour`, `fillOpacity` 0 to 100, `width` 1 to 10 | none |
 | Hide NPC | `npc.hide` | none | none |
@@ -25,7 +25,7 @@ value nodes under "NPC", after "Item lookup", and the style nodes under
 "NPC style", after "Inventory".
 
 ```json
-{ "id": "boss", "type": "npc.is", "npc": 8061 }
+{ "id": "boss", "type": "npc.match", "npc": 8061 }
 { "id": "ring", "type": "npc.tile", "shape": "trueTile", "outlineColour": "#FFFF00",
   "fillColour": "#FFFF00", "fillOpacity": 20, "width": 2 }
 ```
@@ -40,9 +40,9 @@ value nodes under "NPC", after "Item lookup", and the style nodes under
   current form.
 - `npc.follower` is `true` for a pet or a follower (`isFollower()`).
 - `npc.dead` is `true` for an NPC that dies now (`isDead()`).
-- `npc.is` gives `true` when the id of the NPC is the chosen id. To match
+- `npc.match` gives `true` when the id of the NPC is the chosen id. To match
   each form of a name, wire "NPC name" into "Wildcard match". To match
-  two ids, use two "Is NPC" nodes and "Or".
+  two ids, use two "Match NPC" nodes and "Or".
 - The defaults of a new style node are colour `#FFFF00`, width 2,
   feather 0, shape `tile`, and fill opacity 20.
 
@@ -175,7 +175,7 @@ These are not verified. Test them in the game before you depend on them:
   player that an NPC attacks, which the hub rules in `AGENTS.md` forbid.
 - Menu nodes for NPCs. The menu nodes act on ground item entries only.
 - A name above the NPC, the hull, the clickbox, and a minimap dot.
-- A list of ids in "Is NPC". It holds one id.
+- A list of ids in "Match NPC". It holds one id.
 
 The reasons for these choices are in
 [decisions/npcs.md](./decisions/npcs.md).
