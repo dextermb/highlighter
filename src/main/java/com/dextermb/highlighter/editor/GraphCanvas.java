@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.NodeCatalog;
+import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Theme;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -60,6 +61,16 @@ class GraphCanvas extends JPanel implements Scrollable
 	private static final int GRID = 20;
 	static final String HINT = "Right-click the canvas to add a node. Drag from a port to connect. Tab selects a node.";
 	static final String WIRE_HINT = "Drop the wire on a port that lights up. An output connects only to an input of its type.";
+	static final String LOCKED_HINT = "The wires inside a template instance are locked. To change them, decouple the instance or edit the template.";
+
+	interface TemplateActions
+	{
+		void saveAsTemplate(Set<String> ids);
+
+		void decouple(String instance);
+
+		boolean deletes(Set<String> ids, Set<String> partial);
+	}
 	private static final int HANDLE = 8;
 
 	private final Graph graph;
@@ -67,6 +78,9 @@ class GraphCanvas extends JPanel implements Scrollable
 	private final Consumer<Set<String>> selected;
 	private final Consumer<String> hint;
 	private final Selection selection = new Selection();
+	private Map<String, String> instanceLabels = Collections.emptyMap();
+	private Set<String> staleInstances = Collections.emptySet();
+	private TemplateActions templateActions;
 	private double zoom = 1;
 	private String pressedNode;
 	private Point dragStart;
@@ -144,6 +158,81 @@ class GraphCanvas extends JPanel implements Scrollable
 				action.run();
 			}
 		});
+	}
+
+	void instances(Map<String, String> labels, Set<String> stale, TemplateActions actions)
+	{
+		instanceLabels = labels;
+		staleInstances = stale;
+		templateActions = actions;
+		repaint();
+	}
+
+	void selectAll(Collection<String> ids)
+	{
+		select(ids);
+	}
+
+	private Map<String, InstanceFrames.Frame> frames()
+	{
+		Map<String, String> instances = new HashMap<>();
+		for (GraphNode node : graph.nodes())
+		{
+			if (node.getInstance() != null)
+			{
+				instances.put(node.getId(), node.getInstance());
+			}
+		}
+		if (instances.isEmpty())
+		{
+			return Collections.emptyMap();
+		}
+		FontMetrics metrics = getFontMetrics(Theme.font(Font.PLAIN, 12));
+		return InstanceFrames.of(nodeBounds(), instances, instanceLabels, metrics::stringWidth);
+	}
+
+	private List<String> membersOf(String instance)
+	{
+		List<String> ids = new ArrayList<>();
+		for (GraphNode node : graph.nodes())
+		{
+			if (instance.equals(node.getInstance()))
+			{
+				ids.add(node.getId());
+			}
+		}
+		return ids;
+	}
+
+	private void paintFrames(Graphics2D graphics)
+	{
+		Set<String> chosen = selection.ids();
+		for (Map.Entry<String, InstanceFrames.Frame> entry : frames().entrySet())
+		{
+			InstanceFrames.Frame frame = entry.getValue();
+			boolean whole = chosen.containsAll(membersOf(entry.getKey()));
+			boolean stale = staleInstances.contains(entry.getKey());
+			Graphics2D line = (Graphics2D) graphics.create();
+			line.setColor(whole ? Theme.ACCENT : Theme.HANDLE);
+			line.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[]{6, 5}, 0));
+			Rectangle box = frame.getFrame();
+			line.drawRoundRect(box.x, box.y, box.width, box.height, 12, 12);
+			Rectangle tab = frame.getTab();
+			line.setStroke(new BasicStroke(1));
+			line.setColor(Theme.NODE_HEADER);
+			line.fillRoundRect(tab.x, tab.y, tab.width, tab.height + 6, 8, 8);
+			line.setColor(whole ? Theme.ACCENT : Theme.HANDLE);
+			line.drawRoundRect(tab.x, tab.y, tab.width, tab.height + 6, 8, 8);
+			line.setColor(Theme.FIELD);
+			line.fillRect(tab.x + 1, tab.y + tab.height, tab.width - 1, 6);
+			Color text = stale ? Theme.WARNING : Theme.MUTED;
+			Icons.link(text).paintIcon(this, line, tab.x + InstanceFrames.TAB_PAD, tab.y + (tab.height - InstanceFrames.ICON) / 2);
+			line.setFont(Theme.font(Font.PLAIN, 12));
+			line.setColor(text);
+			line.drawString(frame.getLabel(), tab.x + InstanceFrames.TAB_PAD + InstanceFrames.ICON + InstanceFrames.GAP,
+				tab.y + tab.height / 2 + line.getFontMetrics().getAscent() / 2 - 1);
+			line.dispose();
+		}
 	}
 
 	Set<String> getSelection()
@@ -246,6 +335,12 @@ class GraphCanvas extends JPanel implements Scrollable
 	void deleteSelection()
 	{
 		Set<String> ids = selection.ids();
+		Set<String> partial = graph.partial(ids);
+		if (!partial.isEmpty() && templateActions != null && !templateActions.deletes(ids, partial))
+		{
+			return;
+		}
+		ids = selection.ids();
 		if (!ids.isEmpty())
 		{
 			graph.deleteNodes(ids);
@@ -287,8 +382,14 @@ class GraphCanvas extends JPanel implements Scrollable
 	void disconnect(String toNode, String toPort)
 	{
 		previewWire(null, null, null);
-		graph.disconnect(toNode, toPort);
-		changed.run();
+		if (graph.disconnect(toNode, toPort))
+		{
+			changed.run();
+		}
+		else
+		{
+			hint.accept(LOCKED_HINT);
+		}
 	}
 
 	void previewWire(String fromNode, String toNode, String toPort)
@@ -471,6 +572,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		Set<String> idle = GraphCheck.idle(graph);
 		List<Wire> wires = graph.wires();
 
+		paintFrames(graphics);
 		Map<Wire, Point[]> ends = wireEnds(byId);
 		Set<String> ids = wireFrom == null ? selection.ids() : Collections.emptySet();
 		for (Map.Entry<Wire, Point[]> end : ends.entrySet())
@@ -620,7 +722,8 @@ class GraphCanvas extends JPanel implements Scrollable
 			for (Map.Entry<String, String> input : graph.inputs(node.getId()).entrySet())
 			{
 				Point port = inputPort(node, index++);
-				if (!node.getId().equals(source.getId()) && fits(outputType, input.getValue()))
+				if (!node.getId().equals(source.getId()) && fits(outputType, input.getValue())
+					&& !graph.inner(source.getId(), node.getId()) && !graph.innerWireInto(node.getId(), input.getKey()))
 				{
 					ring(graphics, port, 8, colour);
 				}
@@ -913,7 +1016,8 @@ class GraphCanvas extends JPanel implements Scrollable
 		GraphNode source = find(wireFrom);
 		GraphNode target = input == null ? null : find(input[0]);
 		if (source == null || target == null || target.getId().equals(source.getId())
-			|| !fits(NodeCatalog.outputType(source.getType()), graph.inputs(target.getId()).get(input[1])))
+			|| !fits(NodeCatalog.outputType(source.getType()), graph.inputs(target.getId()).get(input[1]))
+			|| !graph.canConnect(source.getId(), target.getId(), input[1]))
 		{
 			return null;
 		}
@@ -953,6 +1057,24 @@ class GraphCanvas extends JPanel implements Scrollable
 		disconnect.setEnabled(wired);
 		disconnect.addActionListener(e -> disconnectAll(ids));
 		menu.add(disconnect);
+		if (templateActions != null)
+		{
+			menu.addSeparator();
+			JMenuItem save = new JMenuItem("Save as template\u2026");
+			save.setEnabled(ids.size() > 1);
+			save.setToolTipText(ids.size() > 1 ? null : "Select 2 or more nodes to save them as a template");
+			save.addActionListener(e -> templateActions.saveAsTemplate(ids));
+			menu.add(save);
+			if (node.getInstance() != null)
+			{
+				JMenuItem select = new JMenuItem("Select the instance");
+				select.addActionListener(e -> select(membersOf(node.getInstance())));
+				menu.add(select);
+				JMenuItem decouple = new JMenuItem("Decouple instance\u2026");
+				decouple.addActionListener(e -> templateActions.decouple(node.getInstance()));
+				menu.add(decouple);
+			}
+		}
 		menu.addSeparator();
 		JMenuItem delete = new JMenuItem(count != null ? "Delete " + count : "Delete node");
 		delete.setForeground(Theme.DANGER);
@@ -1020,6 +1142,7 @@ class GraphCanvas extends JPanel implements Scrollable
 		@Override
 		public void mousePressed(MouseEvent e)
 		{
+			hint.accept(null);
 			keyFocus = false;
 			requestFocusInWindow();
 			Point point = model(e.getPoint());
@@ -1035,6 +1158,16 @@ class GraphCanvas extends JPanel implements Scrollable
 			}
 			if (!SwingUtilities.isLeftMouseButton(e))
 			{
+				return;
+			}
+			String tab = InstanceFrames.tabAt(frames(), point);
+			if (tab != null)
+			{
+				select(membersOf(tab));
+				pressedNode = null;
+				dragStart = point;
+				dragApplied = new Point();
+				moved = false;
 				return;
 			}
 			Wire cut = handleAt(point);
@@ -1057,7 +1190,11 @@ class GraphCanvas extends JPanel implements Scrollable
 				{
 					if (wire.getToNode().equals(input[0]) && wire.getToPort().equals(input[1]))
 					{
-						graph.disconnect(input[0], input[1]);
+						if (!graph.disconnect(input[0], input[1]))
+						{
+							hint.accept(LOCKED_HINT);
+							return;
+						}
 						startWire(wire.getFromNode(), point);
 						changed.run();
 						return;

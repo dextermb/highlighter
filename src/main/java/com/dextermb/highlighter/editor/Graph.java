@@ -178,6 +178,19 @@ public class Graph
 		return partial;
 	}
 
+	public String link(Collection<String> ids, String templateFile)
+	{
+		undo.push(file.deepCopy());
+		return Instances.link(file, ids, templateFile, 1);
+	}
+
+	public List<String> insertPlain(JsonObject template, int x, int y)
+	{
+		Instance instance = insert("", template, x, y);
+		Instances.decouple(file, instance.getId());
+		return instance.getNodes();
+	}
+
 	public Map<String, Instance> instances()
 	{
 		return Instances.instances(file);
@@ -211,7 +224,7 @@ public class Graph
 		return true;
 	}
 
-	private boolean canConnect(String fromNode, String toNode, String toPort)
+	boolean canConnect(String fromNode, String toNode, String toPort)
 	{
 		GraphNode from = node(fromNode);
 		GraphNode to = node(toNode);

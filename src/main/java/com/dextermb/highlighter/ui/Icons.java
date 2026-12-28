@@ -6,8 +6,10 @@ import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.function.Consumer;
 import javax.swing.Icon;
 
@@ -156,6 +158,36 @@ public final class Icons
 			{
 				g.fill(new Ellipse2D.Double(1.5 + column * 4.5, 5.5, 2.5, 2.5));
 			}
+		});
+	}
+
+	public static Icon link(Color colour)
+	{
+		return icon(14, 14, colour, g ->
+		{
+			g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.draw(new RoundRectangle2D.Double(1.5, 4.5, 6.5, 5, 5, 5));
+			g.draw(new RoundRectangle2D.Double(6, 4.5, 6.5, 5, 5, 5));
+		});
+	}
+
+	public static Icon lock(Color colour)
+	{
+		return icon(14, 14, colour, g ->
+		{
+			g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.draw(new RoundRectangle2D.Double(2.5, 6.5, 9, 6, 2, 2));
+			g.draw(new Arc2D.Double(4.5, 2, 5, 8, 0, 180, Arc2D.OPEN));
+		});
+	}
+
+	public static Icon close(Color colour)
+	{
+		return icon(10, 10, colour, g ->
+		{
+			g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.drawLine(2, 2, 8, 8);
+			g.drawLine(8, 2, 2, 8);
 		});
 	}
 

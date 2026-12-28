@@ -154,4 +154,28 @@ public class GraphInstanceTest
 		assertTrue(graph.undo());
 		assertEquals(250000, node("number").getSettings().get("value").getAsInt());
 	}
+
+	@Test
+	public void anInsertAsPlainNodesGivesNodesWithNoLinkInOneUndoStep()
+	{
+		List<String> ids = graph.insertPlain(worth(3, 250000), 40, 40);
+
+		assertEquals(Arrays.asList("gePrice", "number", "greater"), ids);
+		assertNull(node("number").getInstance());
+		assertEquals(Arrays.asList(new Wire("gePrice", "greater", "left"), new Wire("number", "greater", "right")), graph.wires());
+		assertTrue(graph.undo());
+		assertEquals(Arrays.asList("and", "qty"), ids());
+	}
+
+	@Test
+	public void aLinkMakesTheSelectionAnInstanceOfTheNewTemplateInOneUndoStep()
+	{
+		String instance = graph.link(Arrays.asList("and", "qty"), "pair.json");
+
+		assertEquals("i1", instance);
+		assertEquals("i1", node("qty").getInstance());
+		assertEquals("pair.json", graph.instances().get("i1").getTemplate());
+		assertTrue(graph.undo());
+		assertNull(node("qty").getInstance());
+	}
 }

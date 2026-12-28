@@ -119,4 +119,15 @@ public class TemplatePublishTest
 		assertNull(store.get("templates/" + worth));
 		assertNull(templates.entry(worth));
 	}
+
+	@Test
+	public void theUsageGivesTheCountOfFiltersThatUseEachTemplate() throws IOException
+	{
+		String other = templates.create("Other", template(1));
+
+		Map<String, Integer> usage = publish.usage();
+
+		assertEquals(Integer.valueOf(3), usage.get(worth));
+		assertNull(usage.get(other));
+	}
 }

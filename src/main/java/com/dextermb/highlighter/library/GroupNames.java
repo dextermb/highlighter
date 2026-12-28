@@ -15,7 +15,7 @@ public final class GroupNames
 		return problem(name, taken, "group");
 	}
 
-	static String problem(String name, Collection<String> taken, String noun)
+	public static String problem(String name, Collection<String> taken, String noun)
 	{
 		if (name == null || name.trim().isEmpty())
 		{

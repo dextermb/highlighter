@@ -1,6 +1,7 @@
 package com.dextermb.highlighter.library;
 
 import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.template.Instances;
 import com.dextermb.highlighter.template.TemplateUpdates;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -8,6 +9,8 @@ import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +93,18 @@ public class TemplatePublish
 		filters.save(file, text);
 		written.put(file, text);
 		return true;
+	}
+
+	public Map<String, Integer> usage()
+	{
+		Map<String, Integer> usage = new HashMap<>();
+		for (JsonObject filter : read().values())
+		{
+			Set<String> used = new HashSet<>();
+			Instances.instances(filter).values().forEach(instance -> used.add(instance.getTemplate()));
+			used.forEach(file -> usage.merge(file, 1, Integer::sum));
+		}
+		return usage;
 	}
 
 	private Map<String, JsonObject> read()
