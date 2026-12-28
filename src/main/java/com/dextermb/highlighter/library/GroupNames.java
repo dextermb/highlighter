@@ -12,9 +12,14 @@ public final class GroupNames
 
 	public static String problem(String name, Collection<String> taken)
 	{
+		return problem(name, taken, "group");
+	}
+
+	static String problem(String name, Collection<String> taken, String noun)
+	{
 		if (name == null || name.trim().isEmpty())
 		{
-			return "Type a name for the group.";
+			return "Type a name for the " + noun + ".";
 		}
 		if (name.trim().length() > MAXIMUM)
 		{
@@ -24,7 +29,7 @@ public final class GroupNames
 		{
 			if (other.equalsIgnoreCase(name.trim()))
 			{
-				return "A group with this name exists.";
+				return "A " + noun + " with this name exists.";
 			}
 		}
 		return null;
