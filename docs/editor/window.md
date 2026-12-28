@@ -8,6 +8,10 @@ package `editor`. The settings panel on the right has its own page,
 The editor is a `JFrame`, one window for each file. A second ✎ on the same
 file brings its window to the front. `shutDown()` disposes of each window.
 The title is "Highlighter — Filter editor — " and the name of the filter.
+A tab strip above the toolbar holds the filter tab, the Templates tab,
+and one tab for each template that the user edits (see
+[templates.md](../templates.md#the-tab-strip)). `GraphPage` holds the
+graph and the save state of the filter tab and of each template tab.
 
 ```
 ┌ toolbar: Name [ ]  Flow [Pass|Stop]  State resets [ ▾]          Delete filter  Edit as JSON  [Save] ┐

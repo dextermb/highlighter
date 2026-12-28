@@ -9,6 +9,8 @@ This page tells where the plugin keeps its files, and what each file holds.
   order.json            the groups, the order of the filters, and which are on
   filters/
     runes.json          one file for each filter
+  templates/
+    worth-100k.json     one file for each node template (see ../templates.md)
   state/
     <account>/          one folder for each account
       runes.json        the saved state of a filter, if its scope is "persisted"
@@ -72,6 +74,8 @@ wires.
 - `x` and `y` are the place of a node in the editor. The loader ignores
   them. A node with no place gets one in a grid when the editor opens it.
 - The editor keeps each field that it does not know.
+- A node of a template instance has one more field, `link`. The loader
+  ignores it (see [templates.md](../templates.md#the-files)).
 
 ## The load
 
