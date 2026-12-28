@@ -17,7 +17,7 @@ final class GraphCheck
 		Set<String> idle = new HashSet<>();
 		for (GraphNode node : graph.nodes())
 		{
-			boolean used = false;
+			boolean used = graph.template() && NodeCatalog.outputType(node.getType()) != null;
 			for (Wire wire : wires)
 			{
 				if (NodeCatalog.outputType(node.getType()) != null

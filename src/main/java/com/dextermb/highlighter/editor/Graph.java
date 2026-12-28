@@ -2,6 +2,9 @@ package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.LetterPorts;
 import com.dextermb.highlighter.filter.NodeCatalog;
+import com.dextermb.highlighter.template.DroppedWire;
+import com.dextermb.highlighter.template.Instance;
+import com.dextermb.highlighter.template.Instances;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -13,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,6 +94,8 @@ public class Graph
 
 	public List<String> duplicate(Collection<String> ids, int dx, int dy)
 	{
+		Set<String> partial = partial(ids);
+		Map<String, String> instances = new HashMap<>();
 		Map<String, String> copies = new LinkedHashMap<>();
 		for (GraphNode node : nodes())
 		{
@@ -100,18 +106,81 @@ public class Graph
 				copy.addProperty("id", id);
 				copy.addProperty("x", node.getX() + dx);
 				copy.addProperty("y", node.getY() + dy);
+				String instance = node.getInstance();
+				if (instance == null || partial.contains(instance))
+				{
+					copy.remove(Instances.LINK);
+				}
+				else
+				{
+					Instances.relink(copy, instances.computeIfAbsent(instance, key -> Instances.freeInstance(file)));
+				}
 				array("nodes").add(copy);
 				copies.put(node.getId(), id);
 			}
 		}
 		for (Wire wire : wires())
 		{
-			if (copies.containsKey(wire.getFromNode()) && copies.containsKey(wire.getToNode()))
+			String from = copies.get(wire.getFromNode());
+			String to = copies.get(wire.getToNode());
+			if (from != null && to != null && inner(from, to))
 			{
-				connect(copies.get(wire.getFromNode()), copies.get(wire.getToNode()), wire.getToPort());
+				JsonObject copy = new JsonObject();
+				copy.addProperty("from", from + ".out");
+				copy.addProperty("to", to + "." + wire.getToPort());
+				array("connections").add(copy);
+			}
+			else if (from != null && to != null)
+			{
+				connect(from, to, wire.getToPort());
 			}
 		}
 		return new ArrayList<>(copies.values());
+	}
+
+	public boolean template()
+	{
+		return file.has("version") && !file.has("flow");
+	}
+
+	public Instance insert(String templateFile, JsonObject template, int x, int y)
+	{
+		undo.push(file.deepCopy());
+		array("nodes");
+		array("connections");
+		return Instances.insert(file, templateFile, template, x, y);
+	}
+
+	public List<DroppedWire> updateInstance(String instance, JsonObject template)
+	{
+		undo.push(file.deepCopy());
+		return Instances.update(file, instance, template);
+	}
+
+	public void decouple(String instance)
+	{
+		undo.push(file.deepCopy());
+		Instances.decouple(file, instance);
+	}
+
+	public Set<String> partial(Collection<String> ids)
+	{
+		Set<String> partial = new HashSet<>();
+		for (Instance instance : instances().values())
+		{
+			boolean some = instance.getNodes().stream().anyMatch(ids::contains);
+			boolean all = ids.containsAll(instance.getNodes());
+			if (some && !all)
+			{
+				partial.add(instance.getId());
+			}
+		}
+		return partial;
+	}
+
+	public Map<String, Instance> instances()
+	{
+		return Instances.instances(file);
 	}
 
 	public List<String> sources(String toNode, String toPort)
@@ -156,7 +225,35 @@ public class Graph
 		{
 			return false;
 		}
+		if (inner(fromNode, toNode) || innerWireInto(toNode, toPort))
+		{
+			return false;
+		}
 		return !reaches(toNode, fromNode);
+	}
+
+	public String instanceOf(String id)
+	{
+		JsonObject node = nodeJson(id);
+		return node == null ? null : Instances.instanceOf(node);
+	}
+
+	public boolean inner(String fromNode, String toNode)
+	{
+		String instance = instanceOf(fromNode);
+		return instance != null && instance.equals(instanceOf(toNode));
+	}
+
+	public boolean innerWireInto(String toNode, String toPort)
+	{
+		for (Wire wire : wires())
+		{
+			if (wire.getToNode().equals(toNode) && wire.getToPort().equals(toPort) && inner(wire.getFromNode(), toNode))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean reaches(String start, String target)
@@ -230,7 +327,7 @@ public class Graph
 	public void setSetting(String id, String key, JsonElement value)
 	{
 		JsonObject node = nodeJson(id);
-		if (node != null)
+		if (node != null && Instances.instanceOf(node) == null)
 		{
 			node.add(key, value);
 		}
@@ -307,27 +404,33 @@ public class Graph
 		file.addProperty("stateScope", stateScope);
 	}
 
-	public void disconnect(String toNode, String toPort)
+	public boolean disconnect(String toNode, String toPort)
 	{
+		if (innerWireInto(toNode, toPort))
+		{
+			return false;
+		}
 		undo.push(file.deepCopy());
 		removeWireInto(toNode, toPort);
 		closeGaps(toNode);
+		return true;
 	}
 
 	public void disconnectAll(Collection<String> ids)
 	{
 		undo.push(file.deepCopy());
-		removeWiresOf(ids);
+		removeWiresOf(ids, true);
 	}
 
-	private void removeWiresOf(Collection<String> ids)
+	private void removeWiresOf(Collection<String> ids, boolean keepInner)
 	{
 		JsonArray wires = array("connections");
 		Set<String> fed = new HashSet<>();
 		for (int i = wires.size() - 1; i >= 0; i--)
 		{
 			Wire wire = wire(wires.get(i));
-			if (wire != null && (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode())))
+			if (wire != null && (ids.contains(wire.getFromNode()) || ids.contains(wire.getToNode()))
+				&& !(keepInner && inner(wire.getFromNode(), wire.getToNode())))
 			{
 				wires.remove(i);
 				fed.add(wire.getToNode());
@@ -376,7 +479,7 @@ public class Graph
 				nodes.remove(i);
 			}
 		}
-		removeWiresOf(ids);
+		removeWiresOf(ids, false);
 	}
 
 	public boolean undo()
@@ -450,6 +553,7 @@ public class Graph
 			settings.remove("type");
 			settings.remove("x");
 			settings.remove("y");
+			settings.remove(Instances.LINK);
 			for (Map.Entry<String, JsonElement> setting : NodeCatalog.defaults(text(node, "type")).entrySet())
 			{
 				if (!settings.has(setting.getKey()))
@@ -457,7 +561,7 @@ public class Graph
 					settings.add(setting.getKey(), setting.getValue());
 				}
 			}
-			nodes.add(new GraphNode(text(node, "id"), text(node, "type"), number(node, "x"), number(node, "y"), settings));
+			nodes.add(new GraphNode(text(node, "id"), text(node, "type"), number(node, "x"), number(node, "y"), settings, Instances.instanceOf(node)));
 		}
 		return nodes;
 	}
