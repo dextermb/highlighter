@@ -12,8 +12,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import javax.swing.AbstractButton;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public class TemplatesViewTest
@@ -23,7 +27,7 @@ public class TemplatesViewTest
 	private static final TemplateEntry WORTH = new TemplateEntry("worth.json", "Worth", 1, TEMPLATE, Collections.emptyList());
 
 	private final List<String> opened = new ArrayList<>();
-	private final TemplatesView view = new TemplatesView(new Gson(), new TemplatesView.Listener()
+	private final TemplatesView view = new TemplatesView(new Gson(), "drops.json", new TemplatesView.Listener()
 	{
 		@Override
 		public void insert(TemplateEntry entry, boolean linked)
@@ -64,13 +68,63 @@ public class TemplatesViewTest
 	public void theDetailOfATemplateLinksToEachFilterThatUsesIt()
 	{
 		view.show(Collections.singletonList(WORTH), Collections.singletonMap("worth.json",
-			Arrays.asList(new FilterUse("drops.json", "Big drops"), new FilterUse("herbs.json", "Herbs"))));
+			Arrays.asList(new FilterUse("drops.json", "Big drops", 2), new FilterUse("herbs.json", "Herbs", 1))));
 		press(named(view, "Worth, version 1"));
 
 		((AbstractButton) named(view, "Open the filter Herbs")).doClick();
 
-		assertNotNull(named(view, "Open the filter Big drops"));
+		assertNotNull(named(view, "Open the filter Big drops, the filter of this window"));
+		assertNotNull(text(view, "2 filters \u00b7 3 instances"));
+		assertNotNull(text(view, "2 instances"));
 		assertEquals(Collections.singletonList("herbs.json"), opened);
+	}
+
+	@Test
+	public void theListOfFiltersScrollsWhenItHasMoreThanSixFilters()
+	{
+		List<FilterUse> six = new ArrayList<>();
+		for (int i = 1; i <= 6; i++)
+		{
+			six.add(new FilterUse("f" + i + ".json", "Filter " + i, 1));
+		}
+		view.show(Collections.singletonList(WORTH), Collections.singletonMap("worth.json", six));
+		press(named(view, "Worth, version 1"));
+		assertNull(SwingUtilities.getAncestorOfClass(JScrollPane.class, named(view, "Open the filter Filter 6")));
+
+		List<FilterUse> seven = new ArrayList<>(six);
+		seven.add(new FilterUse("f7.json", "Filter 7", 1));
+		view.show(Collections.singletonList(WORTH), Collections.singletonMap("worth.json", seven));
+
+		assertNotNull(SwingUtilities.getAncestorOfClass(JScrollPane.class, named(view, "Open the filter Filter 7")));
+	}
+
+	@Test
+	public void theDetailOfATemplateThatNoFilterUsesSaysSo()
+	{
+		view.show(Collections.singletonList(WORTH), Collections.emptyMap());
+		press(named(view, "Worth, version 1"));
+
+		assertNotNull(text(view, "No filter"));
+	}
+
+	private static Component text(Component component, String text)
+	{
+		if (component instanceof JLabel && text.equals(((JLabel) component).getText()))
+		{
+			return component;
+		}
+		if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				Component found = text(child, text);
+				if (found != null)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 
 	private static void press(Component card)

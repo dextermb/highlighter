@@ -109,7 +109,8 @@ instance in a skipped filter shows "Template missing".
 The plugin polls `templates/` with `filters/`, each second, on the
 executor. After a change, `publishTemplates()` sends the list, and the filters that
 use each template (`TemplatePublish.usage`), to each editor window on the
-Swing thread. Each `FilterUse` holds the file and the name of one filter.
+Swing thread. Each `FilterUse` holds the file, the name, and the count of instances of
+one filter.
 The list is in the order of the name, with no case.
 
 ## The tab strip
@@ -140,6 +141,14 @@ picture of the nodes, the name, the version, the count of nodes, and the
 count of filters that use it. A template that does not load says "Does
 not load", and its errors show in the detail panel.
 
+The detail panel has three parts, from the top: the stats (name,
+version, counts of nodes and wires, and the file), the "Used in" box, and
+the buttons. The box header gives the totals, "3 filters · 5 instances",
+or "No filter". Each row of the box is one filter, with its count of
+instances. A click on a row opens the editor of that filter, or brings its
+window to the front on the filter tab. The row of the filter of this
+window says "This window". After 6 rows, the box scrolls.
+
 | Control | What it does |
 | --- | --- |
 | Insert into <filter> | A linked instance at the centre of the canvas, selected. Enter or a double-click on a card does the same. |
@@ -147,7 +156,6 @@ not load", and its errors show in the detail panel.
 | Edit template | Opens the template tab. |
 | Rename… | A new name, by the name rule. The file stays. |
 | Delete template… | "Delete the template 'X'? The instances in N filters become plain nodes. You cannot undo this." |
-| A filter name | Under "Used in N filters", one link for each filter that uses the template. A link opens the editor of that filter, or brings its window to the front on the filter tab. |
 
 ## A template tab
 

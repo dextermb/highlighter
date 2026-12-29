@@ -78,7 +78,7 @@ public class TemplateToolbarTest
 	@Test
 	public void theUsedInButtonOfATemplateOpensAMenuOfTheFiltersThatUseIt()
 	{
-		view.templateInfo(3, Arrays.asList(new FilterUse("drops.json", "Big drops"), new FilterUse("herbs.json", "Herbs")));
+		view.templateInfo(3, Arrays.asList(new FilterUse("drops.json", "Big drops", 2), new FilterUse("herbs.json", "Herbs", 1)));
 
 		AbstractButton used = (AbstractButton) named(view, "Used in 2 filters");
 		JPopupMenu menu = used.getComponentPopupMenu();

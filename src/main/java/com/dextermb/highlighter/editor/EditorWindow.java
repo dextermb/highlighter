@@ -179,7 +179,7 @@ public class EditorWindow extends JFrame
 				closed.run();
 			}
 		});
-		templatesView = new TemplatesView(gson, new TemplatesView.Listener()
+		templatesView = new TemplatesView(gson, file, new TemplatesView.Listener()
 		{
 			@Override
 			public void insert(TemplateEntry entry, boolean linked)

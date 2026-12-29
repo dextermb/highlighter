@@ -7,4 +7,5 @@ public class FilterUse
 {
 	String file;
 	String name;
+	int instances;
 }

@@ -14,6 +14,7 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -66,8 +67,11 @@ final class TemplatesView extends JPanel
 	private static final int CARD_WIDTH = 232;
 	private static final int CARD_HEIGHT = 168;
 	private static final int DETAIL_WIDTH = 300;
+	private static final int USED_ROW = 34;
+	private static final int USED_ROWS = 6;
 
 	private final Gson gson;
+	private final String filterFile;
 	private final Listener listener;
 	private final JTextField search = Theme.field("", false);
 	private final JLabel count = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
@@ -78,10 +82,11 @@ final class TemplatesView extends JPanel
 	private String selected;
 	private String filterName = "the filter";
 
-	TemplatesView(Gson gson, Listener listener)
+	TemplatesView(Gson gson, String filterFile, Listener listener)
 	{
 		super(new BorderLayout());
 		this.gson = gson;
+		this.filterFile = filterFile;
 		this.listener = listener;
 		setBackground(Theme.WINDOW);
 		add(header(), BorderLayout.NORTH);
@@ -208,18 +213,87 @@ final class TemplatesView extends JPanel
 		cards.repaint();
 	}
 
-	private JButton filterLink(FilterUse use)
+	private JComponent usedIn(List<FilterUse> uses)
 	{
-		JButton link = new FilledButton(TextFit.fit(use.getName(), getFontMetrics(Theme.font(Font.PLAIN, 12))::stringWidth, DETAIL_WIDTH - 16));
-		link.setBackground(Theme.PANEL);
-		link.setForeground(Theme.ACCENT);
-		link.setFont(Theme.font(Font.PLAIN, 12));
-		link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-		link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		link.setToolTipText("Open the filter in the editor: filters/" + use.getFile());
-		link.getAccessibleContext().setAccessibleName("Open the filter " + use.getName());
-		link.addActionListener(e -> listener.openFilter(use.getFile()));
-		return link;
+		int instances = uses.stream().mapToInt(FilterUse::getInstances).sum();
+		JPanel header = new JPanel(new BorderLayout(8, 0));
+		header.setOpaque(false);
+		header.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+		header.add(Theme.label("Used in", Theme.TEXT, Font.BOLD, 12), BorderLayout.WEST);
+		header.add(Theme.label(uses.isEmpty() ? "No filter" : plural(uses.size(), "filter") + " \u00b7 " + plural(instances, "instance"),
+			Theme.MUTED, Font.PLAIN, 12), BorderLayout.EAST);
+		fix(header, DETAIL_WIDTH - 2, USED_ROW);
+		JPanel rows = new JPanel();
+		rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+		rows.setBackground(Theme.FIELD);
+		JScrollPane scroll = new JScrollPane(rows, JScrollPane.VERTICAL_SCROLLBAR_ALWAYS, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		boolean scrolls = uses.size() > USED_ROWS;
+		int width = DETAIL_WIDTH - 2 - (scrolls ? scroll.getVerticalScrollBar().getPreferredSize().width : 0);
+		for (FilterUse use : uses)
+		{
+			rows.add(filterRow(use, width));
+		}
+		JPanel box = new JPanel();
+		box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+		box.setBackground(Theme.FIELD);
+		box.setBorder(BorderFactory.createLineBorder(Theme.LINE));
+		box.add(Theme.left(header));
+		if (scrolls)
+		{
+			scroll.setBorder(null);
+			scroll.getViewport().setBackground(Theme.FIELD);
+			scroll.getVerticalScrollBar().setUnitIncrement(USED_ROW);
+			fix(scroll, DETAIL_WIDTH - 2, USED_ROWS * USED_ROW);
+			box.add(Theme.left(scroll));
+		}
+		else if (!uses.isEmpty())
+		{
+			box.add(Theme.left(rows));
+		}
+		fix(box, DETAIL_WIDTH, box.getPreferredSize().height);
+		return box;
+	}
+
+	private JButton filterRow(FilterUse use, int width)
+	{
+		boolean here = use.getFile().equals(filterFile);
+		JButton row = new FilledButton("");
+		row.setLayout(new BorderLayout(8, 0));
+		row.setBackground(Theme.FIELD);
+		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+		JPanel tail = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		tail.setOpaque(false);
+		tail.add(Theme.label(plural(use.getInstances(), "instance"), Theme.MUTED, Font.PLAIN, 12));
+		if (here)
+		{
+			JLabel tag = Theme.label("This window", Theme.MUTED, Font.PLAIN, 11);
+			tag.setBorder(Theme.box(Theme.LINE, 0, 5, 0, 5));
+			tail.add(tag);
+		}
+		else
+		{
+			tail.add(new JLabel(Icons.chevron(Theme.MUTED, false)));
+		}
+		Font font = Theme.font(Font.PLAIN, 12);
+		int room = width - 20 - 8 - tail.getPreferredSize().width;
+		JLabel name = Theme.label(TextFit.fit(use.getName(), getFontMetrics(font)::stringWidth, room), Theme.TEXT, Font.PLAIN, 12);
+		row.add(name, BorderLayout.CENTER);
+		row.add(tail, BorderLayout.EAST);
+		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		row.setToolTipText(use.getName() + " \u00b7 filters/" + use.getFile());
+		row.getAccessibleContext().setAccessibleName("Open the filter " + use.getName() + (here ? ", the filter of this window" : ""));
+		row.addActionListener(e -> listener.openFilter(use.getFile()));
+		fix(row, width, USED_ROW);
+		return Theme.left(row);
+	}
+
+	private static void fix(JComponent component, int width, int height)
+	{
+		Dimension size = new Dimension(width, height);
+		component.setPreferredSize(size);
+		component.setMaximumSize(size);
+		component.setMinimumSize(size);
 	}
 
 	private static JComponent empty(String text)
@@ -269,13 +343,6 @@ final class TemplatesView extends JPanel
 		detail.add(Theme.left(Theme.label("Version " + entry.getVersion() + " \u00b7 " + plural(shape.nodes.size(), "node")
 			+ " \u00b7 " + plural(shape.wires.size(), "wire"), Theme.MUTED, Font.PLAIN, 12)));
 		detail.add(Box.createVerticalStrut(4));
-		List<FilterUse> uses = usage.getOrDefault(entry.getFile(), Collections.emptyList());
-		detail.add(Theme.left(Theme.label(uses.isEmpty() ? "Used in no filter" : "Used in " + plural(uses.size(), "filter"), Theme.MUTED, Font.PLAIN, 12)));
-		for (FilterUse use : uses)
-		{
-			detail.add(Box.createVerticalStrut(2));
-			detail.add(Theme.left(filterLink(use)));
-		}
 		JLabel where = Theme.label("templates/" + entry.getFile(), Theme.FAINT, Font.PLAIN, 11);
 		where.setFont(Theme.mono(11));
 		detail.add(Box.createVerticalStrut(4));
@@ -289,6 +356,8 @@ final class TemplatesView extends JPanel
 				detail.add(Box.createVerticalStrut(4));
 			}
 		}
+		detail.add(Box.createVerticalStrut(16));
+		detail.add(Theme.left(usedIn(usage.getOrDefault(entry.getFile(), Collections.emptyList()))));
 		detail.add(Box.createVerticalStrut(16));
 		JButton insert = Theme.button("Insert into " + filterName, Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
 		insert.setFont(Theme.font(Font.BOLD, 13));

@@ -123,7 +123,7 @@ public class TemplatePublishTest
 	}
 
 	@Test
-	public void theUsageNamesEachFilterThatUsesATemplateInTheOrderOfTheName() throws IOException
+	public void theUsageNamesEachFilterThatUsesATemplateWithItsCountOfInstances() throws IOException
 	{
 		String other = templates.create("Other", template(1));
 		JsonObject drops = json("{'format':1,'name':'Big drops','flow':'pass','stateScope':'logout','nodes':[],'connections':[]}");
@@ -132,8 +132,8 @@ public class TemplatePublishTest
 
 		Map<String, List<FilterUse>> usage = publish.usage();
 
-		assertEquals(Arrays.asList(new FilterUse("zz-drops.json", "Big drops"), new FilterUse("broken.json", "broken.json"),
-			new FilterUse("one.json", "one.json"), new FilterUse("two.json", "two.json")), usage.get(worth));
+		assertEquals(Arrays.asList(new FilterUse("zz-drops.json", "Big drops", 1), new FilterUse("broken.json", "broken.json", 1),
+			new FilterUse("one.json", "one.json", 1), new FilterUse("two.json", "two.json", 2)), usage.get(worth));
 		assertNull(usage.get(other));
 	}
 }
