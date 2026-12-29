@@ -19,6 +19,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.util.ArrayList;
@@ -269,13 +270,14 @@ class EditorView extends JPanel
 
 		bar.add(Theme.label("Flow", Theme.MUTED, Font.PLAIN, 12));
 		bar.add(Box.createHorizontalStrut(8));
-		JPanel flow = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 2));
+		JPanel flow = new JPanel(new GridLayout(1, 2, 2, 0));
 		flow.setBackground(Theme.FIELD);
-		flow.setBorder(BorderFactory.createLineBorder(Theme.FIELD_LINE));
+		flow.setBorder(Theme.box(Theme.FIELD_LINE, 2, 2, 2, 2));
 		ButtonGroup group = new ButtonGroup();
 		for (JToggleButton button : new JToggleButton[]{pass, stop})
 		{
-			button.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+			button.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+			button.setFont(Theme.font(Font.BOLD, 12));
 			group.add(button);
 			flow.add(button);
 			button.addActionListener(e ->
@@ -290,7 +292,7 @@ class EditorView extends JPanel
 		}
 		pass.setToolTipText("The filters below this one also run on the item");
 		stop.setToolTipText("When this filter matches, the filters below it do not run on the item");
-		flow.setMaximumSize(flow.getPreferredSize());
+		fixed(flow, flow.getPreferredSize().width, 32);
 		bar.add(flow);
 		bar.add(Box.createHorizontalStrut(20));
 
@@ -299,6 +301,7 @@ class EditorView extends JPanel
 		scope.setBackground(Theme.FIELD);
 		scope.setForeground(Theme.TEXT);
 		scope.setMaximumSize(new Dimension(190, 32));
+		scope.putClientProperty("FlatLaf.style", "padding: 3,6,1,6");
 		scope.setToolTipText("When the counters and variables of this filter go back to empty");
 		scope.addActionListener(e ->
 		{
