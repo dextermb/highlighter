@@ -17,10 +17,12 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import com.dextermb.highlighter.template.Instance;
 import com.dextermb.highlighter.template.DroppedWire;
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.TemplateEntry;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -55,6 +57,7 @@ import javax.swing.JSlider;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.JViewport;
+import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.PopupMenuEvent;
@@ -81,6 +84,8 @@ class EditorView extends JPanel
 		void saveAsTemplate(Set<String> ids, String name, boolean linked);
 
 		void editTemplate(String file);
+
+		void openFilter(String file);
 	}
 
 	private static final int TEXT_WIDTH = 280;
@@ -92,7 +97,7 @@ class EditorView extends JPanel
 	private final Listener listener;
 	private final boolean template;
 	private final JLabel versionLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
-	private final JLabel usedLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
+	private final JButton usedButton = new FilledButton(" ");
 	private final JPanel staleBar = new JPanel(new BorderLayout(12, 0));
 	private Map<String, TemplateEntry> templates = Collections.emptyMap();
 	private final SoundNames sounds;
@@ -365,10 +370,50 @@ class EditorView extends JPanel
 			linkable, taken, (name, linked) -> listener.saveAsTemplate(ids, name, linked));
 	}
 
-	void templateInfo(int version, int filters)
+	void templateInfo(int version, List<FilterUse> uses)
 	{
+		int filters = uses.size();
 		versionLabel.setText("Version " + version);
-		usedLabel.setText(filters == 0 ? "Used in no filter" : "Used in " + filters + (filters == 1 ? " filter" : " filters"));
+		usedButton.setText(filters == 0 ? "Used in no filter" : "Used in " + filters + (filters == 1 ? " filter" : " filters"));
+		usedButton.setIcon(filters == 0 ? null : Icons.chevron(Theme.MUTED, true));
+		usedButton.setCursor(Cursor.getPredefinedCursor(filters == 0 ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
+		usedButton.setToolTipText(filters == 0 ? null : "Open a filter that uses this template");
+		usedButton.setComponentPopupMenu(filters == 0 ? null : filterMenu(uses));
+	}
+
+	private JPopupMenu filterMenu(List<FilterUse> uses)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		JLabel heading = Theme.overline("Open a filter", Theme.MUTED);
+		heading.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
+		menu.add(heading);
+		for (FilterUse use : uses)
+		{
+			JMenuItem item = new JMenuItem(use.getName());
+			item.setToolTipText("filters/" + use.getFile());
+			item.addActionListener(e -> listener.openFilter(use.getFile()));
+			menu.add(item);
+		}
+		return menu;
+	}
+
+	private JButton usedButton()
+	{
+		usedButton.setBackground(Theme.PANEL);
+		usedButton.setForeground(Theme.MUTED);
+		usedButton.setFont(Theme.font(Font.PLAIN, 12));
+		usedButton.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+		usedButton.setHorizontalTextPosition(SwingConstants.LEADING);
+		usedButton.setIconTextGap(4);
+		usedButton.addActionListener(e ->
+		{
+			JPopupMenu menu = usedButton.getComponentPopupMenu();
+			if (menu != null)
+			{
+				menu.show(usedButton, 0, usedButton.getHeight());
+			}
+		});
+		return usedButton;
 	}
 
 	void status(String text, boolean error, boolean warning)
@@ -491,7 +536,7 @@ class EditorView extends JPanel
 		{
 			bar.add(versionLabel);
 			bar.add(Box.createHorizontalStrut(16));
-			bar.add(usedLabel);
+			bar.add(usedButton());
 		}
 		else
 		{

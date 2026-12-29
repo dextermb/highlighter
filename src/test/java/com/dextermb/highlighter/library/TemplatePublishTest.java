@@ -6,8 +6,10 @@ import com.dextermb.highlighter.template.TemplateUpdates;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -121,13 +123,17 @@ public class TemplatePublishTest
 	}
 
 	@Test
-	public void theUsageGivesTheCountOfFiltersThatUseEachTemplate() throws IOException
+	public void theUsageNamesEachFilterThatUsesATemplateInTheOrderOfTheName() throws IOException
 	{
 		String other = templates.create("Other", template(1));
+		JsonObject drops = json("{'format':1,'name':'Big drops','flow':'pass','stateScope':'logout','nodes':[],'connections':[]}");
+		Instances.insert(drops, worth, template(100), 0, 0);
+		store.put("filters/zz-drops.json", gson.toJson(drops));
 
-		Map<String, Integer> usage = publish.usage();
+		Map<String, List<FilterUse>> usage = publish.usage();
 
-		assertEquals(Integer.valueOf(3), usage.get(worth));
+		assertEquals(Arrays.asList(new FilterUse("zz-drops.json", "Big drops"), new FilterUse("broken.json", "broken.json"),
+			new FilterUse("one.json", "one.json"), new FilterUse("two.json", "two.json")), usage.get(worth));
 		assertNull(usage.get(other));
 	}
 }

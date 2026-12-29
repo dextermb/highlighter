@@ -35,5 +35,6 @@ And these edge cases:
 - a filter open with unsaved changes during a template save;
 - a template file deleted outside the plugin;
 - two instances of one template in one filter;
+- a click on a filter under "Used in N filters", in the Templates tab and in a template tab, for the filter of this window and for another filter;
 - "Edit template" in a second window;
 - undo after an insert and after a decouple.

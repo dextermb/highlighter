@@ -35,6 +35,8 @@ final class GraphPage
 		void saveAsTemplate(GraphPage page, Set<String> ids, String name, boolean linked);
 
 		void editTemplate(String file);
+
+		void openFilter(String file);
 	}
 
 	private static final int PREVIEW_MILLIS = 2000;
@@ -110,6 +112,12 @@ final class GraphPage
 			public void editTemplate(String templateFile)
 			{
 				host.editTemplate(templateFile);
+			}
+
+			@Override
+			public void openFilter(String filterFile)
+			{
+				host.openFilter(filterFile);
 			}
 
 			@Override

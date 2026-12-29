@@ -4,6 +4,7 @@ import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.item.ItemNames;
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.GroupNames;
 import com.dextermb.highlighter.library.Published;
 import com.dextermb.highlighter.library.PublishPlan;
@@ -111,6 +112,8 @@ public class EditorWindow extends JFrame
 		void open(String file, EditorWindow from);
 
 		void closed(String file);
+
+		void openFilter(String file);
 	}
 
 	private static final KeyStroke NEXT_TAB = KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, InputEvent.CTRL_DOWN_MASK);
@@ -135,7 +138,7 @@ public class EditorWindow extends JFrame
 	private final TemplatesView templatesView;
 	private final Map<String, GraphPage> templatePages = new LinkedHashMap<>();
 	private List<TemplateEntry> entries = Collections.emptyList();
-	private Map<String, Integer> usage = Collections.emptyMap();
+	private Map<String, List<FilterUse>> usage = Collections.emptyMap();
 
 	public EditorWindow(Gson gson, String file, String json, Saver saver, Deleter deleter, TemplateSource templates, StackSource stacks,
 		SoundNames sounds, SoundFolderSource folders, ItemSource items, NpcSource npcs, SoundPlayer play, Runnable closed)
@@ -200,6 +203,12 @@ public class EditorWindow extends JFrame
 			public void delete(TemplateEntry entry)
 			{
 				deleteTemplate(entry.getFile());
+			}
+
+			@Override
+			public void openFilter(String filterFile)
+			{
+				EditorWindow.this.openFilter(filterFile);
 			}
 		});
 		filterPage = page(file, false, json);
@@ -279,10 +288,16 @@ public class EditorWindow extends JFrame
 			{
 				templates.open(templateFile, EditorWindow.this);
 			}
+
+			@Override
+			public void openFilter(String filterFile)
+			{
+				EditorWindow.this.openFilter(filterFile);
+			}
 		}, stacks, sounds, folders, items, npcs);
 	}
 
-	public void templates(List<TemplateEntry> next, Map<String, Integer> nextUsage)
+	public void templates(List<TemplateEntry> next, Map<String, List<FilterUse>> nextUsage)
 	{
 		entries = next;
 		usage = nextUsage;
@@ -305,7 +320,7 @@ public class EditorWindow extends JFrame
 				}
 				continue;
 			}
-			page.view().templateInfo(entry.getVersion(), usage.getOrDefault(entry.getFile(), 0));
+			page.view().templateInfo(entry.getVersion(), uses(entry.getFile()));
 			Graph stored = Graph.parse(gson, entry.getJson());
 			if (page.clean() && stored != null && !stored.toJson(gson).equals(page.graph().toJson(gson)))
 			{
@@ -338,7 +353,7 @@ public class EditorWindow extends JFrame
 				return;
 			}
 			GraphPage page = page(templateFile, true, entry.getJson());
-			page.view().templateInfo(entry.getVersion(), usage.getOrDefault(templateFile, 0));
+			page.view().templateInfo(entry.getVersion(), uses(templateFile));
 			templatePages.put(templateFile, page);
 			cards.add(page.view(), templateFile);
 			freeTabKeys(page.view());
@@ -363,6 +378,27 @@ public class EditorWindow extends JFrame
 			}
 		}
 		return null;
+	}
+
+	private List<FilterUse> uses(String templateFile)
+	{
+		return usage.getOrDefault(templateFile, Collections.emptyList());
+	}
+
+	public void showFilter()
+	{
+		select(TabStrip.FILTER);
+		toFront();
+	}
+
+	private void openFilter(String filterFile)
+	{
+		if (filterFile.equals(file))
+		{
+			showFilter();
+			return;
+		}
+		templates.openFilter(filterFile);
 	}
 
 	private void insertTemplate(TemplateEntry entry, boolean linked)
@@ -642,7 +678,7 @@ public class EditorWindow extends JFrame
 	{
 		TemplateEntry entry = entry(templateFile);
 		String name = entry == null || entry.getName().isEmpty() ? templateFile : entry.getName();
-		int filters = usage.getOrDefault(templateFile, 0);
+		int filters = uses(templateFile).size();
 		int answer = JOptionPane.showConfirmDialog(this, TemplateMessages.delete(name, filters), "Delete template",
 			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 		if (answer != JOptionPane.YES_OPTION)

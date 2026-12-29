@@ -107,9 +107,10 @@ in each filter that is not in `skip`, then deletes the template file. An
 instance in a skipped filter shows "Template missing".
 
 The plugin polls `templates/` with `filters/`, each second, on the
-executor. After a change, `publishTemplates()` sends the list and the
-count of filters that use each template (`TemplatePublish.usage`) to
-each editor window on the Swing thread.
+executor. After a change, `publishTemplates()` sends the list, and the filters that
+use each template (`TemplatePublish.usage`), to each editor window on the
+Swing thread. Each `FilterUse` holds the file and the name of one filter.
+The list is in the order of the name, with no case.
 
 ## The tab strip
 
@@ -146,12 +147,14 @@ not load", and its errors show in the detail panel.
 | Edit template | Opens the template tab. |
 | Rename… | A new name, by the name rule. The file stays. |
 | Delete template… | "Delete the template 'X'? The instances in N filters become plain nodes. You cannot undo this." |
+| A filter name | Under "Used in N filters", one link for each filter that uses the template. A link opens the editor of that filter, or brings its window to the front on the filter tab. |
 
 ## A template tab
 
 The editor in template mode. The toolbar has the name, the version, the
 count of filters, "Delete template", "Edit as JSON", and "Save
-template". It has no flow, no state scope, and no preview. The status
+template". A click on "Used in N filters" opens a menu of those filters,
+and an item opens the editor of that filter. It has no flow, no state scope, and no preview. The status
 line shows `templates/<file>`. An open output is no warning in a
 template, because a wire outside the instance can use it.
 

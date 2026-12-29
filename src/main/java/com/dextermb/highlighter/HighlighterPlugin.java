@@ -22,6 +22,7 @@ import com.dextermb.highlighter.filter.StateCodec;
 import com.dextermb.highlighter.filter.StateScope;
 import com.dextermb.highlighter.library.FileNames;
 import com.dextermb.highlighter.library.FilterLibrary;
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.GroupRow;
 import com.dextermb.highlighter.library.LibraryGroup;
 import com.dextermb.highlighter.library.NewFilter;
@@ -197,7 +198,7 @@ public class HighlighterPlugin extends Plugin
 	private TemplateLibrary templateLibrary;
 	private TemplatePublish templatePublish;
 	private List<TemplateEntry> templateEntries = Collections.emptyList();
-	private Map<String, Integer> templateUsage = Collections.emptyMap();
+	private Map<String, List<FilterUse>> templateUsage = Collections.emptyMap();
 	private final Map<String, EditorWindow> templateTabs = new HashMap<>();
 	private StateFiles stateFiles;
 	private WearFiles wearFiles;
@@ -382,7 +383,7 @@ public class HighlighterPlugin extends Plugin
 	private void publishTemplates()
 	{
 		List<TemplateEntry> entries = templateLibrary.entries();
-		Map<String, Integer> usage = templatePublish.usage();
+		Map<String, List<FilterUse>> usage = templatePublish.usage();
 		SwingUtilities.invokeLater(() ->
 		{
 			templateEntries = entries;
@@ -553,6 +554,12 @@ public class HighlighterPlugin extends Plugin
 			{
 				templateTabs.remove(file);
 			}
+
+			@Override
+			public void openFilter(String file)
+			{
+				editFilter(file);
+			}
 		};
 	}
 
@@ -673,20 +680,7 @@ public class HighlighterPlugin extends Plugin
 		@Override
 		public void edit(String file)
 		{
-			executor.execute(() ->
-			{
-				String json;
-				try
-				{
-					json = store.read("filters/" + file);
-				}
-				catch (IOException e)
-				{
-					log.warn("Highlighter cannot read the filter {}", file, e);
-					return;
-				}
-				SwingUtilities.invokeLater(() -> openEditor(file, json));
-			});
+			editFilter(file);
 		}
 	}
 
@@ -847,12 +841,36 @@ public class HighlighterPlugin extends Plugin
 		clientThread.invoke(() -> client.playSoundEffect(soundId, volume));
 	}
 
+	private void editFilter(String file)
+	{
+		EditorWindow open = editors.get(file);
+		if (open != null)
+		{
+			open.showFilter();
+			return;
+		}
+		executor.execute(() ->
+		{
+			String json;
+			try
+			{
+				json = store.read("filters/" + file);
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot read the filter {}", file, e);
+				return;
+			}
+			SwingUtilities.invokeLater(() -> openEditor(file, json));
+		});
+	}
+
 	private void openEditor(String file, String json)
 	{
 		EditorWindow open = editors.get(file);
 		if (open != null)
 		{
-			open.toFront();
+			open.showFilter();
 			return;
 		}
 		SoundNames names = soundNames();

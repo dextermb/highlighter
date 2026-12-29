@@ -4,15 +4,18 @@ import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.template.Instances;
 import com.dextermb.highlighter.template.TemplateUpdates;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -95,16 +98,25 @@ public class TemplatePublish
 		return true;
 	}
 
-	public Map<String, Integer> usage()
+	public Map<String, List<FilterUse>> usage()
 	{
-		Map<String, Integer> usage = new HashMap<>();
-		for (JsonObject filter : read().values())
+		Map<String, List<FilterUse>> usage = new HashMap<>();
+		for (Map.Entry<String, JsonObject> filter : read().entrySet())
 		{
+			FilterUse use = new FilterUse(filter.getKey(), name(filter.getKey(), filter.getValue()));
 			Set<String> used = new HashSet<>();
-			Instances.instances(filter).values().forEach(instance -> used.add(instance.getTemplate()));
-			used.forEach(file -> usage.merge(file, 1, Integer::sum));
+			Instances.instances(filter.getValue()).values().forEach(instance -> used.add(instance.getTemplate()));
+			used.forEach(file -> usage.computeIfAbsent(file, key -> new ArrayList<>()).add(use));
 		}
+		usage.values().forEach(uses -> uses.sort(Comparator.comparing((FilterUse use) -> use.getName().toLowerCase(Locale.ROOT))
+			.thenComparing(FilterUse::getFile)));
 		return usage;
+	}
+
+	private static String name(String file, JsonObject filter)
+	{
+		JsonElement name = filter.get("name");
+		return name != null && name.isJsonPrimitive() && !name.getAsString().trim().isEmpty() ? name.getAsString().trim() : file;
 	}
 
 	private Map<String, JsonObject> read()

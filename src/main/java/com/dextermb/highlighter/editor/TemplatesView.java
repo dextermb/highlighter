@@ -1,6 +1,8 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.TemplateEntry;
+import com.dextermb.highlighter.ui.FilledButton;
 import com.dextermb.highlighter.ui.Icons;
 import com.dextermb.highlighter.ui.Theme;
 import com.google.gson.Gson;
@@ -10,6 +12,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -56,6 +59,8 @@ final class TemplatesView extends JPanel
 		void rename(TemplateEntry entry);
 
 		void delete(TemplateEntry entry);
+
+		void openFilter(String file);
 	}
 
 	private static final int CARD_WIDTH = 232;
@@ -69,7 +74,7 @@ final class TemplatesView extends JPanel
 	private final JPanel cards = new CardsPanel();
 	private final JPanel detail = column();
 	private List<TemplateEntry> entries = Collections.emptyList();
-	private Map<String, Integer> usage = Collections.emptyMap();
+	private Map<String, List<FilterUse>> usage = Collections.emptyMap();
 	private String selected;
 	private String filterName = "the filter";
 
@@ -103,7 +108,7 @@ final class TemplatesView extends JPanel
 		showDetail();
 	}
 
-	void show(List<TemplateEntry> next, Map<String, Integer> nextUsage)
+	void show(List<TemplateEntry> next, Map<String, List<FilterUse>> nextUsage)
 	{
 		entries = next;
 		usage = nextUsage;
@@ -203,6 +208,20 @@ final class TemplatesView extends JPanel
 		cards.repaint();
 	}
 
+	private JButton filterLink(FilterUse use)
+	{
+		JButton link = new FilledButton(TextFit.fit(use.getName(), getFontMetrics(Theme.font(Font.PLAIN, 12))::stringWidth, DETAIL_WIDTH - 16));
+		link.setBackground(Theme.PANEL);
+		link.setForeground(Theme.ACCENT);
+		link.setFont(Theme.font(Font.PLAIN, 12));
+		link.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+		link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		link.setToolTipText("Open the filter in the editor: filters/" + use.getFile());
+		link.getAccessibleContext().setAccessibleName("Open the filter " + use.getName());
+		link.addActionListener(e -> listener.openFilter(use.getFile()));
+		return link;
+	}
+
 	private static JComponent empty(String text)
 	{
 		JLabel label = Theme.wrapped(text, Theme.MUTED, Font.PLAIN, 13, 420);
@@ -250,8 +269,13 @@ final class TemplatesView extends JPanel
 		detail.add(Theme.left(Theme.label("Version " + entry.getVersion() + " \u00b7 " + plural(shape.nodes.size(), "node")
 			+ " \u00b7 " + plural(shape.wires.size(), "wire"), Theme.MUTED, Font.PLAIN, 12)));
 		detail.add(Box.createVerticalStrut(4));
-		int used = usage.getOrDefault(entry.getFile(), 0);
-		detail.add(Theme.left(Theme.label(used == 0 ? "Used in no filter" : "Used in " + plural(used, "filter"), Theme.MUTED, Font.PLAIN, 12)));
+		List<FilterUse> uses = usage.getOrDefault(entry.getFile(), Collections.emptyList());
+		detail.add(Theme.left(Theme.label(uses.isEmpty() ? "Used in no filter" : "Used in " + plural(uses.size(), "filter"), Theme.MUTED, Font.PLAIN, 12)));
+		for (FilterUse use : uses)
+		{
+			detail.add(Box.createVerticalStrut(2));
+			detail.add(Theme.left(filterLink(use)));
+		}
 		JLabel where = Theme.label("templates/" + entry.getFile(), Theme.FAINT, Font.PLAIN, 11);
 		where.setFont(Theme.mono(11));
 		detail.add(Box.createVerticalStrut(4));
@@ -476,7 +500,7 @@ final class TemplatesView extends JPanel
 			graphics.setFont(Theme.font(Font.PLAIN, 12));
 			boolean loads = entry.getErrors().isEmpty();
 			graphics.setColor(loads ? Theme.MUTED : Theme.DANGER);
-			int used = usage.getOrDefault(entry.getFile(), 0);
+			int used = usage.getOrDefault(entry.getFile(), Collections.emptyList()).size();
 			String line = loads ? "v" + entry.getVersion() + " \u00b7 " + plural(shape.nodes.size(), "node") + " \u00b7 used in " + plural(used, "filter")
 				: "Does not load";
 			graphics.drawString(TextFit.fit(line, graphics.getFontMetrics()::stringWidth, getWidth() - 24), 12, 146);

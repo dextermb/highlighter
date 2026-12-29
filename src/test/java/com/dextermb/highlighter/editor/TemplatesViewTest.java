@@ -1,66 +1,104 @@
 package com.dextermb.highlighter.editor;
 
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.TemplateEntry;
 import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import static org.junit.Assert.assertTrue;
+import java.util.List;
+import javax.swing.AbstractButton;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import org.junit.Test;
 
 public class TemplatesViewTest
 {
 	private static final String TEMPLATE = "{\"format\":1,\"name\":\"Worth\",\"version\":1,"
 		+ "\"nodes\":[{\"id\":\"price\",\"type\":\"item.gePrice\",\"x\":0,\"y\":0}],\"connections\":[]}";
+	private static final TemplateEntry WORTH = new TemplateEntry("worth.json", "Worth", 1, TEMPLATE, Collections.emptyList());
+
+	private final List<String> opened = new ArrayList<>();
+	private final TemplatesView view = new TemplatesView(new Gson(), new TemplatesView.Listener()
+	{
+		@Override
+		public void insert(TemplateEntry entry, boolean linked)
+		{
+		}
+
+		@Override
+		public void edit(TemplateEntry entry)
+		{
+		}
+
+		@Override
+		public void rename(TemplateEntry entry)
+		{
+		}
+
+		@Override
+		public void delete(TemplateEntry entry)
+		{
+		}
+
+		@Override
+		public void openFilter(String file)
+		{
+			opened.add(file);
+		}
+	});
 
 	@Test
 	public void theTemplatesTabShowsACardForASavedTemplate()
 	{
-		TemplatesView view = new TemplatesView(new Gson(), new TemplatesView.Listener()
-		{
-			@Override
-			public void insert(TemplateEntry entry, boolean linked)
-			{
-			}
+		view.show(Collections.singletonList(WORTH), Collections.emptyMap());
 
-			@Override
-			public void edit(TemplateEntry entry)
-			{
-			}
-
-			@Override
-			public void rename(TemplateEntry entry)
-			{
-			}
-
-			@Override
-			public void delete(TemplateEntry entry)
-			{
-			}
-		});
-
-		view.show(Collections.singletonList(new TemplateEntry("worth.json", "Worth", 1, TEMPLATE, Collections.emptyList())),
-			Collections.singletonMap("worth.json", 0));
-
-		assertTrue(named(view, "Worth, version 1"));
+		assertNotNull(named(view, "Worth, version 1"));
 	}
 
-	private static boolean named(Component component, String name)
+	@Test
+	public void theDetailOfATemplateLinksToEachFilterThatUsesIt()
+	{
+		view.show(Collections.singletonList(WORTH), Collections.singletonMap("worth.json",
+			Arrays.asList(new FilterUse("drops.json", "Big drops"), new FilterUse("herbs.json", "Herbs"))));
+		press(named(view, "Worth, version 1"));
+
+		((AbstractButton) named(view, "Open the filter Herbs")).doClick();
+
+		assertNotNull(named(view, "Open the filter Big drops"));
+		assertEquals(Collections.singletonList("herbs.json"), opened);
+	}
+
+	private static void press(Component card)
+	{
+		MouseEvent press = new MouseEvent(card, MouseEvent.MOUSE_PRESSED, 0, 0, 10, 10, 1, false, MouseEvent.BUTTON1);
+		for (MouseListener listener : card.getMouseListeners())
+		{
+			listener.mousePressed(press);
+		}
+	}
+
+	private static Component named(Component component, String name)
 	{
 		if (component.getAccessibleContext() != null && name.equals(component.getAccessibleContext().getAccessibleName()))
 		{
-			return true;
+			return component;
 		}
 		if (component instanceof Container)
 		{
 			for (Component child : ((Container) component).getComponents())
 			{
-				if (named(child, name))
+				Component found = named(child, name);
+				if (found != null)
 				{
-					return true;
+					return found;
 				}
 			}
 		}
-		return false;
+		return null;
 	}
 }
