@@ -12,6 +12,7 @@ import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.Set;
 import java.util.function.IntPredicate;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -41,7 +42,7 @@ public class EditorToolbarTest
 			previous = UIManager.getLookAndFeel();
 			RuneLiteLAF.setup();
 			Gson gson = new Gson();
-			EditorView view = new EditorView("bones.json", SoundNames.parse(""), null, null, null, new NoListener());
+			EditorView view = new EditorView("bones.json", false, SoundNames.parse(""), null, null, null, new NoListener());
 			Graph graph = Graph.parse(gson, NewFilter.json(gson, "Hide:Bones"));
 			graph.setFlow("stop");
 			view.use(graph);
@@ -191,12 +192,27 @@ public class EditorToolbarTest
 		}
 
 		@Override
-		public void deleteFilter()
+		public void delete()
 		{
 		}
 
 		@Override
 		public void play(int soundId, int volume)
+		{
+		}
+
+		@Override
+		public void saveAsTemplate(Set<String> ids, String name, boolean linked)
+		{
+		}
+
+		@Override
+		public void editTemplate(String file)
+		{
+		}
+
+		@Override
+		public void openFilter(String file)
 		{
 		}
 	}
