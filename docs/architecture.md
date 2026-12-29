@@ -9,15 +9,16 @@ each part. The filters themselves are in [filters/README.md](./filters/README.md
 | --- | --- | --- |
 | `filter` | The loader, the nodes, the engine, `Display`, the state | none |
 | `tracker` | `StackTracker`, `TrackedStack`, `Despawn`, `Alerts`, `InventoryStyles`, `NpcTracker` | none |
-| `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, the sidebar rows | none |
-| `editor` | `Graph`, `Preview`, `GraphCheck`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
+| `library` | `FilterLibrary`, `FileStore`, `order.json`, `StateFiles`, `TemplateLibrary`, `TemplatePublish`, the sidebar rows | none |
+| `template` | `Instances`, `TemplateLoader`, `TemplateUpdates`: the node templates on a JSON object (see [templates.md](./templates.md)) | none |
+| `editor` | `Graph`, `Preview`, `GraphCheck`, `TabStrip`, `InstanceFrames`, the words for types and scopes, and the Swing window | Swing, and `ColorScheme` through `ui` |
 | `ui` | `Theme` (the colours), `Icons`, `Switch`, `WrapLayout` for the sidebar and the editor | Swing and `ColorScheme` |
 | `sound` | `SoundNames`: the name of each sound ID, and the search | none |
 | `item` | `ItemNames`: the name of each item of the price table, and the search | none |
 | `npc` | `NpcNames`: the gameval name, the name, and the level of each NPC, and the search | none |
 | root | `HighlighterPlugin`, `HighlighterConfig`, the three overlays, `NpcRead`, `NpcTileArea`, `OutlineCache`, the beams, the panel and `PanelActions`, `FilepathStore`, `PluginItemLookup`, `Places`, `WearLog`, and the menu helpers `MenuHover`, `MenuOrder`, and `MenuText` | yes |
 
-The packages `filter`, `tracker`, `library`, `sound`, `item`, and `npc`, and the
+The packages `filter`, `tracker`, `library`, `template`, `sound`, `item`, and `npc`, and the
 model classes of `editor`, have unit tests. Each takes its boundaries as
 parameters: the tracker gets the key and the location as type parameters,
 and the library gets a `FileStore`. The tests use `MemoryStore` for the
@@ -34,7 +35,7 @@ development client (see [development.md](./development.md)).
 
 | Work | Thread |
 | --- | --- |
-| Read and write filter files, `order.json`, and state files | one background executor |
+| Read and write filter files, template files, `order.json`, and state files | one background executor |
 | Load and check a filter | the same executor |
 | Give the filters to the tracker, and run them | the client thread, through `clientThread.invoke()` |
 | Each event, and each tick | the client thread |
@@ -45,8 +46,9 @@ development client (see [development.md](./development.md)).
 | The names of the NPC field, `NpcNames` | the Swing thread, from `npcs.tsv`. The client names come from the client thread, 1,000 for each frame (see [editor/npc-field.md](./editor/npc-field.md#the-names)) |
 | The hide of an NPC, the NPC overlay | the client thread, from the sets that `NpcTracker` keeps |
 
-- `FilterLibrary` runs on the executor only, so it has no locks. Each
-  sidebar action goes to the executor too.
+- `FilterLibrary`, `TemplateLibrary`, and `TemplatePublish` run on the
+  executor only, so they have no locks. Each sidebar action and each
+  template action goes to the executor too.
 - `StackTracker`, `NpcTracker`, and `FilterStates` run on the client
   thread only.
 - A filter delete goes to the client thread first, to remove the state

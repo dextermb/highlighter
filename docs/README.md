@@ -17,6 +17,7 @@ builds in an editor window.
 | [npcs.md](./npcs.md) | The NPC nodes, the subject of a run, the tile shapes, Hide NPC, and the NPC tracker. |
 | [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, a measurement by a tester, why the name rule, and the charge lists. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, the colour field, save and close, and the preview. It has its own index. |
+| [templates.md](./templates.md) | Node templates: the template files, `link`, insert, the locks, update, decouple, the tab strip, and the Templates tab. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
 | [ground-items/README.md](./ground-items/README.md) | Anything about items on the ground: the API, notes, ownership, measured times, and other plugins. It has its own index. |
 | [client-signals.md](./client-signals.md) | Login, world hop, the tick counter, the account key, the account type, or the bank interfaces. |
@@ -68,6 +69,7 @@ builds in an editor window.
 | The sound field, `SoundNames`, Play in the editor | [editor/sound-field.md](./editor/sound-field.md) |
 | The sound folders, `SoundFolders`, `SoundTree`, `DBTableID.Synth` | [editor/sound-folders.md](./editor/sound-folders.md) |
 | Save, a failed write, the unsaved-changes warning, Delete filter | [editor/file-actions.md](./editor/file-actions.md) |
+| `templates/`, `link`, `Instances`, `TemplateLibrary`, `TemplatePublish`, `TabStrip`, `InstanceFrames`, Ctrl+Page Down | [templates.md](./templates.md) |
 | `sounds.tsv`, `scripts/sound-names.sh` | [development.md](./development.md#the-sound-names) |
 | `npc.name`, `npc.id`, `npc.level`, `npc.match`, `npc.outline`, `npc.tile`, `npc.hide`, `NpcValues` | [npcs.md](./npcs.md#the-nodes) |
 | A load error "gives an NPC value", the subject of a run, a stop for an NPC | [npcs.md](./npcs.md#the-subject-of-a-run) |

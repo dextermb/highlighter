@@ -22,12 +22,18 @@ import com.dextermb.highlighter.filter.StateCodec;
 import com.dextermb.highlighter.filter.StateScope;
 import com.dextermb.highlighter.library.FileNames;
 import com.dextermb.highlighter.library.FilterLibrary;
+import com.dextermb.highlighter.library.FilterUse;
 import com.dextermb.highlighter.library.GroupRow;
 import com.dextermb.highlighter.library.LibraryGroup;
 import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.LibraryEntry;
+import com.dextermb.highlighter.library.Published;
+import com.dextermb.highlighter.library.PublishPlan;
 import com.dextermb.highlighter.library.SaveResult;
 import com.dextermb.highlighter.library.StateFiles;
+import com.dextermb.highlighter.library.TemplateEntry;
+import com.dextermb.highlighter.library.TemplateLibrary;
+import com.dextermb.highlighter.library.TemplatePublish;
 import com.dextermb.highlighter.library.WearFiles;
 import com.dextermb.highlighter.sound.SoundFolder;
 import com.dextermb.highlighter.sound.SoundFolders;
@@ -44,6 +50,7 @@ import com.dextermb.highlighter.filter.BarrowsPiece;
 import com.dextermb.highlighter.filter.CombatClock;
 import com.dextermb.highlighter.filter.Wear;
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.google.inject.Provides;
 import java.awt.Color;
 import java.io.IOException;
@@ -51,8 +58,10 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -186,6 +195,11 @@ public class HighlighterPlugin extends Plugin
 	private ScheduledFuture<?> poll;
 	private ScheduledFuture<?> save;
 	private FilterLibrary library;
+	private TemplateLibrary templateLibrary;
+	private TemplatePublish templatePublish;
+	private List<TemplateEntry> templateEntries = Collections.emptyList();
+	private Map<String, List<FilterUse>> templateUsage = Collections.emptyMap();
+	private final Map<String, EditorWindow> templateTabs = new HashMap<>();
 	private StateFiles stateFiles;
 	private WearFiles wearFiles;
 	private WearState wear;
@@ -281,6 +295,8 @@ public class HighlighterPlugin extends Plugin
 				directory = getPluginDirectory();
 				store = new FilepathStore(directory);
 				library = new FilterLibrary(store, new FilterLoader(gson), gson);
+				templateLibrary = new TemplateLibrary(store, gson);
+				templatePublish = new TemplatePublish(store, library, templateLibrary, new FilterLoader(gson), gson);
 				stateFiles = new StateFiles(store, new StateCodec(gson));
 				wearFiles = new WearFiles(store, gson);
 			}
@@ -313,6 +329,7 @@ public class HighlighterPlugin extends Plugin
 		{
 			new ArrayList<>(editors.values()).forEach(EditorWindow::dispose);
 			editors.clear();
+			templateTabs.clear();
 		});
 		soundFolders = null;
 		if (poll != null)
@@ -351,10 +368,199 @@ public class HighlighterPlugin extends Plugin
 
 	private void poll()
 	{
-		if (library.poll())
+		boolean filters = library.poll();
+		boolean templates = templateLibrary.poll();
+		if (filters)
 		{
 			publish();
 		}
+		if (filters || templates)
+		{
+			publishTemplates();
+		}
+	}
+
+	private void publishTemplates()
+	{
+		List<TemplateEntry> entries = templateLibrary.entries();
+		Map<String, List<FilterUse>> usage = templatePublish.usage();
+		SwingUtilities.invokeLater(() ->
+		{
+			templateEntries = entries;
+			templateUsage = usage;
+			editors.values().forEach(window -> window.templates(entries, usage));
+		});
+	}
+
+	private Set<String> unsavedFilters()
+	{
+		Set<String> unsaved = new HashSet<>();
+		editors.forEach((file, window) ->
+		{
+			if (!window.filterClean())
+			{
+				unsaved.add(file);
+			}
+		});
+		return unsaved;
+	}
+
+	private void reloadEditors(Map<String, String> written)
+	{
+		written.forEach((file, json) ->
+		{
+			EditorWindow window = editors.get(file);
+			if (window != null)
+			{
+				window.reloadFilter(json);
+			}
+		});
+	}
+
+	private EditorWindow.TemplateSource templateSource()
+	{
+		return new EditorWindow.TemplateSource()
+		{
+			@Override
+			public void create(String name, JsonObject template, Consumer<String> done)
+			{
+				executor.execute(() ->
+				{
+					String created;
+					try
+					{
+						created = templateLibrary.create(name, template);
+					}
+					catch (IOException e)
+					{
+						log.warn("Highlighter cannot write the template {}", name, e);
+						created = null;
+					}
+					publishTemplates();
+					String file = created;
+					SwingUtilities.invokeLater(() -> done.accept(file));
+				});
+			}
+
+			@Override
+			public void plan(String file, Consumer<PublishPlan> done)
+			{
+				Set<String> unsaved = unsavedFilters();
+				executor.execute(() ->
+				{
+					Map<String, Integer> plan = templatePublish.plan(file);
+					Set<String> skipped = new HashSet<>(unsaved);
+					skipped.retainAll(plan.keySet());
+					SwingUtilities.invokeLater(() -> done.accept(new PublishPlan(plan, skipped)));
+				});
+			}
+
+			@Override
+			public void publish(String file, String json, Consumer<Published> done)
+			{
+				Set<String> unsaved = unsavedFilters();
+				executor.execute(() ->
+				{
+					Published published;
+					try
+					{
+						published = templatePublish.publish(file, json, unsaved);
+					}
+					catch (IOException e)
+					{
+						log.warn("Highlighter cannot write the template {}", file, e);
+						published = null;
+					}
+					HighlighterPlugin.this.publish();
+					publishTemplates();
+					Published result = published;
+					SwingUtilities.invokeLater(() ->
+					{
+						if (result != null)
+						{
+							reloadEditors(result.getFilters());
+						}
+						done.accept(result);
+					});
+				});
+			}
+
+			@Override
+			public void rename(String file, String name, Consumer<String> done)
+			{
+				executor.execute(() ->
+				{
+					String problem;
+					try
+					{
+						problem = templateLibrary.rename(file, name);
+					}
+					catch (IOException e)
+					{
+						problem = "The template file cannot be written: " + e.getMessage();
+					}
+					publishTemplates();
+					String result = problem;
+					SwingUtilities.invokeLater(() -> done.accept(result));
+				});
+			}
+
+			@Override
+			public void delete(String file, Consumer<Boolean> done)
+			{
+				Set<String> unsaved = unsavedFilters();
+				executor.execute(() ->
+				{
+					Map<String, String> written;
+					try
+					{
+						written = templatePublish.delete(file, unsaved);
+					}
+					catch (IOException e)
+					{
+						log.warn("Highlighter cannot delete the template {}", file, e);
+						written = null;
+					}
+					HighlighterPlugin.this.publish();
+					publishTemplates();
+					Map<String, String> result = written;
+					SwingUtilities.invokeLater(() ->
+					{
+						if (result != null)
+						{
+							reloadEditors(result);
+							EditorWindow open = templateTabs.get(file);
+							if (open != null)
+							{
+								open.closeTemplate(file);
+							}
+						}
+						done.accept(result != null);
+					});
+				});
+			}
+
+			@Override
+			public void open(String file, EditorWindow from)
+			{
+				EditorWindow open = templateTabs.get(file);
+				EditorWindow target = open != null && open.isDisplayable() ? open : from;
+				templateTabs.put(file, target);
+				target.showTemplate(file);
+			}
+
+			@Override
+			public void closed(String file)
+			{
+				templateTabs.remove(file);
+			}
+
+			@Override
+			public void openFilter(String file)
+			{
+				editFilter(file);
+			}
+		};
 	}
 
 	private void publish()
@@ -474,20 +680,7 @@ public class HighlighterPlugin extends Plugin
 		@Override
 		public void edit(String file)
 		{
-			executor.execute(() ->
-			{
-				String json;
-				try
-				{
-					json = store.read("filters/" + file);
-				}
-				catch (IOException e)
-				{
-					log.warn("Highlighter cannot read the filter {}", file, e);
-					return;
-				}
-				SwingUtilities.invokeLater(() -> openEditor(file, json));
-			});
+			editFilter(file);
 		}
 	}
 
@@ -648,17 +841,41 @@ public class HighlighterPlugin extends Plugin
 		clientThread.invoke(() -> client.playSoundEffect(soundId, volume));
 	}
 
+	private void editFilter(String file)
+	{
+		EditorWindow open = editors.get(file);
+		if (open != null)
+		{
+			open.showFilter();
+			return;
+		}
+		executor.execute(() ->
+		{
+			String json;
+			try
+			{
+				json = store.read("filters/" + file);
+			}
+			catch (IOException e)
+			{
+				log.warn("Highlighter cannot read the filter {}", file, e);
+				return;
+			}
+			SwingUtilities.invokeLater(() -> openEditor(file, json));
+		});
+	}
+
 	private void openEditor(String file, String json)
 	{
 		EditorWindow open = editors.get(file);
 		if (open != null)
 		{
-			open.toFront();
+			open.showFilter();
 			return;
 		}
 		SoundNames names = soundNames();
 		readSoundFolders(names);
-		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, (lookupIds, done) -> clientThread.invoke(() ->
+		EditorWindow window = new EditorWindow(gson, file, json, this::saveFromEditor, this::deleteFilter, templateSource(), (lookupIds, done) -> clientThread.invoke(() ->
 		{
 			List<ItemValues> values = new ArrayList<>(tracker.currentValues());
 			values.addAll(inventoryItems());
@@ -671,6 +888,7 @@ public class HighlighterPlugin extends Plugin
 		});
 		editors.put(file, window);
 		panel.showOpen(editors.keySet());
+		window.templates(templateEntries, templateUsage);
 		window.setVisible(true);
 	}
 
@@ -680,6 +898,7 @@ public class HighlighterPlugin extends Plugin
 		{
 			SaveResult result = library.trySave(file, json);
 			publish();
+			publishTemplates();
 			SwingUtilities.invokeLater(() -> done.accept(result));
 		});
 	}

@@ -11,4 +11,5 @@ public class GraphNode
 	int x;
 	int y;
 	JsonObject settings;
+	String instance;
 }
