@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import javax.swing.AbstractAction;
+import javax.accessibility.AccessibleContext;
+import javax.accessibility.AccessibleRole;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -387,6 +389,23 @@ final class TemplatesView extends JPanel
 	{
 		private final TemplateEntry entry;
 		private final Shape shape;
+
+		@Override
+		public AccessibleContext getAccessibleContext()
+		{
+			if (accessibleContext == null)
+			{
+				accessibleContext = new AccessibleJComponent()
+				{
+					@Override
+					public AccessibleRole getAccessibleRole()
+					{
+						return AccessibleRole.LIST_ITEM;
+					}
+				};
+			}
+			return accessibleContext;
+		}
 
 		Card(TemplateEntry entry)
 		{
