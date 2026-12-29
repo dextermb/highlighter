@@ -11,9 +11,18 @@ import com.dextermb.highlighter.ui.Switch;
 import com.dextermb.highlighter.ui.Theme;
 import com.dextermb.highlighter.ui.WrapLayout;
 import com.google.gson.JsonElement;
+import javax.swing.JOptionPane;
+import java.awt.Point;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import com.dextermb.highlighter.template.Instance;
+import com.dextermb.highlighter.template.DroppedWire;
+import com.dextermb.highlighter.library.FilterUse;
+import com.dextermb.highlighter.library.TemplateEntry;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -49,6 +58,7 @@ import javax.swing.JSlider;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.JViewport;
+import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.PopupMenuEvent;
@@ -68,9 +78,15 @@ class EditorView extends JPanel
 
 		void preview(boolean on);
 
-		void deleteFilter();
+		void delete();
 
 		void play(int soundId, int volume);
+
+		void saveAsTemplate(Set<String> ids, String name, boolean linked);
+
+		void editTemplate(String file);
+
+		void openFilter(String file);
 	}
 
 	private static final int TEXT_WIDTH = 280;
@@ -80,6 +96,11 @@ class EditorView extends JPanel
 	private static final boolean MAC = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
 
 	private final Listener listener;
+	private final boolean template;
+	private final JLabel versionLabel = Theme.label(" ", Theme.MUTED, Font.PLAIN, 12);
+	private final JButton usedButton = new FilledButton(" ");
+	private final JPanel staleBar = new JPanel(new BorderLayout(12, 0));
+	private Map<String, TemplateEntry> templates = Collections.emptyMap();
 	private final SoundNames sounds;
 	private final EditorWindow.SoundFolderSource folders;
 	private final EditorWindow.ItemSource items;
@@ -107,11 +128,12 @@ class EditorView extends JPanel
 	private String message;
 	private String hint;
 
-	EditorView(String file, SoundNames sounds, EditorWindow.SoundFolderSource folders, EditorWindow.ItemSource items,
+	EditorView(String file, boolean template, SoundNames sounds, EditorWindow.SoundFolderSource folders, EditorWindow.ItemSource items,
 		EditorWindow.NpcSource npcs, Listener listener)
 	{
 		super(new BorderLayout());
 		this.listener = listener;
+		this.template = template;
 		this.sounds = sounds;
 		this.folders = folders;
 		this.items = items;
@@ -121,7 +143,14 @@ class EditorView extends JPanel
 		add(toolbar(), BorderLayout.NORTH);
 		JPanel body = new JPanel(new BorderLayout());
 		body.add(palette, BorderLayout.WEST);
-		body.add(canvasLayer(), BorderLayout.CENTER);
+		JPanel centre = new JPanel(new BorderLayout());
+		staleBar.setBackground(Theme.PANEL);
+		staleBar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.DIVIDER),
+			BorderFactory.createEmptyBorder(8, 16, 8, 16)));
+		staleBar.setVisible(false);
+		centre.add(staleBar, BorderLayout.NORTH);
+		centre.add(canvasLayer(), BorderLayout.CENTER);
+		body.add(centre, BorderLayout.CENTER);
 		sidePane = side();
 		body.add(sidePane, BorderLayout.EAST);
 		add(body, BorderLayout.CENTER);
@@ -144,12 +173,248 @@ class EditorView extends JPanel
 		scope.setSelectedItem(ScopeLabels.label(graph.getStateScope()));
 		syncing = false;
 		styleFlow();
+		showInstances();
 		showSettings(Collections.emptySet());
 	}
 
 	boolean previewOn()
 	{
-		return previewSwitch.isSelected();
+		return !template && previewSwitch.isSelected();
+	}
+
+	void insert(String templateFile, JsonObject template, boolean linked)
+	{
+		Point centre = canvas.visibleCentre();
+		int width = 0;
+		int height = 0;
+		JsonElement nodes = template.get("nodes");
+		if (nodes != null && nodes.isJsonArray())
+		{
+			for (JsonElement node : nodes.getAsJsonArray())
+			{
+				if (node.isJsonObject() && node.getAsJsonObject().has("x") && node.getAsJsonObject().has("y"))
+				{
+					width = Math.max(width, node.getAsJsonObject().get("x").getAsInt() + GraphCanvas.WIDTH);
+					height = Math.max(height, node.getAsJsonObject().get("y").getAsInt() + 80);
+				}
+			}
+		}
+		int x = Math.max(0, centre.x - width / 2);
+		int y = Math.max(InstanceFrames.TAB_HEIGHT + InstanceFrames.MARGIN, centre.y - height / 2);
+		List<String> ids = linked ? graph.insert(templateFile, template, x, y).getNodes() : graph.insertPlain(template, x, y);
+		canvas.selectAll(ids);
+		canvasChanged();
+		canvas.requestFocusInWindow();
+	}
+
+	void link(Set<String> ids, String templateFile)
+	{
+		graph.link(ids, templateFile);
+		canvasChanged();
+	}
+
+	void templates(Map<String, TemplateEntry> next)
+	{
+		templates = next;
+		if (graph != null)
+		{
+			showInstances();
+			showSettings(canvas.getSelection());
+		}
+	}
+
+	private void showInstances()
+	{
+		Map<String, String> labels = new HashMap<>();
+		Set<String> stale = new java.util.LinkedHashSet<>();
+		for (Instance instance : graph.instances().values())
+		{
+			TemplateEntry entry = templates.get(instance.getTemplate());
+			labels.put(instance.getId(), entry == null ? "Template missing" : entry.getName() + " · v" + instance.getVersion());
+			if (entry == null || entry.getVersion() != instance.getVersion())
+			{
+				stale.add(instance.getId());
+			}
+		}
+		canvas.instances(labels, stale, template ? null : new GraphCanvas.TemplateActions()
+		{
+			@Override
+			public void saveAsTemplate(Set<String> ids)
+			{
+				askTemplate(ids);
+			}
+
+			@Override
+			public void decouple(String instance)
+			{
+				askDecouple(instance);
+			}
+
+			@Override
+			public boolean deletes(Set<String> ids, Set<String> partial)
+			{
+				return askPartialDelete(ids, partial);
+			}
+		});
+		showStale(stale);
+	}
+
+	private void showStale(Set<String> stale)
+	{
+		staleBar.removeAll();
+		staleBar.setVisible(!stale.isEmpty());
+		if (stale.isEmpty())
+		{
+			staleBar.revalidate();
+			return;
+		}
+		Instance instance = graph.instances().get(stale.iterator().next());
+		TemplateEntry entry = templates.get(instance.getTemplate());
+		String more = stale.size() > 1 ? " (and " + (stale.size() - 1) + " more)" : "";
+		String text = entry == null
+			? "The template of an instance is gone, so the instance cannot update" + more + ". Decouple it to keep its nodes as plain nodes."
+			: "An instance of '" + entry.getName() + "' uses version " + instance.getVersion() + ". The template is at version "
+			+ entry.getVersion() + more + ".";
+		JLabel label = Theme.label(text, Theme.WARNING, Font.PLAIN, 12);
+		label.setIcon(Icons.warning(Theme.WARNING));
+		label.setIconTextGap(8);
+		label.setToolTipText(text);
+		staleBar.add(label, BorderLayout.CENTER);
+		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		buttons.setOpaque(false);
+		JButton select = Theme.button("Select", Theme.PANEL, Theme.BODY, Theme.FIELD_LINE);
+		select.addActionListener(e -> canvas.selectAll(instance.getNodes()));
+		buttons.add(select);
+		if (entry != null)
+		{
+			JButton update = Theme.button("Update instance", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
+			update.setFont(Theme.font(Font.BOLD, 12));
+			update.addActionListener(e -> updateInstance(instance.getId(), entry));
+			buttons.add(update);
+		}
+		JButton decouple = Theme.button("Decouple", Theme.PANEL, Theme.BODY, Theme.FIELD_LINE);
+		decouple.addActionListener(e -> askDecouple(instance.getId()));
+		buttons.add(decouple);
+		staleBar.add(buttons, BorderLayout.EAST);
+		staleBar.revalidate();
+		staleBar.repaint();
+	}
+
+	private void updateInstance(String instance, TemplateEntry entry)
+	{
+		JsonObject json = new JsonParser().parse(entry.getJson()).getAsJsonObject();
+		List<DroppedWire> dropped = graph.updateInstance(instance, json);
+		canvasChanged();
+		message(dropped.isEmpty() ? "The instance uses version " + entry.getVersion() + " now."
+			: "The instance uses version " + entry.getVersion() + " now. " + dropped.size()
+			+ (dropped.size() == 1 ? " wire outside the instance no longer fits, so it is removed." : " wires outside the instance no longer fit, so they are removed."));
+	}
+
+	private void askDecouple(String instance)
+	{
+		Instance found = graph.instances().get(instance);
+		if (found == null)
+		{
+			return;
+		}
+		TemplateEntry entry = templates.get(found.getTemplate());
+		String name = entry == null ? "its template" : "'" + entry.getName() + "'";
+		String[] options = {"Decouple", "Cancel"};
+		int answer = JOptionPane.showOptionDialog(this, "Decouple this instance from " + name + "? Its " + found.getNodes().size()
+			+ " nodes become plain nodes, and do not change when the template changes. Undo brings the link back.",
+			"Decouple instance", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+		if (answer == 0)
+		{
+			graph.decouple(instance);
+			canvasChanged();
+		}
+	}
+
+	private boolean askPartialDelete(Set<String> ids, Set<String> partial)
+	{
+		Set<String> whole = new java.util.LinkedHashSet<>(ids);
+		for (String instance : partial)
+		{
+			whole.addAll(graph.instances().get(instance).getNodes());
+		}
+		String[] options = {"Cancel", "Decouple, then delete", "Delete " + whole.size() + " nodes"};
+		int answer = JOptionPane.showOptionDialog(this, "The selection holds part of an instance, and an instance cannot lose a node. "
+			+ "Decouple the instance and delete only the selection, or delete the whole instance.",
+			"Delete part of an instance", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[0]);
+		if (answer == 1)
+		{
+			partial.forEach(graph::decouple);
+			return true;
+		}
+		if (answer == 2)
+		{
+			canvas.selectAll(whole);
+			return true;
+		}
+		return false;
+	}
+
+	private void askTemplate(Set<String> ids)
+	{
+		boolean linkable = true;
+		for (GraphNode node : graph.nodes())
+		{
+			if (ids.contains(node.getId()) && node.getInstance() != null)
+			{
+				linkable = false;
+			}
+		}
+		List<String> taken = new ArrayList<>();
+		templates.values().forEach(entry -> taken.add(entry.getName()));
+		JViewport viewport = scroll.getViewport();
+		TemplatePopover.show(viewport, Math.max(16, viewport.getWidth() / 2 - 165), 40, ids.size(), NodeWires.group(graph, ids).getInside(),
+			linkable, taken, (name, linked) -> listener.saveAsTemplate(ids, name, linked));
+	}
+
+	void templateInfo(int version, List<FilterUse> uses)
+	{
+		int filters = uses.size();
+		versionLabel.setText("Version " + version);
+		usedButton.setText(filters == 0 ? "Used in no filter" : "Used in " + filters + (filters == 1 ? " filter" : " filters"));
+		usedButton.setIcon(filters == 0 ? null : Icons.chevron(Theme.MUTED, true));
+		usedButton.setCursor(Cursor.getPredefinedCursor(filters == 0 ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
+		usedButton.setToolTipText(filters == 0 ? null : "Open a filter that uses this template");
+		usedButton.setComponentPopupMenu(filters == 0 ? null : filterMenu(uses));
+	}
+
+	private JPopupMenu filterMenu(List<FilterUse> uses)
+	{
+		JPopupMenu menu = new JPopupMenu();
+		JLabel heading = Theme.overline("Open a filter", Theme.MUTED);
+		heading.setBorder(BorderFactory.createEmptyBorder(4, 10, 6, 10));
+		menu.add(heading);
+		for (FilterUse use : uses)
+		{
+			JMenuItem item = new JMenuItem(use.getName());
+			item.setToolTipText("filters/" + use.getFile());
+			item.addActionListener(e -> listener.openFilter(use.getFile()));
+			menu.add(item);
+		}
+		return menu;
+	}
+
+	private JButton usedButton()
+	{
+		usedButton.setBackground(Theme.PANEL);
+		usedButton.setForeground(Theme.MUTED);
+		usedButton.setFont(Theme.font(Font.PLAIN, 12));
+		usedButton.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+		usedButton.setHorizontalTextPosition(SwingConstants.LEADING);
+		usedButton.setIconTextGap(4);
+		usedButton.addActionListener(e ->
+		{
+			JPopupMenu menu = usedButton.getComponentPopupMenu();
+			if (menu != null)
+			{
+				menu.show(usedButton, 0, usedButton.getHeight());
+			}
+		});
+		return usedButton;
 	}
 
 	void status(String text, boolean error, boolean warning)
@@ -213,6 +478,7 @@ class EditorView extends JPanel
 
 	private void canvasChanged()
 	{
+		showInstances();
 		canvas.revalidate();
 		canvas.repaint();
 		showSettings(canvas.getSelection());
@@ -267,7 +533,42 @@ class EditorView extends JPanel
 		});
 		bar.add(name);
 		bar.add(Box.createHorizontalStrut(20));
+		if (template)
+		{
+			bar.add(versionLabel);
+			bar.add(Box.createHorizontalStrut(16));
+			bar.add(usedButton());
+		}
+		else
+		{
+			flowAndScope(bar);
+		}
+		bar.add(Box.createHorizontalGlue());
 
+		JButton delete = Theme.button(template ? "Delete template" : "Delete filter", Theme.PANEL, Theme.DANGER, Theme.DANGER_BORDER);
+		delete.setIcon(Icons.bin(Theme.DANGER));
+		delete.setIconTextGap(6);
+		delete.setToolTipText(template ? "Delete this template file. Each instance becomes plain nodes." : "Delete this filter file and its saved state");
+		delete.addActionListener(e -> listener.delete());
+		bar.add(delete);
+		bar.add(Box.createHorizontalStrut(8));
+
+		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.FIELD_LINE);
+		json.setIcon(Icons.code(Theme.BODY));
+		json.setIconTextGap(6);
+		json.addActionListener(e -> listener.editAsJson());
+		bar.add(json);
+		bar.add(Box.createHorizontalStrut(12));
+		JButton save = Theme.button(template ? "Save template" : "Save", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
+		save.setFont(Theme.font(Font.BOLD, 13));
+		save.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
+		save.addActionListener(e -> listener.save());
+		bar.add(save);
+		return bar;
+	}
+
+	private void flowAndScope(JPanel bar)
+	{
 		bar.add(Theme.label("Flow", Theme.MUTED, Font.PLAIN, 12));
 		bar.add(Box.createHorizontalStrut(8));
 		JPanel flow = new JPanel(new GridLayout(1, 2, 2, 0));
@@ -312,28 +613,6 @@ class EditorView extends JPanel
 			}
 		});
 		bar.add(scope);
-		bar.add(Box.createHorizontalGlue());
-
-		JButton delete = Theme.button("Delete filter", Theme.PANEL, Theme.DANGER, Theme.DANGER_BORDER);
-		delete.setIcon(Icons.bin(Theme.DANGER));
-		delete.setIconTextGap(6);
-		delete.setToolTipText("Delete this filter file and its saved state");
-		delete.addActionListener(e -> listener.deleteFilter());
-		bar.add(delete);
-		bar.add(Box.createHorizontalStrut(8));
-
-		JButton json = Theme.button("Edit as JSON", Theme.PANEL, Theme.BODY, Theme.FIELD_LINE);
-		json.setIcon(Icons.code(Theme.BODY));
-		json.setIconTextGap(6);
-		json.addActionListener(e -> listener.editAsJson());
-		bar.add(json);
-		bar.add(Box.createHorizontalStrut(12));
-		JButton save = Theme.button("Save", Theme.ACCENT, Theme.ON_ACCENT, Theme.ACCENT);
-		save.setFont(Theme.font(Font.BOLD, 13));
-		save.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
-		save.addActionListener(e -> listener.save());
-		bar.add(save);
-		return bar;
 	}
 
 	private void nameChanged()
@@ -404,7 +683,24 @@ class EditorView extends JPanel
 		settings.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.DIVIDER),
 			BorderFactory.createEmptyBorder(16, 16, 16, 16)));
 		side.add(Theme.left(settings));
+		if (!template)
+		{
+			side.add(Theme.left(previewPanel()));
+		}
 
+		JPanel top = new JPanel(new BorderLayout());
+		top.setBackground(Theme.PANEL);
+		top.add(side, BorderLayout.NORTH);
+		JScrollPane pane = new JScrollPane(top, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+		pane.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.DIVIDER));
+		pane.getViewport().setBackground(Theme.PANEL);
+		pane.getVerticalScrollBar().setUnitIncrement(16);
+		pane.setPreferredSize(new Dimension(320 + pane.getVerticalScrollBar().getPreferredSize().width, 400));
+		return pane;
+	}
+
+	private JPanel previewPanel()
+	{
 		JPanel preview = column();
 		preview.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 		JPanel header = new JPanel(new BorderLayout());
@@ -433,17 +729,7 @@ class EditorView extends JPanel
 		preview.add(Theme.left(previewLines));
 		preview.add(Box.createVerticalStrut(10));
 		preview.add(Theme.left(Theme.wrapped("Counters and variables use a copy here. The preview never changes the real state.", Theme.FAINT, Font.PLAIN, 12, TEXT_WIDTH)));
-		side.add(Theme.left(preview));
-
-		JPanel top = new JPanel(new BorderLayout());
-		top.setBackground(Theme.PANEL);
-		top.add(side, BorderLayout.NORTH);
-		JScrollPane pane = new JScrollPane(top, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-		pane.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, Theme.DIVIDER));
-		pane.getViewport().setBackground(Theme.PANEL);
-		pane.getVerticalScrollBar().setUnitIncrement(16);
-		pane.setPreferredSize(new Dimension(320 + pane.getVerticalScrollBar().getPreferredSize().width, 400));
-		return pane;
+		return preview;
 	}
 
 	private void previewOff()
@@ -510,6 +796,11 @@ class EditorView extends JPanel
 			card.add(Theme.left(body));
 		}
 		settings.add(Theme.left(card));
+		if (node.getInstance() != null)
+		{
+			settings.add(Box.createVerticalStrut(12));
+			instanceBanner(node.getInstance());
+		}
 		if (idle)
 		{
 			settings.add(Box.createVerticalStrut(12));
@@ -588,11 +879,79 @@ class EditorView extends JPanel
 					settings.add(Box.createVerticalStrut(8));
 				}
 				first = false;
-				settings.add(Theme.left(settingField(node.getId(), type, setting.getKey(), setting.getValue())));
+				settings.add(Theme.left(node.getInstance() != null ? lockedSetting(type, setting.getKey(), setting.getValue())
+					: settingField(node.getId(), type, setting.getKey(), setting.getValue())));
 			}
 		}
 		settings.add(Box.createVerticalStrut(16));
 		settings.add(Theme.left(dangerButton("Delete node", canvas::deleteSelection)));
+	}
+
+	private void instanceBanner(String id)
+	{
+		Instance instance = graph.instances().get(id);
+		if (instance == null)
+		{
+			return;
+		}
+		TemplateEntry entry = templates.get(instance.getTemplate());
+		JPanel banner = column();
+		banner.setOpaque(true);
+		banner.setBackground(Theme.NODE);
+		banner.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createDashedBorder(Theme.HANDLE, 4, 3),
+			BorderFactory.createEmptyBorder(10, 12, 12, 12)));
+		JLabel title = Theme.label(entry == null ? "Template missing" : entry.getName(), Theme.TEXT, Font.BOLD, 13);
+		title.setIcon(Icons.link(Theme.MUTED));
+		title.setIconTextGap(8);
+		banner.add(Theme.left(title));
+		banner.add(Box.createVerticalStrut(4));
+		boolean stale = entry == null || entry.getVersion() != instance.getVersion();
+		String version = entry == null ? "Version " + instance.getVersion() + ". The template file is gone."
+			: stale ? "Version " + instance.getVersion() + ". The template is at version " + entry.getVersion() + "."
+			: "Version " + instance.getVersion() + ", the newest.";
+		banner.add(Theme.left(Theme.wrapped(version, stale ? Theme.WARNING : Theme.MUTED, Font.PLAIN, 12, CARD_TEXT)));
+		banner.add(Box.createVerticalStrut(6));
+		JLabel lock = Theme.wrapped("The settings and the inner wires are locked. You can move the nodes, and wire them to other nodes.",
+			Theme.BODY, Font.PLAIN, 12, CARD_TEXT - 20);
+		JPanel line = new JPanel(new BorderLayout(6, 0));
+		line.setOpaque(false);
+		JLabel icon = new JLabel(Icons.lock(Theme.MUTED));
+		icon.setVerticalAlignment(JLabel.TOP);
+		line.add(icon, BorderLayout.WEST);
+		line.add(lock, BorderLayout.CENTER);
+		line.setMaximumSize(new Dimension(CARD_TEXT, line.getPreferredSize().height));
+		banner.add(Theme.left(line));
+		banner.add(Box.createVerticalStrut(10));
+		JButton select = link("Select the instance");
+		select.addActionListener(e -> canvas.selectAll(instance.getNodes()));
+		banner.add(Theme.left(select));
+		if (entry != null)
+		{
+			JButton edit = link("Edit template");
+			edit.addActionListener(e -> listener.editTemplate(instance.getTemplate()));
+			banner.add(Theme.left(edit));
+		}
+		if (stale && entry != null)
+		{
+			JButton update = link("Update instance");
+			update.addActionListener(e -> updateInstance(id, entry));
+			banner.add(Theme.left(update));
+		}
+		JButton decouple = link("Decouple instance\u2026");
+		decouple.addActionListener(e -> askDecouple(id));
+		banner.add(Theme.left(decouple));
+		banner.setMaximumSize(new Dimension(TEXT_WIDTH, banner.getPreferredSize().height));
+		settings.add(Theme.left(banner));
+	}
+
+	private JComponent lockedSetting(String type, String key, JsonElement value)
+	{
+		String text = value.isJsonPrimitive() ? value.getAsString() : value.toString();
+		JLabel shown = Theme.wrapped(text.isEmpty() ? "(empty)" : text, Theme.MUTED, Font.PLAIN, 13, CONTROL_WIDTH);
+		shown.setIcon(Icons.lock(Theme.FAINT));
+		shown.setIconTextGap(6);
+		shown.setToolTipText("Locked. Edit the template to change this setting.");
+		return gridRow(NodeLabels.setting(type, key), shown);
 	}
 
 	private void groupSettings(Set<String> ids, Map<String, GraphNode> byId)
@@ -604,6 +963,14 @@ class EditorView extends JPanel
 		body.add(Theme.left(Theme.wrapped("Drag one of them to move them all.", Theme.BODY, Font.PLAIN, 12, CARD_TEXT)));
 		card.add(Theme.left(body));
 		settings.add(Theme.left(card));
+		for (Instance instance : graph.instances().values())
+		{
+			if (ids.containsAll(instance.getNodes()) && instance.getNodes().containsAll(ids))
+			{
+				settings.add(Box.createVerticalStrut(12));
+				instanceBanner(instance.getId());
+			}
+		}
 
 		section("Nodes");
 		for (GraphNode node : byId.values())
@@ -638,6 +1005,13 @@ class EditorView extends JPanel
 		JButton duplicate = actionButton("Duplicate " + count, Theme.BODY, Theme.FIELD_LINE, MAC ? "\u2318 D" : "Ctrl D");
 		duplicate.addActionListener(e -> canvas.duplicateSelection());
 		settings.add(Theme.left(duplicate));
+		if (!template)
+		{
+			settings.add(Box.createVerticalStrut(8));
+			JButton save = actionButton("Save as template\u2026", Theme.BODY, Theme.FIELD_LINE, null);
+			save.addActionListener(e -> askTemplate(ids));
+			settings.add(Theme.left(save));
+		}
 		settings.add(Box.createVerticalStrut(8));
 		JButton disconnect = actionButton("Disconnect all", Theme.BODY, Theme.FIELD_LINE, null);
 		disconnect.setEnabled(group.getInside() + group.getOutside() > 0);
@@ -698,7 +1072,14 @@ class EditorView extends JPanel
 			none.setEnabled(false);
 			menu.add(none);
 		}
-		if (source != null)
+		if (source != null && graph.innerWireInto(node.getId(), port))
+		{
+			menu.addSeparator();
+			JMenuItem locked = new JMenuItem("This wire is inside an instance, so it is locked");
+			locked.setEnabled(false);
+			menu.add(locked);
+		}
+		else if (source != null)
 		{
 			menu.addSeparator();
 			JMenuItem cut = new JMenuItem("Disconnect");
@@ -1027,7 +1408,7 @@ class EditorView extends JPanel
 			BorderFactory.createEmptyBorder(8, 16, 8, 16)));
 		statusLabel.setIconTextGap(8);
 		bar.add(statusLabel, BorderLayout.CENTER);
-		JLabel where = Theme.label("filters/" + file, Theme.MUTED, Font.PLAIN, 11);
+		JLabel where = Theme.label((template ? "templates/" : "filters/") + file, Theme.MUTED, Font.PLAIN, 11);
 		where.setFont(Theme.mono(11));
 		JPanel right = new JPanel();
 		right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));

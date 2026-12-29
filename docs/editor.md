@@ -17,3 +17,4 @@ is in `HighlighterPanel` and the package `editor`.
 | [editor/sound-folders.md](./editor/sound-folders.md) | The `Synth` table of the game, its columns, and how the plugin reads the sound folders. |
 | [editor/file-actions.md](./editor/file-actions.md) | Edit as JSON, Save and its results, the unsaved-changes warning on close, and Delete filter. |
 | [editor/preview.md](./editor/preview.md) | The preview of the open graph on the stacks on the ground. |
+| [templates.md](./templates.md) | The tab strip, the Templates tab, a template tab, and the frames, locks, and inspector of an instance. |

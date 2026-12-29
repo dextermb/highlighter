@@ -129,3 +129,10 @@ SETTINGS
 - Each button, chip, link and switch paints a 2px orange ring when it has
   the focus (`Theme.focusRing`). On an orange button, the ring is dark.
 - The panel is 320px wide, and the text and the controls are 280px wide.
+
+## A template instance
+
+A linked node, or a selection of one whole instance, shows the card of
+its instance, and its settings show as locked text. A group of 2 or more
+nodes has "Save as template…". See
+[templates.md](../templates.md#the-inspector-of-an-instance).

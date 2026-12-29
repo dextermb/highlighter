@@ -30,8 +30,9 @@ unsaved, and the close warning still protects them.
 The close button of the window checks the save state first:
 
 - If the graph has no unsaved changes, the window closes.
-- If it has unsaved changes, a warning asks "This filter has unsaved
-  changes. If you close the editor now, you lose them." The buttons are
+- If the filter tab or a template tab has unsaved changes, a warning
+  asks "This window has unsaved changes. If you close the editor now, you
+  lose them." The buttons are
   "Close without saving" and "Keep editing". "Keep editing" is the
   default. Esc, or the close button of the warning, also keeps the window
   open.

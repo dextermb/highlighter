@@ -144,7 +144,11 @@ public final class Theme
 			return;
 		}
 		ButtonModel model = button.getModel();
-		if (model.isPressed() && model.isArmed())
+		if (!button.isEnabled())
+		{
+			colour = PANEL;
+		}
+		else if (model.isPressed() && model.isArmed())
 		{
 			colour = mix(colour, Color.BLACK, 0.15f);
 		}

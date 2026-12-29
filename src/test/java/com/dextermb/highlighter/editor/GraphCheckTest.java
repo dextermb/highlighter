@@ -24,6 +24,18 @@ public class GraphCheckTest
 	}
 
 	@Test
+	public void inATemplateAnOpenOutputIsNoWarning()
+	{
+		Graph graph = Graph.parse(new Gson(), ("{'format': 1, 'name': 'Worth', 'version': 2,"
+			+ "'nodes': [{'id': 'price', 'type': 'item.gePrice'}, {'id': 'label', 'type': 'style.label', 'text': 'rich'}],"
+			+ "'connections': []}").replace('\'', '"'));
+
+		assertEquals(true, graph.template());
+		assertEquals(false, Graph.parse(new Gson(), RUNES).template());
+		assertEquals(Collections.singleton("label"), GraphCheck.idle(graph));
+	}
+
+	@Test
 	public void theStatusLineCountsTheNodesTheWiresAndTheWarnings()
 	{
 		Graph graph = Graph.parse(new Gson(), RUNES);
