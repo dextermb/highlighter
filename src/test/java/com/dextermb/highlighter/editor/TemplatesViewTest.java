@@ -5,6 +5,7 @@ import com.dextermb.highlighter.library.TemplateEntry;
 import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.ArrayList;
@@ -77,6 +78,34 @@ public class TemplatesViewTest
 		assertNotNull(text(view, "2 filters \u00b7 3 instances"));
 		assertNotNull(text(view, "2 instances"));
 		assertEquals(Collections.singletonList("herbs.json"), opened);
+	}
+
+	@Test
+	public void theEndOfARowLinesUpWithThePaddingOfTheBox()
+	{
+		view.show(Collections.singletonList(WORTH), Collections.singletonMap("worth.json",
+			Collections.singletonList(new FilterUse("drops.json", "Big drops", 1))));
+		press(named(view, "Worth, version 1"));
+		Component row = named(view, "Open the filter Big drops, the filter of this window");
+		row.setSize(row.getPreferredSize());
+		layOut(row);
+
+		Rectangle tag = SwingUtilities.convertRectangle(text(row, "This window").getParent(), text(row, "This window").getBounds(), row);
+
+		assertEquals(row.getWidth() - 10, tag.x + tag.width);
+		assertEquals(row.getHeight() / 2.0, tag.getCenterY(), 1.0);
+	}
+
+	private static void layOut(Component component)
+	{
+		component.doLayout();
+		if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				layOut(child);
+			}
+		}
 	}
 
 	@Test

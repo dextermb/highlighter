@@ -14,7 +14,6 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -262,9 +261,11 @@ final class TemplatesView extends JPanel
 		row.setBackground(Theme.FIELD);
 		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.DIVIDER),
 			BorderFactory.createEmptyBorder(0, 10, 0, 10)));
-		JPanel tail = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		JPanel tail = new JPanel();
+		tail.setLayout(new BoxLayout(tail, BoxLayout.X_AXIS));
 		tail.setOpaque(false);
 		tail.add(Theme.label(plural(use.getInstances(), "instance"), Theme.MUTED, Font.PLAIN, 12));
+		tail.add(Box.createHorizontalStrut(8));
 		if (here)
 		{
 			JLabel tag = Theme.label("This window", Theme.MUTED, Font.PLAIN, 11);
