@@ -204,7 +204,7 @@ public final class Theme
 		field.setBackground(FIELD);
 		field.setForeground(TEXT);
 		field.setCaretColor(TEXT);
-		field.setBorder(box(FIELD_LINE, 4, 8, 4, 8));
+		field.setBorder(mono ? box(FIELD_LINE, 4, 8, 4, 8) : box(FIELD_LINE, 5, 8, 3, 8));
 		field.setFont(mono ? mono(13) : font(Font.PLAIN, 13));
 		return field;
 	}

@@ -30,6 +30,15 @@ graph and the save state of the filter tab and of each template tab.
   "Delete filter", "Edit as JSON", and Save. "State resets" shows words:
   "At logout", "At the bank", "When RuneLite closes", and "Never (saved)"
   for `logout`, `bank`, `session`, and `persisted`.
+- Each control in the toolbar is 32 px tall. The two flow buttons fill
+  the switch and have the same width. Thus the switch keeps its size when
+  the flow changes.
+- The RuneLite font draws its letters 2 px above the baseline. Thus a
+  text field in that font (`Theme.field`) has 1 px more space above the
+  text than below it, and the "State resets" box has the FlatLaf style
+  `padding: 3,6,1,6`. This puts the letters in the middle of the box. A
+  monospace field keeps equal space, because its font has no such offset.
+  `EditorToolbarTest` renders the toolbar and measures these gaps.
 - The status line counts the nodes, the wires, and the warnings, or gives
   the first load error. At its right are the canvas hint, the save state,
   and the file name. The hint is "Right-click the canvas to add a node.
