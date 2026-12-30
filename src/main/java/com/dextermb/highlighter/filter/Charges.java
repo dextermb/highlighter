@@ -1,5 +1,6 @@
 package com.dextermb.highlighter.filter;
 
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,10 +28,10 @@ public final class Charges
 		return KnownCharges.UNLIMITED.contains(id);
 	}
 
-	public static boolean canHave(int id, String name, boolean wearTracked, boolean messagesTracked)
+	public static boolean canHave(int id, String name, boolean wearTracked, Predicate<ChargedItem> tracked)
 	{
 		return of(id, name) != null || unlimited(id) || canDegrade(id, wearTracked)
-			|| messagesTracked && ChargedItem.of(id) != null;
+			|| ChargedItem.of(id) != null && tracked.test(ChargedItem.of(id));
 	}
 
 	public static boolean canDegrade(int id, boolean wearTracked)

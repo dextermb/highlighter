@@ -1,60 +1,47 @@
 # Charges from game messages: the next items
 
 **Status:** in progress. Slice 1 (the Giantsoul amulet and the Chronicle)
-is built, tested in the game, and merged. It is specified in
-`docs/charges/messages.md`, with decisions 184 to 190 in
-`docs/decisions/charges.md`. Ahead: slice 2, which waits for a tester
-with a teleport item, and the later items. One question is open.
+is tested and merged. Slice 2 (8 experimental items) is built in the
+worktree `experimental-charges`, and waits for feedback from testers.
+Both slices are specified in `docs/charges/messages.md`, with decisions
+184 to 196 in `docs/decisions/charges.md`.
 
-## The rule for the next items
+## The loop for each experimental item
 
-The user's rule (2026-12-30): the charges are on the item, not in the
-name, and each use takes one charge, as for Xeric's talisman.
+The user's rule (2026-12-30): implement, then feedback, then fix.
 
-The cache gives the items. An item form with `param_2257` has a row for
-"Configure-Charges", so the server keeps its charges. The cache dump
-`Joshua-F/osrs-dumps` has 100 such item forms, with 74 names, and each
-form has a gameval `ItemID` constant. A second search found the items
-with a "Check" option, a teleport option, and no count in the name, but
-no `param_2257`: the Chronicle, the Pharaoh's sceptre, the Camulet, the
-Ring of the elements, Kharedst's memoirs, and the Book of the Dead.
+1. A tester with the item sends the `WearLog` lines (see
+   `docs/charges/messages.md`, "Confirm an experimental item").
+2. A wrong message or use gets a red unit test with the real text, then
+   the fix.
+3. When the counts agree with the game, the item gets `.tested()` in
+   `ChargedItem`, and the docs table says "yes".
 
-The wiki `Transcript:` pages quote the messages of 18 of the 142 items
-in "Category:Items with charges" (measured 2026-12-30). `{{mes|…}}` is a
-chat line. `{{tbox|…}}` is a dialog box.
+| Item | Feedback |
+| --- | --- |
+| Xeric's talisman | none yet |
+| Pendant of Ates | none yet |
+| Ring of shadows | none yet |
+| Pharaoh's sceptre | none yet |
+| Sailors' amulet | none yet |
+| Cowbell amulet | none yet. Not verified: whether "Teleport" or "Ring" takes a charge. |
+| Camulet | none yet. Not verified: whether its varbit is the live count. |
+| Ring of the elements | none yet. Not verified: whether its varbit is the live count. |
 
-## The teleport items
+## Open questions for the feedback
 
-| Item | `ItemID` | Check message (chat) | Charge message | After a teleport |
-| --- | --- | --- | --- | --- |
-| Xeric's talisman | 13393 | yes | dialog | nothing |
-| Pendant of Ates | 29893 | yes | dialog | nothing |
-| Ring of shadows | 28327 | yes | dialog | nothing |
-| Sailors' amulet | 32399 | yes | dialog | nothing |
-| Pharaoh's sceptre | 26948, 26950 | yes | dialog | nothing |
-| Cowbell amulet | 33104 | yes | dialog | "Your amulet has run out of charges." at 0 |
-| Camulet | 6707 | no transcript | no transcript | a varbit, if it is live |
-| Ring of the elements | 26818 | no, a dialog at Uncharge | dialog | a varbit, if it is live |
-| Kharedst's memoirs, Book of the Dead | 21760, 25818 | no message in the transcript | | |
+- Does the game send a dialog box also as `MESBOX` chat? If it does, the
+  dialog reading of decision 194 can go.
+- How many ticks pass from a teleport click to the jump? Decision 193
+  waits 20.
 
-- Only the Giantsoul amulet has a teleport animation of its own in the
-  cache (`seq.sym`).
-- The Cowbell amulet has the options "Teleport" and "Ring". Not verified:
-  which of them takes a charge.
-- The Sailors' amulet and the Cowbell amulet both say "The amulet has
-  [n] charges". `ChargeMessage.parse` takes the first carried item, so
-  this needs a rule when both are carried.
-- Two varbits are not in the `charges_toggle_quantity` varps, so they
-  can be the live count (Not verified): `ENAKH_CAMULET_CHARGE`
-  (`enakh_quest_expositbits`, bits 29 to 31) and
-  `RING_OF_THE_ELEMENTS_CHARGES` (`gotr_rewards_perm`, bits 0 to 13).
-- Not in the list: the Slayer ring (eternal) and the Explorer's rings,
-  because their teleports are unlimited or daily.
+## Later
 
-## The other items with charges on the server
+Kharedst's memoirs and the Book of the Dead have charges, but their
+transcripts have no count message.
 
-The other names with `param_2257` lose charges by another use. Each
-group needs its own use rule, and most have no transcript:
+The other names with `param_2257` in the cache lose charges by another
+use. Each group needs its own use rule:
 
 - **Each attack:** the tridents, the Toxic staff of the dead, the
   blowpipes, the Sanguinesti staff, Tumeken's shadow, the Bow of
@@ -69,44 +56,3 @@ group needs its own use rule, and most have no transcript:
   and signet, the Circlet of water, the Horn of Plenty, the Alchemist's
   amulet, Dizana's quiver, the tomes, the Archivist's folio, and Zorya's
   tome.
-
-## Decisions for slice 2
-
-1. **A teleport with no animation of its own: a click, then a jump.** A
-   click on a teleport option of the item starts a pending use. The
-   options are "Rub", "Teleport", and each worn destination, from the
-   cache. The use counts when the local player moves more than 20 tiles,
-   or changes plane, before the pending use ends. It ends at a jump, or
-   at a click on another menu entry that is not a dialog choice. So
-   "Nowhere", a teleblock, and "already at that location" give no −1.
-   Not verified: the number of ticks from the click to the jump.
-2. **Each item is added only after a 2-minute game test** by a person
-   with the item. The user has none of the items of the table.
-
-## Open question
-
-1. **The dialog messages.** Most charge messages of the teleport items
-   are dialog boxes. The first game test of slice 2 shows whether
-   `ChatMessage` gives them as `MESBOX`. If not, the plugin reads only the
-   Check message for these items, and a charge makes the count wrong
-   until the next Check. Is that acceptable?
-
-## The build of slice 2
-
-- **`TeleportUse`** (filter), pure: `clicked(ChargedItem, int tick)`,
-  `otherClick()`, and `moved(WorldPoint from, WorldPoint to)`, which gives
-  the item of a pending use or null.
-- The patterns and the teleport options of each item go into
-  `ChargedItem`.
-- Unit test: `TeleportUse` gives the item for a jump after a click, and
-  null for a jump with no click, for a short move, and after another
-  click.
-- The game test, for each item: Check, teleport once, Check, and charge
-  it. Send the `WearLog` lines.
-
-## Later
-
-- The Camulet and the Ring of the elements, if a test shows that their
-  varbit is the live count.
-- The groups of "The other items with charges on the server", each with
-  its own use rule and a tester.

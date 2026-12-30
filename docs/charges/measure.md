@@ -6,6 +6,9 @@ messages of only some items, in its `Transcript:` pages (see
 [messages.md](./messages.md)), and the plugin takes no message text from
 another plugin. This page tells a tester how to make the measurement.
 
+For an item whose charges come from game messages, such as Xeric's
+talisman, see [messages.md](./messages.md#confirm-an-experimental-item).
+
 ## What you need
 
 - A copy of this repository, and Java 11 or newer.
