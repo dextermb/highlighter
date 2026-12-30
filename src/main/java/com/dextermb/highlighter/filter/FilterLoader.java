@@ -136,7 +136,8 @@ public class FilterLoader
 		}
 		JsonElement name = file.get("name");
 		String text = name != null && name.isJsonPrimitive() ? name.getAsString() : null;
-		return new LoadResult(new Filter(text, stops, stateScope, nodes, sources), errors);
+		boolean readsOwnership = types.containsValue("item.ownership") || types.containsValue("item.ownershipText");
+		return new LoadResult(new Filter(text, stops, stateScope, nodes, sources, readsOwnership), errors);
 	}
 
 	private static StateScope stateScope(String value)

@@ -101,6 +101,30 @@ with `visibleIn=0` and 200 ticks left (Measured). So a group member
 probably does not see the drop of another member during its private ticks.
 (Not verified, because the time of the drop is not in the log.)
 
+## The ownership setting
+
+The plugin setting "Ground items owned by" (config group `highlighter`,
+key `groundItemOwnership`) is the default ownership of each filter. It
+uses the rules of the "Owned by" node (see
+[nodes/item.md](../filters/nodes/item.md#the-ownership)):
+
+| Option | Lets through |
+| --- | --- |
+| Mine (the default) | `OWNERSHIP_SELF` |
+| Mine and my group | `OWNERSHIP_SELF`, `OWNERSHIP_GROUP` |
+| Anyone's | each value, also a world spawn with no owner |
+
+- For one stack, a filter that the setting stops does not run. The next
+  filter runs as usual (see
+  [filters/README.md](../filters/README.md#the-ownership-setting)).
+- A filter that holds an `item.ownership` or an `item.ownershipText` node
+  runs on each stack. Its node decides, so a user adds one of these nodes
+  for each other case. The node needs no wire to count.
+- An item in the inventory, the equipment, or the bank has no ownership
+  value, so the setting lets it through. NPCs do not change.
+- A change of the setting runs the filters again for each stack on the
+  ground at once.
+
 ## Not verified
 
 1. Which other stacks have `OWNERSHIP_NONE`, apart from world spawns and

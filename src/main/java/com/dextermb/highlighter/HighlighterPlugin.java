@@ -112,6 +112,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.http.api.item.ItemPrice;
@@ -250,7 +251,7 @@ public class HighlighterPlugin extends Plugin
 		wear = new WearState();
 		combat = new CombatClock();
 		lookup = new PluginItemLookup(client, itemManager);
-		tracker = new StackTracker<>(new FilterEngine(lookup));
+		tracker = new StackTracker<>(new FilterEngine(lookup, config.groundItemOwnership()));
 		tracker.setAlerts(new Alerts()
 		{
 			@Override
@@ -879,8 +880,8 @@ public class HighlighterPlugin extends Plugin
 		{
 			List<ItemValues> values = new ArrayList<>(tracker.currentValues());
 			values.addAll(inventoryItems());
-			ItemLookup snapshot = ItemLookup.snapshot(lookup, lookupIds);
-			SwingUtilities.invokeLater(() -> done.accept(values, snapshot));
+			FilterEngine engine = new FilterEngine(ItemLookup.snapshot(lookup, lookupIds), config.groundItemOwnership());
+			SwingUtilities.invokeLater(() -> done.accept(values, engine));
 		}), names, soundFolderSource(), itemSource(), npcSource(), this::playFromEditor, () ->
 		{
 			editors.remove(file);
@@ -1080,6 +1081,19 @@ public class HighlighterPlugin extends Plugin
 			tracker.groupsChanged(groups);
 			npcs.groupsChanged(groups);
 			beams.update(tracker.stacks());
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		if (HighlighterConfig.GROUP.equals(event.getGroup()) && HighlighterConfig.GROUND_ITEM_OWNERSHIP.equals(event.getKey()))
+		{
+			clientThread.invoke(() ->
+			{
+				tracker.setOwnershipRule(config.groundItemOwnership());
+				beams.update(tracker.stacks());
+			});
 		}
 	}
 

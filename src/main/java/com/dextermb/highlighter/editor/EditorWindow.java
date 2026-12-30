@@ -1,6 +1,6 @@
 package com.dextermb.highlighter.editor;
 
-import com.dextermb.highlighter.filter.ItemLookup;
+import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.NpcValues;
 import com.dextermb.highlighter.item.ItemNames;
@@ -78,7 +78,7 @@ public class EditorWindow extends JFrame
 
 	public interface StackSource
 	{
-		void current(Set<Integer> lookupIds, BiConsumer<List<ItemValues>, ItemLookup> done);
+		void current(Set<Integer> lookupIds, BiConsumer<List<ItemValues>, FilterEngine> done);
 	}
 
 	public interface ItemSource

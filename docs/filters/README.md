@@ -65,6 +65,15 @@ Last    pass   colour = red          never runs when Junk matches
 a stack that matches all four ──▶ colour = gold, label = "clue", hide label
 ```
 
+### The ownership setting
+
+Before a filter runs on a ground item, the plugin setting "Ground items
+owned by" can skip it. The default is Mine. A skipped filter does not run
+on that stack, does not stop the run, and does not see the stack appear,
+so its counters do not count it. A filter with an ownership node is never
+skipped. The options and the rules are in
+[ownership.md](../ground-items/ownership.md#the-ownership-setting).
+
 ## Groups
 
 Each filter is in exactly one group. A group has a name and a collapsed
@@ -121,4 +130,7 @@ go through two seams: `FilterLoader.load(json)` gives a `LoadResult`, and
 the editor preview and the tests. `applyGroups` and `apply` also take
 `NpcValues`, for a run with an NPC as its subject.
 `FilterEngine.appeared(filters, itemValues)` is the only call that changes
-state (see [state.md](./state.md)).
+state (see [state.md](./state.md)). The engine holds an `OwnershipRule`,
+and `FilterEngine.sees(filter, itemValues)` tells whether the rule skips a
+filter for a stack. The engines of the inventory and of the NPCs use
+`ANYONE`.

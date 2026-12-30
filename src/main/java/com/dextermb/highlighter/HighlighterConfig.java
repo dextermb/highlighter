@@ -1,5 +1,6 @@
 package com.dextermb.highlighter;
 
+import com.dextermb.highlighter.filter.OwnershipRule;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -8,6 +9,7 @@ import net.runelite.client.config.ConfigItem;
 public interface HighlighterConfig extends Config
 {
 	String GROUP = "highlighter";
+	String GROUND_ITEM_OWNERSHIP = "groundItemOwnership";
 
 	@ConfigItem(
 		keyName = "trackBarrowsWear",
@@ -30,5 +32,17 @@ public interface HighlighterConfig extends Config
 	default boolean soundListFolders()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = GROUND_ITEM_OWNERSHIP,
+		name = "Ground items owned by",
+		description = "A filter sees only the ground items of this owner."
+			+ " A filter with an \"Owned by\" or an \"Ownership text\" node sees each ground item, and its node decides.",
+		position = 2
+	)
+	default OwnershipRule groundItemOwnership()
+	{
+		return OwnershipRule.MINE;
 	}
 }

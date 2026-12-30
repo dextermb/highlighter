@@ -1,7 +1,6 @@
 package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.Filter;
-import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.library.NewFilter;
 import com.dextermb.highlighter.library.SaveResult;
@@ -258,11 +257,11 @@ final class GraphPage
 		String json = graph.toJson(gson);
 		Filter filter = loader.load(json).getFilter();
 		Set<Integer> lookupIds = filter == null ? Collections.emptySet() : filter.lookupIds();
-		stacks.current(lookupIds, (values, lookup) -> npcs.scene(scene ->
+		stacks.current(lookupIds, (values, engine) -> npcs.scene(scene ->
 		{
 			if (view.previewOn())
 			{
-				view.preview(values.size(), Preview.lines(loader, new FilterEngine(lookup), json, values, scene));
+				view.preview(values.size(), Preview.lines(loader, engine, json, values, scene));
 			}
 		}));
 	}
