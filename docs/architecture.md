@@ -82,6 +82,7 @@ GameStateChanged     ──▶ LOGIN_SCREEN: clear logout state, run the filters
 NpcSpawned, NpcChanged, NpcDespawned ──▶ npcs (see npcs.md)
 WidgetLoaded         ──▶ a bank group: clear bank state, run the filters again
 RuneScapeProfileChanged ──▶ save the old account, load the new one
+ConfigChanged        ──▶ groundItemOwnership: tracker.setOwnershipRule(rule), Beams.update
 MenuEntryAdded       ──▶ a ground item entry of a stack with "move down": move it down
 PostMenuSort         ──▶ menu closed: sort each run of item entries by the priority of its stack
 MenuOpened           ──▶ keep each ground item entry of a stack with a menu text colour

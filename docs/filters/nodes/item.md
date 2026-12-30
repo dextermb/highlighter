@@ -52,6 +52,10 @@ reads a value of the stack and has no input.
 | `group` | `OWNERSHIP_GROUP` |
 | `anyone` | every value, also a world spawn with no owner |
 
+A filter that holds either of the two ownership nodes is not subject to
+the plugin setting "Ground items owned by" (see
+[ownership.md](../../ground-items/ownership.md#the-ownership-setting)).
+
 `item.ownershipText` ("Ownership text") gives one word, for a label through
 `text.format`. It has no settings.
 

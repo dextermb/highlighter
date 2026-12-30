@@ -7,9 +7,12 @@ import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.FilterLoader;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.LoadResult;
+import com.dextermb.highlighter.filter.Ownership;
+import com.dextermb.highlighter.filter.OwnershipRule;
 import com.google.gson.Gson;
 import java.util.Collections;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -255,5 +258,19 @@ public class StackTrackerTest
 		tracker.spawned("a", 0, "tile-a", item("Candle", 1), Despawn.NO_TIMER, 5);
 
 		assertEquals(null, tracker.ticksLeft(stack("a")));
+	}
+
+	@Test
+	public void aChangeOfTheOwnershipRuleChangesTheStacksOnTheGroundAtOnce()
+	{
+		tracker.filtersChanged(Collections.singletonList(runes()));
+		tracker.spawned("a", 0, "tile-a", ItemValues.builder().name("Nature rune").quantity(10)
+			.ownership(Ownership.OTHER).build(), Despawn.NO_TIMER, 5);
+
+		tracker.setOwnershipRule(OwnershipRule.MINE);
+		assertNull(display("a").getLabel());
+
+		tracker.setOwnershipRule(OwnershipRule.ANYONE);
+		assertEquals("hit", display("a").getLabel());
 	}
 }

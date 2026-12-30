@@ -4,6 +4,7 @@ import com.dextermb.highlighter.filter.Filter;
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterGroup;
 import com.dextermb.highlighter.filter.ItemValues;
+import com.dextermb.highlighter.filter.OwnershipRule;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -39,6 +40,12 @@ public class StackTracker<K, L>
 	public void setAlerts(Alerts alerts)
 	{
 		this.alerts = alerts;
+	}
+
+	public void setOwnershipRule(OwnershipRule rule)
+	{
+		engine.setOwnershipRule(rule);
+		runAll();
 	}
 
 	public void filtersChanged(List<Filter> filters)

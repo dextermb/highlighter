@@ -2,8 +2,11 @@ package com.dextermb.highlighter.editor;
 
 import com.dextermb.highlighter.filter.FilterEngine;
 import com.dextermb.highlighter.filter.FilterLoader;
+import com.dextermb.highlighter.filter.ItemLookup;
 import com.dextermb.highlighter.filter.ItemValues;
 import com.dextermb.highlighter.filter.NpcValues;
+import com.dextermb.highlighter.filter.Ownership;
+import com.dextermb.highlighter.filter.OwnershipRule;
 import com.dextermb.highlighter.filter.Place;
 import com.google.gson.Gson;
 import java.awt.Color;
@@ -159,5 +162,19 @@ public class PreviewTest
 			new Preview.Line("Bones", "no style", null, false),
 			new Preview.Line("Goblin, level 5 (NPC)", "NPC outline #FF6A3D 3px, NPC tile #00FF00 true tile, hide NPC", null, false),
 			new Preview.Line("Banker (NPC)", "no style", null, false)), lines);
+	}
+
+	@Test
+	public void aStackThatTheOwnershipSettingHidesSaysSo()
+	{
+		List<ItemValues> stacks = Arrays.asList(
+			ItemValues.builder().name("Nature rune").quantity(10).ownership(Ownership.OTHER).build(),
+			ItemValues.builder().name("Law rune").quantity(5).ownership(Ownership.SELF).build());
+
+		List<String> lines = Preview.run(loader, new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE), RUNES, stacks);
+
+		assertEquals(Arrays.asList(
+			"Nature rune x10: hidden by the ownership setting",
+			"Law rune x5: text colour #FF00FF, label 'rune!'"), lines);
 	}
 }

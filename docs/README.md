@@ -55,6 +55,7 @@ builds in an editor window.
 | `GameEventManager.simulateGameEvents` | [ground-items/api.md](./ground-items/api.md#items-that-are-on-the-ground-before-the-plugin-starts) |
 | Noted items, `ItemComposition.getNote()` | [ground-items/notes.md](./ground-items/notes.md) |
 | `getOwnership()`, `isPrivate()`, the visible time | [ground-items/ownership.md](./ground-items/ownership.md) |
+| "Ground items owned by", `groundItemOwnership`, `OwnershipRule` | [ground-items/ownership.md](./ground-items/ownership.md#the-ownership-setting) |
 | Who dropped a stack, group member names | [ground-items/ownership.md](./ground-items/ownership.md#who-dropped-a-stack) |
 | Despawn times of loot, drops, and world spawns | [ground-items/measurements.md](./ground-items/measurements.md) |
 | The core Ground Items plugin, `loot-filters`, Watchdog | [ground-items/existing-plugins.md](./ground-items/existing-plugins.md) |

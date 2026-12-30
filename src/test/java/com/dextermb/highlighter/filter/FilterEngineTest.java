@@ -496,4 +496,80 @@ public class FilterEngineTest
 		String errors = String.join("\n", filters.get(0).getRuntimeErrors());
 		assertTrue(errors, errors.contains("'slow'"));
 	}
+
+	private static ItemValues runesOwnedBy(Ownership ownership)
+	{
+		return ItemValues.builder().name("Nature rune").quantity(10).ownership(ownership).build();
+	}
+
+	@Test
+	public void underMineAFilterWithNoOwnershipNodeSkipsTheStackOfAnotherPlayer()
+	{
+		FilterEngine mine = new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE);
+
+		assertNull(mine.apply(load(RUNES), runesOwnedBy(Ownership.OTHER)).getTextColour());
+		assertNull(mine.apply(load(RUNES), runesOwnedBy(Ownership.NONE)).getTextColour());
+		assertEquals(new Color(0xFF, 0x00, 0xFF), mine.apply(load(RUNES), runesOwnedBy(Ownership.SELF)).getTextColour());
+	}
+
+	@Test
+	public void underMineAFilterWithAnOwnedByNodeDecidesTheOwnershipItself()
+	{
+		List<Filter> anyone = load(("{'format': 1, 'name': 'Anyone', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'owner', 'type': 'item.ownership', 'mine': false, 'group': false, 'anyone': true},"
+			+ "  {'id': 'style', 'type': 'style.label', 'text': 'seen'}],"
+			+ "'connections': [{'from': 'owner.out', 'to': 'style.when'}]}").replace('\'', '"'));
+
+		FilterEngine mine = new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE);
+
+		assertEquals("seen", mine.apply(anyone, runesOwnedBy(Ownership.OTHER)).getLabel());
+		assertEquals("seen", mine.apply(anyone, runesOwnedBy(Ownership.NONE)).getLabel());
+	}
+
+	@Test
+	public void underMineAFilterWithAnOwnershipTextNodeDecidesTheOwnershipItself()
+	{
+		List<Filter> others = load(("{'format': 1, 'name': 'Others', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'owner', 'type': 'item.ownershipText'},"
+			+ "  {'id': 'word', 'type': 'text', 'value': 'Other player'},"
+			+ "  {'id': 'same', 'type': 'text.equals'},"
+			+ "  {'id': 'style', 'type': 'style.label', 'text': 'seen'}],"
+			+ "'connections': [{'from': 'owner.out', 'to': 'same.left'}, {'from': 'word.out', 'to': 'same.right'},"
+			+ "  {'from': 'same.out', 'to': 'style.when'}]}").replace('\'', '"'));
+
+		FilterEngine mine = new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE);
+
+		assertEquals("seen", mine.apply(others, runesOwnedBy(Ownership.OTHER)).getLabel());
+	}
+
+	@Test
+	public void aFilterThatTheRuleSkipsDoesNotStopTheNextFilter()
+	{
+		List<Filter> filters = load(("{'format': 1, 'name': 'Others', 'flow': 'stop', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'owner', 'type': 'item.ownership', 'mine': false, 'group': false, 'anyone': true},"
+			+ "  {'id': 'style', 'type': 'style.label', 'text': 'first'}],"
+			+ "'connections': [{'from': 'owner.out', 'to': 'style.when'}]}").replace('\'', '"'));
+		Filter skipped = colourFilter("stop", "*rune*", "#00FF00");
+		Filter next = filters.get(0);
+
+		Display display = new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE)
+			.apply(Arrays.asList(skipped, next), runesOwnedBy(Ownership.OTHER));
+
+		assertNull(display.getTextColour());
+		assertEquals("first", display.getLabel());
+	}
+
+	@Test
+	public void aCounterOfAFilterThatTheRuleSkipsDoesNotCountTheStack()
+	{
+		Filter counter = load(("{'format': 1, 'name': 'Seen', 'flow': 'pass', 'stateScope': 'logout',"
+			+ "'nodes': [{'id': 'yes', 'type': 'boolean', 'value': true}, {'id': 'seen', 'type': 'state.counter'}],"
+			+ "'connections': [{'from': 'yes.out', 'to': 'seen.count'}]}").replace('\'', '"')).get(0);
+		FilterEngine mine = new FilterEngine(ItemLookup.NONE, OwnershipRule.MINE);
+
+		mine.appeared(Collections.singletonList(counter), runesOwnedBy(Ownership.OTHER));
+		mine.appeared(Collections.singletonList(counter), runesOwnedBy(Ownership.SELF));
+
+		assertEquals(1, counter.getState().counter("seen"));
+	}
 }

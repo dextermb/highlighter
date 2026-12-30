@@ -73,6 +73,11 @@ public final class Preview
 			{
 				name += " (inventory)";
 			}
+			if (!engine.sees(result.getFilter(), stack))
+			{
+				lines.add(new Line(name, "hidden by the ownership setting", null, false));
+				continue;
+			}
 			lines.add(new Line(name, describe(display), display.getTextColour(), false));
 		}
 		return lines;

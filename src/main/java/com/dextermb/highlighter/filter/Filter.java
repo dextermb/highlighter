@@ -16,13 +16,16 @@ public class Filter
 	private final StateScope stateScope;
 	private final Map<String, Node> nodes;
 	private final Map<String, String> sources;
+	private final boolean readsOwnership;
 	private final Map<String, List<String>> wiredPorts = new HashMap<>();
 	private final Set<String> runtimeErrors = ConcurrentHashMap.newKeySet();
 	private FilterState state = new FilterState();
 
-	Filter(String name, boolean stops, StateScope stateScope, Map<String, Node> nodes, Map<String, String> sources)
+	Filter(String name, boolean stops, StateScope stateScope, Map<String, Node> nodes, Map<String, String> sources,
+		boolean readsOwnership)
 	{
 		this.name = name;
+		this.readsOwnership = readsOwnership;
 		this.stops = stops;
 		this.stateScope = stateScope;
 		this.nodes = nodes;
@@ -42,6 +45,11 @@ public class Filter
 	void addRuntimeError(String error)
 	{
 		runtimeErrors.add(error);
+	}
+
+	public boolean readsOwnership()
+	{
+		return readsOwnership;
 	}
 
 	public StateScope getStateScope()

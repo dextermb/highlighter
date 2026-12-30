@@ -85,8 +85,9 @@ pages of [decisions.md](../decisions.md).
     in its file, and the order and on/off are in `order.json` (decision
     24). The RuneLite config, group `highlighter`, holds only the choices
     of the user that are not part of a filter: "Track Barrows wear"
-    (decision 95) and "Sound list in folders" (decision 107). This
-    replaces the first choice, a plugin with no config.
+    (decision 95), "Sound list in folders" (decision 107), and "Ground
+    items owned by" (decision 183). This replaces the first choice, a
+    plugin with no config.
 
 ## The runtime
 
@@ -146,3 +147,14 @@ pages of [decisions.md](../decisions.md).
      disconnect from B of three wires leaves an empty port between two
      wired ports. The loader still takes a file with a gap, so a file
      that a user writes by hand loads.
+183. **"Ground items owned by" is a default for each filter** (the user,
+     2026-12-30). The setting skips a filter for a stack of another
+     owner, and a filter with an ownership node decides on its own. So
+     the default Mine keeps the screen clear, and a user adds an "Owned
+     by" node to a filter for each other case. The options follow the
+     rules of the node, so Mine does not let through a world spawn.
+     Rejected: a rule for each stack before all filters, because then no
+     filter can show the drop of another player. Rejected: a start value
+     for a new "Owned by" node, because it does not change a filter with
+     no ownership node. Rejected: the "Takeable" mode of the core plugin,
+     because varbit `IRONMAN` is `0` for a short time after a login.
