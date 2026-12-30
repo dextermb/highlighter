@@ -27,9 +27,10 @@ public final class Charges
 		return KnownCharges.UNLIMITED.contains(id);
 	}
 
-	public static boolean canHave(int id, String name, boolean wearTracked)
+	public static boolean canHave(int id, String name, boolean wearTracked, boolean messagesTracked)
 	{
-		return of(id, name) != null || unlimited(id) || canDegrade(id, wearTracked);
+		return of(id, name) != null || unlimited(id) || canDegrade(id, wearTracked)
+			|| messagesTracked && ChargedItem.of(id) != null;
 	}
 
 	public static boolean canDegrade(int id, boolean wearTracked)

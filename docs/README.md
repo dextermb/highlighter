@@ -15,7 +15,7 @@ builds in an editor window.
 | [architecture.md](./architecture.md) | The packages, the threads, the events, and what the plugin does not do. |
 | [inventory.md](./inventory.md) | The outline and the label on an item in the inventory, the equipment, or the bank, the place nodes, and the two caches. |
 | [npcs.md](./npcs.md) | The NPC nodes, the subject of a run, the tile shapes, Hide NPC, and the NPC tracker. |
-| [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, a measurement by a tester, why the name rule, and the charge lists. |
+| [charges.md](./charges.md) | The charges of an item, the two lists and the name rule, and "Infinity". It has its own index: Barrows wear, charges from game messages, a measurement by a tester, why the name rule, and the charge lists. |
 | [editor.md](./editor.md) | The sidebar panel, the editor window, the sound field, the colour field, save and close, and the preview. It has its own index. |
 | [templates.md](./templates.md) | Node templates: the template files, `link`, insert, the locks, update, decouple, the tab strip, and the Templates tab. |
 | [decisions.md](./decisions.md) | Why the design has its shape, and the options that were rejected. |
@@ -39,6 +39,7 @@ builds in an editor window.
 | Item Charges, Charges Improved, the measurement of the name rule | [charges/name-rule.md](./charges/name-rule.md) |
 | Add a missing item, `KnownCharges`, `WikiCharges`, `scripts/wiki-charges.py`, the wiki credit | [charges/lists.md](./charges/lists.md) |
 | `BarrowsPiece`, `BarrowsCheck`, `WearState`, `CombatClock`, Barrows wear | [charges/barrows.md](./charges/barrows.md) |
+| `ChargedItem`, `ChargeMessage`, the Giantsoul amulet, the Chronicle, `trackMessageCharges` | [charges/messages.md](./charges/messages.md) |
 | `WearLog`, a measurement of moon armour, crystal, or another item that degrades | [charges/measure.md](./charges/measure.md) |
 | "No value gives 0", `noValueIsZero`, a node that gives 0 in place of no value | [filters/nodes.md](./filters/nodes.md#no-value-gives-0) |
 | And and Or with any number of wires, `LetterPorts`, the free port, a gap in the ports | [filters/nodes.md](./filters/nodes.md#and-and-or) |

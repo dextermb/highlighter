@@ -21,11 +21,23 @@ public interface HighlighterConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "trackMessageCharges",
+		name = "Track charges from game messages",
+		position = 1,
+		description = "Count the charges of a Giantsoul amulet or a Chronicle from its game messages,"
+			+ " and count them down at each teleport."
+	)
+	default boolean trackMessageCharges()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "soundListFolders",
 		name = "Sound list in folders",
 		description = "The sound list of the editor shows the sounds in the folders of the game, not as one list."
 			+ " To type a search still gives one list of matches.",
-		position = 1
+		position = 2
 	)
 	default boolean soundListFolders()
 	{

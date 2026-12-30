@@ -59,8 +59,8 @@ Sound
 ```
 
 - The RuneLite settings of the plugin have the switch "Sound list in
-  folders", under "Track Barrows wear" (config group `highlighter`, key
-  `soundListFolders`). It is off by default, so the list is flat. It is
+  folders", under the two charge switches (config group `highlighter`,
+  key `soundListFolders`). It is off by default, so the list is flat. It is
   the same for all Sound nodes. The list reads it each time it opens.
 - A folder row shows ▸ (closed) or ▾ (open), the folder name, and the
   number of sounds in it and in its child folders. Each level has a

@@ -116,7 +116,7 @@ pages of [decisions.md](../decisions.md).
     for the status line and the preview. So a drag saves one time, not
     one time for each step.
 107. **The sound list can show folders.** A switch in the plugin
-    settings, under "Track Barrows wear", changes the list from a flat
+    settings, under the charge switches, changes the list from a flat
     list to the folders of the game. Rejected after a review: a toggle in
     the footer of the list, because the choice is a preference that a
     user sets one time, not a control for each search.
