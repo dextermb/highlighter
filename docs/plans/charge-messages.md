@@ -2,7 +2,7 @@
 
 **Status:** in progress. Slice 1 (the Giantsoul amulet and the Chronicle)
 is built, tested in the game, and merged. It is specified in
-`docs/charges/messages.md`, with decisions 183 to 189 in
+`docs/charges/messages.md`, with decisions 184 to 190 in
 `docs/decisions/charges.md`. Ahead: slice 2, which waits for a tester
 with a teleport item, and the later items. One question is open.
 

@@ -51,7 +51,7 @@ public interface HighlighterConfig extends Config
 		name = "Ground items owned by",
 		description = "A filter sees only the ground items of this owner."
 			+ " A filter with an \"Owned by\" or an \"Ownership text\" node sees each ground item, and its node decides.",
-		position = 2
+		position = 3
 	)
 	default OwnershipRule groundItemOwnership()
 	{
