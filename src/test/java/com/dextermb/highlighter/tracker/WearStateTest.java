@@ -8,6 +8,8 @@ import static org.junit.Assert.assertNotNull;
 
 import com.dextermb.highlighter.filter.BarrowsCheck;
 import com.dextermb.highlighter.filter.BarrowsPiece;
+import com.dextermb.highlighter.filter.ChargeMessage;
+import com.dextermb.highlighter.filter.ChargedItem;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -88,5 +90,48 @@ public class WearStateTest
 		wear.loaded("second", own);
 		assertEquals(Integer.valueOf(770), wear.charges(ItemID.BARROWS_VERAC_LEGS_100));
 		assertEquals(Collections.singletonMap("VERAC_LEGS", 20), wear.persisted().getPoints());
+	}
+
+	@Test
+	public void aMessageGivesTheCountAndEachUseTakesOne()
+	{
+		WearState wear = new WearState();
+		assertNull(wear.counted(ItemID.GIANTSOUL_AMULET_CHARGED));
+
+		wear.read(new ChargeMessage(ChargedItem.GIANTSOUL_AMULET, 2));
+		assertTrue(wear.used(ChargedItem.GIANTSOUL_AMULET));
+		assertEquals(Integer.valueOf(1), wear.counted(ItemID.GIANTSOUL_AMULET_CHARGED));
+		assertNull(wear.counted(ItemID.CHRONICLE));
+	}
+
+	@Test
+	public void aUseDoesNotGoBelowNoCharges()
+	{
+		WearState wear = new WearState();
+		wear.read(new ChargeMessage(ChargedItem.GIANTSOUL_AMULET, 0));
+		assertFalse(wear.used(ChargedItem.GIANTSOUL_AMULET));
+		assertEquals(Integer.valueOf(0), wear.counted(ItemID.GIANTSOUL_AMULET_CHARGED));
+	}
+
+	@Test
+	public void eachAccountHasItsOwnCounts()
+	{
+		WearState wear = new WearState();
+		wear.accountChanged("first");
+		wear.read(new ChargeMessage(ChargedItem.CHRONICLE, 523));
+
+		SavedWear saved = wear.accountChanged("second");
+		assertEquals(Collections.singletonMap("CHRONICLE", 523), saved.getCharges());
+		assertNull(wear.counted(ItemID.CHRONICLE));
+
+		wear.loadedCharges("first", Collections.singletonMap("CHRONICLE", 523));
+		assertNull(wear.counted(ItemID.CHRONICLE));
+
+		Map<String, Integer> own = new HashMap<>();
+		own.put("GIANTSOUL_AMULET", 40);
+		own.put("NOT_AN_ITEM", 5);
+		wear.loadedCharges("second", own);
+		assertEquals(Integer.valueOf(40), wear.counted(ItemID.GIANTSOUL_AMULET_CHARGED));
+		assertEquals(Collections.singletonMap("GIANTSOUL_AMULET", 40), wear.persisted().getCharges());
 	}
 }

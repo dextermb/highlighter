@@ -8,4 +8,5 @@ public class SavedWear
 {
 	String account;
 	Map<String, Integer> points;
+	Map<String, Integer> charges;
 }

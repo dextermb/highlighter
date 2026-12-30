@@ -1,7 +1,8 @@
 # Charges for items that degrade in combat
 
 **Status:** in progress. Phase 1 (Barrows) is built, tested in the game,
-and merged. Ahead: phases 2 and 3, which wait for a tester.
+and merged. Phase 2 ends without a build. Ahead: phase 3, which waits for
+a tester.
 Phase 1 is specified in `docs/charges/barrows.md`, and its decisions are
 87 to 95 in `docs/decisions/charges.md`.
 
@@ -17,17 +18,18 @@ The user's answers on 2026-12-25:
 
 - **Wait for a tester.** An item is added only when a person with it
   sends the logged Check message. The plugin takes no message text from
-  another plugin, and the wiki quotes none.
+  another plugin. The wiki quotes the messages of some items in its
+  `Transcript:` pages, Of the items of phase 3, only the Venator bow
+  and the Eye of Ayak have a count message there (measurement 2 of
+  `docs/plans/charge-messages.md`).
 - **One switch for each family,** for example "Track moon armour" and
   "Track crystal equipment", each on by default.
 
 ## Phase 2: the `CHARGES_` varbits
 
-The API has 47 varbits named `CHARGES_<item>_QUANTITY`, for example
-`CHARGES_SERPENTINE_HELM_QUANTITY`. Not verified: whether each one is the
-live count, or the amount that the bank option "Configure-Charges" loads.
-Neither charge plugin reads them. A person with one of these items runs a
-measurement build that logs each value at login and at each change.
+Phase 2 ends. On 2026-12-30 a measurement showed that
+`CHARGES_GIANTSOUL_AMULET_QUANTITY` is not the live count (see
+`docs/charges/messages.md`, "The `CHARGES_` varbits").
 
 ## Phase 3: the other items that degrade in combat
 

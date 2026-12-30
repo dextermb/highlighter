@@ -27,33 +27,52 @@ public class WearFiles
 	{
 		JsonObject file = new JsonObject();
 		file.addProperty("format", 1);
-		file.add("points", gson.toJsonTree(saved.getPoints()));
+		file.add("points", gson.toJsonTree(new HashMap<>(saved.getPoints())));
+		file.add("charges", gson.toJsonTree(new HashMap<>(saved.getCharges())));
 		store.write(WEAR + "/" + name(saved.getAccount()), gson.toJson(file));
 	}
 
-	public Map<String, Integer> load(String account) throws IOException
+	public SavedWear load(String account) throws IOException
 	{
 		String name = name(account);
 		if (!store.list(WEAR).contains(name))
+		{
+			return new SavedWear(account, Collections.emptyMap(), Collections.emptyMap());
+		}
+		JsonObject file = parse(store.read(WEAR + "/" + name));
+		return new SavedWear(account, counts(file, "points"), counts(file, "charges"));
+	}
+
+	private JsonObject parse(String text)
+	{
+		try
+		{
+			JsonElement parsed = gson.fromJson(text, JsonElement.class);
+			return parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+		}
+		catch (JsonParseException e)
+		{
+			return null;
+		}
+	}
+
+	private static Map<String, Integer> counts(JsonObject file, String key)
+	{
+		JsonElement counts = file == null ? null : file.get(key);
+		if (counts == null || !counts.isJsonObject())
 		{
 			return Collections.emptyMap();
 		}
 		try
 		{
-			JsonElement parsed = gson.fromJson(store.read(WEAR + "/" + name), JsonElement.class);
-			JsonElement points = parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject().get("points") : null;
-			if (points == null || !points.isJsonObject())
-			{
-				return Collections.emptyMap();
-			}
 			Map<String, Integer> loaded = new HashMap<>();
-			for (Map.Entry<String, JsonElement> entry : points.getAsJsonObject().entrySet())
+			for (Map.Entry<String, JsonElement> entry : counts.getAsJsonObject().entrySet())
 			{
 				loaded.put(entry.getKey(), entry.getValue().getAsInt());
 			}
 			return loaded;
 		}
-		catch (JsonParseException | IllegalStateException | UnsupportedOperationException | NumberFormatException e)
+		catch (IllegalStateException | UnsupportedOperationException | NumberFormatException e)
 		{
 			return Collections.emptyMap();
 		}

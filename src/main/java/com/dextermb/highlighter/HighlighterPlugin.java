@@ -47,6 +47,8 @@ import com.dextermb.highlighter.tracker.SavedWear;
 import com.dextermb.highlighter.tracker.WearState;
 import com.dextermb.highlighter.filter.BarrowsCheck;
 import com.dextermb.highlighter.filter.BarrowsPiece;
+import com.dextermb.highlighter.filter.ChargeMessage;
+import com.dextermb.highlighter.filter.ChargedItem;
 import com.dextermb.highlighter.filter.CombatClock;
 import com.dextermb.highlighter.filter.Wear;
 import com.google.gson.Gson;
@@ -84,6 +86,7 @@ import net.runelite.api.MenuEntry;
 import net.runelite.api.Point;
 import net.runelite.api.Tile;
 import net.runelite.api.TileItem;
+import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.HitsplatApplied;
@@ -981,7 +984,7 @@ public class HighlighterPlugin extends Plugin
 		}
 		catch (IOException e)
 		{
-			log.warn("Highlighter cannot save the wear of Barrows items", e);
+			log.warn("Highlighter cannot save the wear and charges of items", e);
 		}
 	}
 
@@ -1025,12 +1028,16 @@ public class HighlighterPlugin extends Plugin
 			}
 			try
 			{
-				Map<String, Integer> savedWear = currentWearFiles.load(account);
-				clientThread.invoke(() -> wear.loaded(account, savedWear));
+				SavedWear savedWear = currentWearFiles.load(account);
+				clientThread.invoke(() ->
+				{
+					wear.loaded(account, savedWear.getPoints());
+					wear.loadedCharges(account, savedWear.getCharges());
+				});
 			}
 			catch (IOException e)
 			{
-				log.warn("Highlighter cannot load the wear of Barrows items", e);
+				log.warn("Highlighter cannot load the wear and charges of items", e);
 			}
 			try
 			{
@@ -1198,7 +1205,20 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		if (event.getType() != ChatMessageType.GAMEMESSAGE || checkTarget == null
+		ChatMessageType type = event.getType();
+		if (config.trackMessageCharges()
+			&& (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM || type == ChatMessageType.MESBOX))
+		{
+			ChargeMessage read = ChargeMessage.parse(Text.removeTags(event.getMessage()), this::carried);
+			if (read != null)
+			{
+				wear.read(read);
+				wearChanged = true;
+				log.debug("Item charges {} = {} from a message tick={}", read.getItem(), read.getCharges(),
+					client.getTickCount());
+			}
+		}
+		if (type != ChatMessageType.GAMEMESSAGE || checkTarget == null
 			|| client.getTickCount() - checkTick > 1)
 		{
 			return;
@@ -1210,6 +1230,45 @@ public class HighlighterPlugin extends Plugin
 			wearChanged = true;
 			checkTarget = null;
 		}
+	}
+
+	@Subscribe
+	public void onAnimationChanged(AnimationChanged event)
+	{
+		if (!config.trackMessageCharges() || event.getActor() != client.getLocalPlayer())
+		{
+			return;
+		}
+		ChargedItem item = ChargedItem.usedBy(event.getActor().getAnimation());
+		if (item != null && carried(item) && wear.used(item))
+		{
+			wearChanged = true;
+			log.debug("Item charges {} = {} after a use tick={}", item, wear.counted(item.getId()),
+				client.getTickCount());
+		}
+	}
+
+	private boolean carried(ChargedItem item)
+	{
+		for (int id : worn)
+		{
+			if (ChargedItem.of(id) == item)
+			{
+				return true;
+			}
+		}
+		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory != null)
+		{
+			for (Item carried : inventory.getItems())
+			{
+				if (ChargedItem.of(carried.getId()) == item)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	@Subscribe
@@ -1470,13 +1529,17 @@ public class HighlighterPlugin extends Plugin
 			.tradeable(unnoted.isGeTradeable())
 			.charges(charges(unnotedId, unnoted.getName()))
 			.unlimitedCharges(Charges.unlimited(unnotedId))
-			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear()))
+			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear(), config.trackMessageCharges()))
 			.canDegrade(Charges.canDegrade(unnotedId, config.trackBarrowsWear()));
 	}
 
 	private Integer charges(int id, String name)
 	{
 		Integer counted = config.trackBarrowsWear() ? wear.charges(id) : null;
+		if (counted == null && config.trackMessageCharges())
+		{
+			counted = wear.counted(id);
+		}
 		return counted != null ? counted : Charges.of(id, name);
 	}
 

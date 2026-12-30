@@ -10,7 +10,7 @@ pages of [decisions.md](../decisions.md).
     of the item ID, so it is the same on the ground and in the inventory.
     Rejected: the counts from chat messages, because a ground stack sends
     none, and the charge plugins already show them for the player's own
-    items.
+    items. Decision 183 adds the counts from messages for some items.
 67. **The charges come from the name, after two lists.**
     `Charges.of(id, name)` reads `\((\d+)\)$` from the unnoted name
     when neither list holds the ID (decision 75). Rejected: a copy
@@ -126,3 +126,34 @@ See [charges/barrows.md](../charges/barrows.md).
     showed its default text "Label" when the switch was off, because the
     count had no value (the user, 2026-12-25). Rejected: nodes that tell
     only a fact of the item ID.
+
+## Charges from game messages
+
+See [charges/messages.md](../charges/messages.md).
+
+183. **The plugin counts the charges of some items from their game
+     messages.** The user asked for the items with the charges on the
+     item that lose one charge for each use (2026-12-30). The Giantsoul
+     amulet and the Chronicle are the first, because the user has both.
+184. **The message text comes from the wiki transcripts,** and a person
+     with the item tests it in the game before the merge (the user,
+     2026-12-30). Rejected: wait for a tester to send the messages,
+     because the wiki already has them.
+185. **A message counts only for a carried item.** A Chronicle message
+     says only "your book". The message names the item, so no Check click
+     is needed, as it is for a Barrows piece.
+186. **A use is the item's own animation on the local player.** The
+     Giantsoul amulet has one. Rejected: a click on a teleport option,
+     because the option "Nowhere" ends the dialog with no teleport.
+187. **The counts go into `WearState` and `wear/<account>.json`,** under
+     the key `charges`. One account lifecycle and one file cover the
+     Barrows points and the counts. Rejected: a second state class and
+     file, because they need a second load and save at each change of
+     account.
+188. **One switch for all items of this page,** "Track charges from game
+     messages", on by default. The user left the choice open. Rejected:
+     one switch for each item, because many switches crowd the settings.
+189. **The `CHARGES_` varbits are not read.** Each one is a part of a
+     `charges_toggle_quantity` varp, which the bank option
+     "Configure-Charges" sets. The Giantsoul varbit was 0 while the
+     amulet had 40 charges (the measurement, 2026-12-30).

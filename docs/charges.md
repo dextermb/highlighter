@@ -9,6 +9,7 @@ the count.
 | Page | Read it when you need |
 | --- | --- |
 | [charges/barrows.md](./charges/barrows.md) | The charges of a Barrows piece: the Check, the count down in combat, the degrade, the save, and the measurement. |
+| [charges/messages.md](./charges/messages.md) | The charges of a Giantsoul amulet or a Chronicle: the messages, the count down at each use, the save, and the switch. |
 | [charges/measure.md](./charges/measure.md) | How a tester measures an item that degrades with the `DEBUG` logs of Highlighter, and what to send. |
 | [charges/name-rule.md](./charges/name-rule.md) | Why the name rule has its shape: what the charge plugins do, and the three measurements. |
 | [charges/lists.md](./charges/lists.md) | How to add a missing item to `KnownCharges`, how to make `WikiCharges` again, and the credit for the wiki data. |
@@ -111,4 +112,6 @@ and `text.toNumber` on `item.name` (see
 - **A variable count is a fact of one player's item.** A trident, a
   blowpipe, or a binding necklace has one item ID for every count. The
   game gives the count only in chat messages, for the player's own item
-  (Source). A ground stack sends none, so Charges gives no value for it.
+  (Source). A ground stack sends none. The plugin reads the messages of
+  some of these items (see [charges/messages.md](./charges/messages.md)).
+  Each other such item gives no value.

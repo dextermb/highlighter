@@ -54,3 +54,6 @@ seconds. It stops after 5 tries.
 is under CC BY-NC-SA 3.0. `KnownCharges` was checked against the wiki
 pages. Both lists hold item IDs and counts only, which are facts. Not
 verified: the legal position of a list of facts.
+
+The message patterns of `ChargedItem` come from the `Transcript:` pages
+of the same wiki (see [messages.md](./messages.md#the-messages)).

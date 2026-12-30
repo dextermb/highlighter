@@ -1,9 +1,10 @@
 # Measure an item that degrades
 
 The plugin counts the charges of an item that degrades only when a person
-with the item measured its messages in the game. The wiki does not quote
-the Check messages, and the plugin takes no message text from another
-plugin. This page tells a tester how to make the measurement.
+with the item measured its messages in the game. The wiki quotes the
+messages of only some items, in its `Transcript:` pages (see
+[messages.md](./messages.md)), and the plugin takes no message text from
+another plugin. This page tells a tester how to make the measurement.
 
 ## What you need
 
