@@ -59,7 +59,7 @@ Sound
 ```
 
 - The RuneLite settings of the plugin have the switch "Sound list in
-  folders", under the two charge switches (config group `highlighter`,
+  folders", under the three charge switches (config group `highlighter`,
   key `soundListFolders`). It is off by default, so the list is flat. It is
   the same for all Sound nodes. The list reads it each time it opens.
 - A folder row shows ▸ (closed) or ▾ (open), the folder name, and the

@@ -35,11 +35,23 @@ public interface HighlighterConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "trackExperimentalCharges",
+		name = "Track experimental charges",
+		position = 2,
+		description = "Also count the charges of items that no player has tested with Highlighter yet,"
+			+ " such as Xeric's talisman. A count can be wrong. Track charges from game messages must also be on."
+	)
+	default boolean trackExperimentalCharges()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "soundListFolders",
 		name = "Sound list in folders",
 		description = "The sound list of the editor shows the sounds in the folders of the game, not as one list."
 			+ " To type a search still gives one list of matches.",
-		position = 2
+		position = 3
 	)
 	default boolean soundListFolders()
 	{
@@ -51,7 +63,7 @@ public interface HighlighterConfig extends Config
 		name = "Ground items owned by",
 		description = "A filter sees only the ground items of this owner."
 			+ " A filter with an \"Owned by\" or an \"Ownership text\" node sees each ground item, and its node decides.",
-		position = 3
+		position = 4
 	)
 	default OwnershipRule groundItemOwnership()
 	{

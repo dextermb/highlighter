@@ -70,12 +70,12 @@ public class ChargesTest
 	@Test
 	public void anItemCanHaveChargesWhenAListTheNameUnlimitedChargesOrBarrowsSaysSo()
 	{
-		assertTrue(Charges.canHave(NOT_IN_TABLE, "Prayer potion(3)", true, false));
-		assertTrue(Charges.canHave(ItemID.TOTS_UNCHARGED, "Uncharged trident", true, false));
-		assertTrue(Charges.canHave(ItemID.ARDY_CAPE_EASY, "Ardougne cloak 1", true, false));
-		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", true, false));
-		assertFalse(Charges.canHave(NOT_IN_TABLE, "Bones", true, false));
-		assertFalse(Charges.canHave(NOT_IN_TABLE, "Coins (99999999999)", true, false));
+		assertTrue(Charges.canHave(NOT_IN_TABLE, "Prayer potion(3)", true, item -> false));
+		assertTrue(Charges.canHave(ItemID.TOTS_UNCHARGED, "Uncharged trident", true, item -> false));
+		assertTrue(Charges.canHave(ItemID.ARDY_CAPE_EASY, "Ardougne cloak 1", true, item -> false));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", true, item -> false));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Bones", true, item -> false));
+		assertFalse(Charges.canHave(NOT_IN_TABLE, "Coins (99999999999)", true, item -> false));
 	}
 
 	@Test
@@ -94,16 +94,16 @@ public class ChargesTest
 	{
 		assertFalse(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS_75, false));
 		assertFalse(Charges.canDegrade(ItemID.BARROWS_AHRIM_LEGS, false));
-		assertFalse(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", false, false));
-		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS, "Ahrim's robeskirt", false, false));
-		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_BROKEN, "Ahrim's robeskirt 0", false, false));
+		assertFalse(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_75, "Ahrim's robeskirt 75", false, item -> false));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS, "Ahrim's robeskirt", false, item -> false));
+		assertTrue(Charges.canHave(ItemID.BARROWS_AHRIM_LEGS_BROKEN, "Ahrim's robeskirt 0", false, item -> false));
 	}
 
 	@Test
 	public void anItemThatTheMessagesCountCanHaveCharges()
 	{
-		assertTrue(Charges.canHave(ItemID.GIANTSOUL_AMULET_CHARGED, "Giantsoul amulet", false, true));
-		assertTrue(Charges.canHave(ItemID.CHRONICLE, "Chronicle", false, true));
-		assertFalse(Charges.canHave(ItemID.GIANTSOUL_AMULET_CHARGED, "Giantsoul amulet", false, false));
+		assertTrue(Charges.canHave(ItemID.GIANTSOUL_AMULET_CHARGED, "Giantsoul amulet", false, item -> true));
+		assertTrue(Charges.canHave(ItemID.CHRONICLE, "Chronicle", false, item -> true));
+		assertFalse(Charges.canHave(ItemID.GIANTSOUL_AMULET_CHARGED, "Giantsoul amulet", false, item -> false));
 	}
 }

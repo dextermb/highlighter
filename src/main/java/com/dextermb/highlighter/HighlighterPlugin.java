@@ -50,6 +50,7 @@ import com.dextermb.highlighter.filter.BarrowsPiece;
 import com.dextermb.highlighter.filter.ChargeMessage;
 import com.dextermb.highlighter.filter.ChargedItem;
 import com.dextermb.highlighter.filter.CombatClock;
+import com.dextermb.highlighter.filter.TeleportUse;
 import com.dextermb.highlighter.filter.Wear;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -107,7 +108,9 @@ import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldViewUnloaded;
 import net.runelite.api.gameval.DBTableID;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.SpotanimID;
 import net.runelite.client.Notifier;
@@ -208,6 +211,9 @@ public class HighlighterPlugin extends Plugin
 	private WearFiles wearFiles;
 	private WearState wear;
 	private CombatClock combat;
+	private TeleportUse teleports;
+	private WorldPoint lastPlace;
+	private boolean dialogOpened;
 	private int[] worn = new int[0];
 	private String checkTarget;
 	private int checkTick;
@@ -253,6 +259,9 @@ public class HighlighterPlugin extends Plugin
 		states = new FilterStates();
 		wear = new WearState();
 		combat = new CombatClock();
+		teleports = new TeleportUse();
+		lastPlace = null;
+		dialogOpened = false;
 		lookup = new PluginItemLookup(client, itemManager);
 		tracker = new StackTracker<>(new FilterEngine(lookup, config.groundItemOwnership()));
 		tracker.setAlerts(new Alerts()
@@ -1082,6 +1091,10 @@ public class HighlighterPlugin extends Plugin
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
 		int group = event.getGroupId();
+		if (group == InterfaceID.OBJECTBOX || group == InterfaceID.OBJECTBOX_DOUBLE || group == InterfaceID.MESSAGEBOX)
+		{
+			dialogOpened = true;
+		}
 		if (group == InterfaceID.BANKMAIN || group == InterfaceID.BANK_DEPOSITBOX || group == InterfaceID.SHARED_BANK)
 		{
 			states.clear(StateScope.BANK);
@@ -1171,6 +1184,7 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		chargesTick();
 		if (combat.tick(client.getTickCount()) && config.trackBarrowsWear() && wear.lose(wornPieces()))
 		{
 			wearChanged = true;
@@ -1195,6 +1209,13 @@ public class HighlighterPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		ChargedItem teleport = ChargedItem.teleportedBy(Text.removeTags(event.getMenuTarget()),
+			Text.removeTags(event.getMenuOption()));
+		if (teleport != null && tracked(teleport))
+		{
+			teleports.clicked(teleport, client.getTickCount());
+			log.debug("Item charges {} teleport clicked tick={}", teleport, client.getTickCount());
+		}
 		if (config.trackBarrowsWear() && "Check".equals(Text.removeTags(event.getMenuOption())))
 		{
 			checkTarget = Text.removeTags(event.getMenuTarget());
@@ -1209,14 +1230,7 @@ public class HighlighterPlugin extends Plugin
 		if (config.trackMessageCharges()
 			&& (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM || type == ChatMessageType.MESBOX))
 		{
-			ChargeMessage read = ChargeMessage.parse(Text.removeTags(event.getMessage()), this::carried);
-			if (read != null)
-			{
-				wear.read(read);
-				wearChanged = true;
-				log.debug("Item charges {} = {} from a message tick={}", read.getItem(), read.getCharges(),
-					client.getTickCount());
-			}
+			readCharges(event.getMessage(), "a message");
 		}
 		if (type != ChatMessageType.GAMEMESSAGE || checkTarget == null
 			|| client.getTickCount() - checkTick > 1)
@@ -1240,12 +1254,61 @@ public class HighlighterPlugin extends Plugin
 			return;
 		}
 		ChargedItem item = ChargedItem.usedBy(event.getActor().getAnimation());
-		if (item != null && carried(item) && wear.used(item))
+		if (item != null && carried(item) && tracked(item) && wear.used(item))
 		{
 			wearChanged = true;
 			log.debug("Item charges {} = {} after a use tick={}", item, wear.counted(item.getId()),
 				client.getTickCount());
 		}
+	}
+
+	private void readCharges(String text, String source)
+	{
+		ChargeMessage read = ChargeMessage.parse(text, item -> tracked(item) && carried(item));
+		if (read != null)
+		{
+			wear.read(read);
+			wearChanged = true;
+			log.debug("Item charges {} = {} from {} tick={}", read.getItem(), read.getCharges(), source,
+				client.getTickCount());
+		}
+	}
+
+	private void chargesTick()
+	{
+		if (!config.trackMessageCharges())
+		{
+			dialogOpened = false;
+			lastPlace = null;
+			return;
+		}
+		if (dialogOpened)
+		{
+			dialogOpened = false;
+			for (int component : new int[]{InterfaceID.Objectbox.TEXT, InterfaceID.ObjectboxDouble.TEXT,
+				InterfaceID.Messagebox.TEXT})
+			{
+				Widget widget = client.getWidget(component);
+				if (widget != null && !widget.isHidden() && widget.getText() != null)
+				{
+					readCharges(widget.getText(), "a dialog");
+				}
+			}
+		}
+		WorldPoint place = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
+		ChargedItem used = teleports.moved(lastPlace, place, client.getTickCount());
+		lastPlace = place;
+		if (used != null && tracked(used) && wear.used(used))
+		{
+			wearChanged = true;
+			log.debug("Item charges {} = {} after a teleport tick={}", used, wear.counted(used.getId()),
+				client.getTickCount());
+		}
+	}
+
+	private boolean tracked(ChargedItem item)
+	{
+		return item.isTracked(config.trackMessageCharges(), config.trackExperimentalCharges());
 	}
 
 	private boolean carried(ChargedItem item)
@@ -1529,16 +1592,17 @@ public class HighlighterPlugin extends Plugin
 			.tradeable(unnoted.isGeTradeable())
 			.charges(charges(unnotedId, unnoted.getName()))
 			.unlimitedCharges(Charges.unlimited(unnotedId))
-			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear(), config.trackMessageCharges()))
+			.canHaveCharges(Charges.canHave(unnotedId, unnoted.getName(), config.trackBarrowsWear(), this::tracked))
 			.canDegrade(Charges.canDegrade(unnotedId, config.trackBarrowsWear()));
 	}
 
 	private Integer charges(int id, String name)
 	{
 		Integer counted = config.trackBarrowsWear() ? wear.charges(id) : null;
-		if (counted == null && config.trackMessageCharges())
+		ChargedItem item = counted == null ? ChargedItem.of(id) : null;
+		if (item != null && tracked(item))
 		{
-			counted = wear.counted(id);
+			counted = item.getVarbit() != -1 ? Integer.valueOf(client.getVarbitValue(item.getVarbit())) : wear.counted(id);
 		}
 		return counted != null ? counted : Charges.of(id, name);
 	}

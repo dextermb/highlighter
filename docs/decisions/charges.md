@@ -157,3 +157,24 @@ See [charges/messages.md](../charges/messages.md).
      `charges_toggle_quantity` varp, which the bank option
      "Configure-Charges" sets. The Giantsoul varbit was 0 while the
      amulet had 40 charges (the measurement, 2026-12-30).
+191. **The other items are built first, as experimental, and testers
+     confirm them** (the user, 2026-12-30): "Add experimental support for
+     other items, then tests can confirm it is working." Rejected: a game
+     test before the build, because the user has none of these items.
+192. **A second switch, "Track experimental charges", off by default.** An
+     untested count can be wrong, so a normal player does not see it.
+193. **A teleport with no animation of its own is a click, then a jump**
+     of more than 20 tiles or to another plane, at most 20 ticks after the
+     click. Rejected: the click alone, because "Nowhere" and a teleblock
+     give no teleport. Rejected for now: the end of the pending use at a
+     click that is not a dialog choice, because the dialog choices are not
+     measured.
+194. **The plugin reads the text of a dialog box,** because most charge
+     messages of these items are dialog boxes, and it is not measured
+     whether the game also sends them as `MESBOX` chat.
+195. **The Camulet and the Ring of the elements read their varbit.** These
+     two varbits are not parts of a `charges_toggle_quantity` varp, so
+     they can be the live count. A tester confirms it with a Check.
+196. **A message that two carried items match gives nothing,** because
+     the Sailors' amulet and the Cowbell amulet share their Check message.
+

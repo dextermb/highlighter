@@ -6,21 +6,37 @@ count, and takes 1 for each use that the game does not tell.
 
 ## The items
 
-`ChargedItem` holds each item, its item ID, its messages, and its use
-animation:
+`ChargedItem` holds each item, its item IDs, its messages, and its use
+rule. A tested item was confirmed in the game by a player. Each other
+item is **experimental**: its messages come from the wiki transcript,
+and no player has confirmed them yet.
 
-| Item | `ItemID` | A use that takes 1 charge |
-| --- | --- | --- |
-| Giantsoul amulet | `GIANTSOUL_AMULET_CHARGED` | the animation `HUMAN_TELEPORT_GIANTSOUL_AMULET_01` of the local player |
-| Chronicle | `CHRONICLE` | none, because each teleport sends a message with the count |
+| Item | `ItemID` | Tested | A use that takes 1 charge |
+| --- | --- | --- | --- |
+| Giantsoul amulet | `GIANTSOUL_AMULET_CHARGED` | yes | the animation `HUMAN_TELEPORT_GIANTSOUL_AMULET_01` of the local player |
+| Chronicle | `CHRONICLE` | yes | none, because each teleport sends a message with the count |
+| Xeric's talisman | `XERIC_TALISMAN` | no | a teleport click, then a jump |
+| Pendant of Ates | `PENDANT_OF_ATES` | no | a teleport click, then a jump |
+| Ring of shadows | `RING_OF_SHADOWS` | no | a teleport click, then a jump |
+| Pharaoh's sceptre | `PHARAOHS_SCEPTRE_CHARGED`, `PHARAOHS_SCEPTRE_CHARGED_INITIAL` | no | a teleport click, then a jump |
+| Sailors' amulet | `SAILORS_AMULET` | no | a teleport click, then a jump |
+| Cowbell amulet | `COWBELL_AMULET` | no | a "Teleport" click, then a jump |
+| Camulet | `CAMULET` | no | none: the count is the varbit `ENAKH_CAMULET_CHARGE` |
+| Ring of the elements | `RING_OF_ELEMENTS_CHARGED` | no | none: the count is the varbit `RING_OF_THE_ELEMENTS_CHARGES` |
 
 The uncharged Giantsoul amulet gives 0 from `WikiCharges`, as before.
 
+The item list comes from the game cache: an item form with `param_2257`
+has a row for "Configure-Charges", so the server keeps its charges (see
+[the varbits](#the-charges_-varbits)). The teleport options of each item
+also come from the cache.
+
 ## The messages
 
-The message text comes from the wiki pages `Transcript:Giantsoul amulet`
-and `Transcript:Chronicle`. `[n]` is the count, with or without digit
-groups. In the patterns of the Chronicle, the word "one" gives 1.
+The message text comes from the `Transcript:` page of each item on the
+wiki. `[n]` is the count, with or without digit groups, and the word
+"one" gives 1. `ChargedItemTest` and `ChargeMessageTest` hold each
+message of the experimental items. The tested messages are:
 
 | Item | Message | Charges |
 | --- | --- | --- |
@@ -37,6 +53,15 @@ groups. In the patterns of the Chronicle, the word "one" gives 1.
 - **A message counts only when the player carries the item,** in the
   inventory or the equipment. A Chronicle message says only "your
   book", so this keeps the message of another book out.
+- **A message that two carried items match gives nothing.** The Sailors'
+  amulet and the Cowbell amulet both say "The amulet has [n] charges".
+- **A "full" message gives the most charges of the wiki:** 1,000 for
+  Xeric's talisman, the Pendant of Ates, and the Ring of shadows.
+- **The text of a dialog box counts too.** At the next game tick after
+  `WidgetLoaded` of `OBJECTBOX`, `OBJECTBOX_DOUBLE`, or `MESSAGEBOX`, the
+  plugin reads the `TEXT` component. `ChargeMessage.parse` changes each
+  `<br>` to a space and removes the other tags. Most charge messages of
+  the experimental items are dialog boxes.
 - The plugin reads the message types `GAMEMESSAGE`, `SPAM`, and `MESBOX`,
   with the tags removed. The count messages of both items came as
   `GAMEMESSAGE` (Measured).
@@ -52,6 +77,16 @@ ChatMessage
 
 AnimationChanged, the local player, the use animation of a carried item
   ──▶ WearState.used                       count = 522, never below 0
+
+MenuOptionClicked, "Rub" on "Xeric's talisman"
+  ──▶ TeleportUse.clicked(XERIC_TALISMAN, tick)
+GameTick, the local player more than 20 tiles from the last tick,
+or on another plane, at most 20 ticks after the click
+  ──▶ TeleportUse.moved gives XERIC_TALISMAN
+  ──▶ WearState.used
+
+ItemValues for the Camulet or the Ring of the elements
+  ──▶ client.getVarbitValue(varbit)       the count
 
 ItemValues for an item ID of ChargedItem
   ──▶ WearState.counted(id)                522, or no value
@@ -73,13 +108,39 @@ ItemValues for an item ID of ChargedItem
   An older build reads only `points`. A damaged `charges` gives no
   counts, and keeps the points.
 
-## The switch
+- **A click on a teleport option starts a pending use.** The options are
+  "Rub", "Teleport", and each worn destination. The pending use ends at
+  a jump, 20 ticks after the click, or at a new teleport click. So the
+  dialog option "Nowhere" and a teleblock give no −1. A teleport by
+  another means in those 20 ticks gives a wrong −1.
 
-The RuneLite settings have the switch "Track charges from game messages"
-(config group `highlighter`, key `trackMessageCharges`). It is on by
-default. When it is off, the plugin ignores the messages and the
-animations, a tracked item gives no value, and "Can have charges" gives
-no for it. The saved counts stay in the file.
+## The switches
+
+The RuneLite settings have two switches (config group `highlighter`):
+
+| Switch | Key | Default | What it turns on |
+| --- | --- | --- | --- |
+| Track charges from game messages | `trackMessageCharges` | on | the tested items |
+| Track experimental charges | `trackExperimentalCharges` | off | also the experimental items |
+
+An untested count can be wrong, so a normal player does not see it. A
+tester turns the second switch on. When an item is not tracked, the
+plugin ignores its messages and uses, the item gives no value, and "Can
+have charges" gives no for it. The saved counts stay in the file.
+
+## Confirm an experimental item
+
+1. Turn on both switches, and run the development client (see
+   [measure.md](./measure.md)).
+2. Check the item, use it once, and check it again. Then charge it, and
+   uncharge it if the item can.
+3. Run `grep -E "WearLog|Item charges" ~/.runelite/logs/client.log`.
+
+The log shows each `chat` line, each `dialog text`, each Check and
+teleport click, and each `Item charges` change. When the counts agree
+with the game, the developers mark the item as tested with `.tested()`
+in `ChargedItem`. When they do not, the log shows the real message or
+the real use.
 
 ## The measurement
 
@@ -91,6 +152,10 @@ The user tested both items in the development client on 2026-12-30:
 - **A Chronicle teleport** sent `<col=ef1020>Your book has 2 charges
   left.</col>`, in the tick of the teleport. The transcript gives
   `You have [n] charges left in your book.` The Check pattern reads both.
+  In a second test, the last two teleports sent `You have one charge left
+  in your book.` and `Your book has run out of charges.`, both in red. A
+  teleport with no charges sent `Your book does not have any charges.
+  Purchase some Teleport Cards from Diango.`
 - **A Giantsoul teleport** sent the `SPAM` message `You rub the amulet...`.
   The animation came once, 20 ticks after the Check, and the count went
   from 40 to 39.

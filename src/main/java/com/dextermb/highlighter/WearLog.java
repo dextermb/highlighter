@@ -1,5 +1,6 @@
 package com.dextermb.highlighter;
 
+import com.dextermb.highlighter.filter.ChargedItem;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,8 +20,11 @@ import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.Text;
@@ -79,11 +83,14 @@ class WearLog
 		CHARGE_VARBITS.put(VarbitID.CHARGES_SAILORS_AMULET_QUANTITY, "CHARGES_SAILORS_AMULET_QUANTITY");
 		CHARGE_VARBITS.put(VarbitID.CHARGES_HORN_OF_PLENTY_QUANTITY, "CHARGES_HORN_OF_PLENTY_QUANTITY");
 		CHARGE_VARBITS.put(VarbitID.CHARGES_COWBELL_AMULET_QUANTITY, "CHARGES_COWBELL_AMULET_QUANTITY");
+		CHARGE_VARBITS.put(VarbitID.ENAKH_CAMULET_CHARGE, "ENAKH_CAMULET_CHARGE");
+		CHARGE_VARBITS.put(VarbitID.RING_OF_THE_ELEMENTS_CHARGES, "RING_OF_THE_ELEMENTS_CHARGES");
 	}
 
 	private final Client client;
 	private final ItemManager itemManager;
 	private boolean dumpVarbits = true;
+	private boolean dialogOpened;
 	private int[] worn;
 
 	@Inject
@@ -119,6 +126,27 @@ class WearLog
 			});
 		}
 		dumpVarbits = false;
+		if (dialogOpened && log.isDebugEnabled())
+		{
+			for (int component : new int[]{InterfaceID.Objectbox.TEXT, InterfaceID.ObjectboxDouble.TEXT,
+				InterfaceID.Messagebox.TEXT})
+			{
+				Widget widget = client.getWidget(component);
+				if (widget != null && !widget.isHidden())
+				{
+					log.debug("dialog text={} tick={}", widget.getText(), tick);
+				}
+			}
+		}
+		dialogOpened = false;
+	}
+
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		int group = event.getGroupId();
+		dialogOpened |= group == InterfaceID.OBJECTBOX || group == InterfaceID.OBJECTBOX_DOUBLE
+			|| group == InterfaceID.MESSAGEBOX;
 	}
 
 	@Subscribe
@@ -145,7 +173,8 @@ class WearLog
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		String option = Text.removeTags(event.getMenuOption());
-		if (log.isDebugEnabled() && option.contains("Check"))
+		if (log.isDebugEnabled() && (option.contains("Check")
+			|| ChargedItem.teleportedBy(Text.removeTags(event.getMenuTarget()), option) != null))
 		{
 			log.debug("clicked {} itemId={} target={} tick={}", option, event.getItemId(),
 				Text.removeTags(event.getMenuTarget()), client.getTickCount());

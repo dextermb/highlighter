@@ -8,6 +8,9 @@ import lombok.Value;
 @Value
 public class ChargeMessage
 {
+	private static final Pattern LINE_BREAK = Pattern.compile("<br>", Pattern.CASE_INSENSITIVE);
+	private static final Pattern TAG = Pattern.compile("<[^>]*>");
+
 	ChargedItem item;
 	int charges;
 
@@ -17,27 +20,29 @@ public class ChargeMessage
 		{
 			return null;
 		}
+		String text = TAG.matcher(LINE_BREAK.matcher(message).replaceAll(" ")).replaceAll("").replaceAll("\\s+", " ").trim();
+		ChargeMessage found = null;
 		for (ChargedItem item : ChargedItem.values())
 		{
-			for (Pattern pattern : item.messages())
+			for (ChargedItem.Rule rule : item.rules())
 			{
-				Matcher matcher = pattern.matcher(message);
+				Matcher matcher = rule.pattern.matcher(text);
 				if (matcher.matches() && carried.test(item))
 				{
-					return new ChargeMessage(item, count(pattern, matcher));
+					if (found != null)
+					{
+						return null;
+					}
+					found = new ChargeMessage(item, rule.fixed != null ? rule.fixed : count(matcher.group("n")));
+					break;
 				}
 			}
 		}
-		return null;
+		return found;
 	}
 
-	private static int count(Pattern pattern, Matcher matcher)
+	private static int count(String count)
 	{
-		if (!pattern.pattern().contains("(?<n>"))
-		{
-			return 0;
-		}
-		String count = matcher.group("n");
 		return "one".equalsIgnoreCase(count) ? 1 : Integer.parseInt(count.replace(",", ""));
 	}
 }
